@@ -1,0 +1,101 @@
+{
+ "_comment": "설치 대상 모델 파일. 저장소 리비전과 sha256 은 설치 시 Hugging Face API 로 조회해 lock/models.lock.json 에 기록한다. expected_sha256 은 조사 당시 공식 파일 페이지에서 확인한 값(없으면 원격 API 값으로만 검증).",
+ "files": [
+  {
+   "model": "anima",
+   "role": "확산 모델 (Turbo v1.1, 기본: 빠른 생성)",
+   "repo": "circlestone-labs/Anima",
+   "path": "split_files/diffusion_models/anima-turbo-v1.1.safetensors",
+   "dest_dir": "diffusion_models",
+   "expected_sha256": "fba11953276b57edf59d1dc4f1857ac05aa079c56f982b4d7c20298d57d3f7eb"
+  },
+  {
+   "model": "anima",
+   "role": "확산 모델 (Aesthetic v1.1, 고품질·네거티브 프롬프트)",
+   "repo": "circlestone-labs/Anima",
+   "path": "split_files/diffusion_models/anima-aesthetic-v1.1.safetensors",
+   "dest_dir": "diffusion_models",
+   "expected_sha256": "3c1868387a3a1ff504bbb87c33678321965ead381fcf87afbd0264daa600c082"
+  },
+  {
+   "model": "anima",
+   "role": "확산 모델 (Base v1.0, 작가 화풍 재현용 — Anima 공식 작가 갤러리와 같은 모델)",
+   "repo": "circlestone-labs/Anima",
+   "path": "split_files/diffusion_models/anima-base-v1.0.safetensors",
+   "dest_dir": "diffusion_models"
+  },
+  {
+   "model": "anima",
+   "role": "텍스트 인코더 (Qwen3 0.6B base)",
+   "repo": "circlestone-labs/Anima",
+   "path": "split_files/text_encoders/qwen_3_06b_base.safetensors",
+   "dest_dir": "text_encoders",
+   "expected_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
+  },
+  {
+   "model": "anima",
+   "role": "VAE (Qwen-Image VAE)",
+   "repo": "circlestone-labs/Anima",
+   "path": "split_files/vae/qwen_image_vae.safetensors",
+   "dest_dir": "vae",
+   "expected_sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+  },
+  {
+   "model": "krea2",
+   "role": "확산 모델 (Krea 2 Turbo FP8 scaled)",
+   "repo": "Comfy-Org/Krea-2",
+   "path": "diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+   "dest_dir": "diffusion_models"
+  },
+  {
+   "model": "krea2",
+   "role": "텍스트 인코더 (Qwen3-VL 4B FP8 scaled)",
+   "repo": "Comfy-Org/Krea-2",
+   "path": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+   "dest_dir": "text_encoders"
+  },
+  {
+   "model": "krea2",
+   "role": "VAE (Qwen-Image VAE, Anima 와 같은 파일이면 재사용)",
+   "repo": "Comfy-Org/Krea-2",
+   "path": "vae/qwen_image_vae.safetensors",
+   "dest_dir": "vae",
+   "dest_name": "qwen_image_vae.safetensors"
+  },
+  {
+   "model": "krea2",
+   "role": "스타일 참조 LoRA (ostris, Comfy-Org 공식 템플릿 사용)",
+   "repo": "Comfy-Org/Krea-2",
+   "path": "loras/krea2_style_reference.safetensors",
+   "dest_dir": "loras"
+  },
+  {
+   "model": "qwen21",
+   "role": "확산 모델 (Qwen-Image 2.1 Turbo INT8 ConvRot, 기본: 빠른 생성·편집)",
+   "repo": "Comfy-Org/Qwen-Image-2.1",
+   "path": "diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors",
+   "dest_dir": "diffusion_models"
+  },
+  {
+   "model": "qwen21",
+   "role": "확산 모델 (Qwen-Image 2.1 Base INT8 ConvRot, 고품질·네거티브 프롬프트)",
+   "repo": "Comfy-Org/Qwen-Image-2.1",
+   "path": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+   "dest_dir": "diffusion_models"
+  },
+  {
+   "model": "qwen21",
+   "role": "텍스트 인코더 (Qwen3-VL 8B INT8 ConvRot)",
+   "repo": "Comfy-Org/Qwen-Image-2.1",
+   "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+   "dest_dir": "text_encoders"
+  },
+  {
+   "model": "qwen21",
+   "role": "VAE (Qwen-Image 2.1 VAE, RGBA)",
+   "repo": "Comfy-Org/Qwen-Image-2.1",
+   "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+   "dest_dir": "vae"
+  }
+ ]
+}

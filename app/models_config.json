@@ -1,0 +1,346 @@
+{
+  "_comment": "모델별 기본값. 모델마다 따로 관리하며 다른 모델에 같은 값을 일괄 적용하지 않는다. 실측 후 조정.",
+  "families": {
+    "anima": {
+      "label": "Anima",
+      "subtitle": "애니메이션·일러스트 특화 2B (CircleStone Labs)",
+      "license": "CircleStone Labs Non-Commercial License (+NVIDIA Open Model License). 생성 이미지는 상업 이용 가능, 가중치 자체의 유료 서비스·API 제공은 별도 라이선스 필요",
+      "text_encoder": "qwen_3_06b_base.safetensors",
+      "vae": "qwen_image_vae.safetensors",
+      "size_multiple": 16,
+      "min_side": 512,
+      "max_side": 1536,
+      "max_pixels": 2359296,
+      "prompt_hint": "영어 Danbooru 태그·자연어 권장. 태그는 소문자·공백 구분(예: 1girl, silver hair, ...). 자연어는 2문장 이상 권장.",
+      "hangul_warning": "한글이 들어 있습니다. Anima 는 한글 프롬프트를 거의 이해하지 못합니다(실측: 같은 시드에서 한글 문장은 장면·머리색·소품이 무시되고, 영어로 옮기면 반영됨). 영어 태그로 쓰거나 '프롬프트 도우미 → 영어로 번역'을 켜세요.",
+      "quality_prefix": "masterpiece, best quality, score_7, ",
+      "quality_prefix_note": "모델 카드 권장 품질 태그(등급 태그 safe/sensitive/nsfw/explicit 는 자동으로 넣지 않음)",
+      "variants": {
+        "turbo": {
+          "label": "Turbo v1.1 — 빠름 (기본)",
+          "unet": "anima-turbo-v1.1.safetensors",
+          "steps": 10,
+          "steps_min": 4,
+          "steps_max": 20,
+          "cfg": 1.0,
+          "cfg_min": 1.0,
+          "cfg_max": 3.0,
+          "sampler": "euler",
+          "scheduler": "simple",
+          "negative_note": "CFG 1 에서는 네거티브 프롬프트가 계산되지 않습니다(CFG 를 올리면 적용).",
+          "ref_guidance": 1.0
+        },
+        "base": {
+          "label": "Base v1.0 — 작가 화풍 재현(작가 태그 권장)",
+          "unet": "anima-base-v1.0.safetensors",
+          "steps": 30,
+          "steps_min": 1,
+          "steps_max": 100,
+          "cfg": 4.0,
+          "cfg_min": 1.0,
+          "cfg_max": 7.0,
+          "sampler": "er_sde",
+          "scheduler": "sgm_uniform",
+          "quality_prefix": "year 2025, newest, masterpiece, best quality, score_9, score_8, highres, ",
+          "quality_prefix_note": "Anima 작가 갤러리(anima.mooshieblob.com)가 쓰는 앞머리와 같음",
+          "default_negative": "worst quality, low quality, score_1, score_2, score_3, blurry, jpeg artifacts, sepia",
+          "ref_guidance": 4.5
+        },
+        "aesthetic": {
+          "label": "Aesthetic v1.1 — 고품질·네거티브 지원",
+          "unet": "anima-aesthetic-v1.1.safetensors",
+          "steps": 30,
+          "steps_min": 15,
+          "steps_max": 60,
+          "cfg": 4.5,
+          "cfg_min": 1.0,
+          "cfg_max": 7.0,
+          "sampler": "er_sde",
+          "scheduler": "simple",
+          "default_negative": "worst quality, low quality, artist name, blurry, jpeg artifacts, chromatic aberration",
+          "quality_prefix": "masterpiece, best quality, ",
+          "quality_prefix_note": "모델 카드 안내: Aesthetic 은 score_ 태그를 쓰지 않음(긍정·부정 모두)",
+          "ref_guidance": 4.5
+        }
+      },
+      "modes": {
+        "t2i": {
+          "supported": true,
+          "label": "텍스트→이미지"
+        },
+        "img2img": {
+          "supported": true,
+          "label": "일반 이미지 변환 (denoise)",
+          "note": "입력 이미지를 VAE 로 인코딩한 뒤 노이즈를 일부 섞어 다시 생성하는 일반 확산 방식입니다. 강도가 낮을수록 원본 구도·색이 많이 남습니다. 모델 카드에 공식 문서화된 기능은 아닙니다."
+        },
+        "edit": {
+          "supported": false,
+          "label": "지시문 편집",
+          "reason": "Anima 는 자연어 지시로 이미지를 고치는 편집 모델·어댑터가 공개되지 않았습니다."
+        },
+        "reference": {
+          "supported": true,
+          "label": "캐릭터 참조",
+          "note": "참조 이미지 1장의 캐릭터(얼굴·머리·옷)를 유지한 채 프롬프트대로 새 장면을 그립니다. 제3자 어댑터 Anima Reference Adapter v2(ElectronGirl, 시험판)를 씁니다. 그림체보다 캐릭터 정체성이 잘 옮겨지고, 아주 작은 무늬·귀걸이·흉터는 빠지기 쉽습니다. 두 장 이상이면 나란히 붙여 한 장으로 넣으니 프롬프트에 왼쪽·오른쪽 인물을 적어 주세요."
+        }
+      },
+      "presets": {
+        "default": {
+          "variant": "turbo",
+          "megapixels": 1.0
+        },
+        "lowmem": {
+          "variant": "turbo",
+          "megapixels": 0.6
+        },
+        "high": {
+          "variant": "aesthetic",
+          "megapixels": 1.0
+        },
+        "artist": {
+          "variant": "base",
+          "megapixels": 1.0
+        }
+      },
+      "ref_adapter": {
+        "lora": "anima_ref_adapter_v2_r64.safetensors",
+        "node_dir": "ComfyUI-Anima-Ref-Adapter",
+        "max_refs": 3,
+        "correction": "apg"
+      }
+    },
+    "krea2": {
+      "label": "Krea 2",
+      "subtitle": "사진·범용 12.9B 단일 스트림 DiT (Krea AI)",
+      "license": "Krea 2 Community License v.1 (2026-06-22). 연매출 100만 달러 미만만 상업 이용 가능, §4.2 콘텐츠 필터 조치 의무, §4.3 AI 생성 표시 의무, Krea 가 30일 통지로 해지 가능",
+      "text_encoder": "qwen3vl_4b_fp8_scaled.safetensors",
+      "vae": "qwen_image_vae.safetensors",
+      "size_multiple": 16,
+      "min_side": 512,
+      "max_side": 2048,
+      "max_pixels": 4194304,
+      "prompt_hint": "자연어 문장 권장(영어가 가장 안정적). 짧은 프롬프트도 동작합니다.",
+      "variants": {
+        "turbo": {
+          "label": "Turbo FP8 — 8스텝 (기본)",
+          "unet": "krea2_turbo_fp8_scaled.safetensors",
+          "steps": 8,
+          "steps_min": 4,
+          "steps_max": 16,
+          "cfg": 1.0,
+          "cfg_min": 1.0,
+          "cfg_max": 1.0,
+          "sampler": "euler",
+          "scheduler": "simple",
+          "negative_note": "Turbo 는 가이던스 증류 모델(CFG 미사용)이라 네거티브 프롬프트를 지원하지 않습니다."
+        }
+      },
+      "modes": {
+        "t2i": {
+          "supported": true,
+          "label": "텍스트→이미지"
+        },
+        "img2img": {
+          "supported": true,
+          "label": "일반 이미지 변환 (denoise)",
+          "note": "VAE 인코딩 + denoise 일반 확산 방식입니다. Krea 공식 문서화 기능은 아닙니다. Turbo 는 스텝이 적어 강도 변화가 크게 나타납니다."
+        },
+        "edit": {
+          "supported": false,
+          "label": "지시문 편집",
+          "reason": "Krea 2 는 지시문 편집 기능을 공개하지 않았습니다(Krea 측 '검토 중')."
+        },
+        "reference": {
+          "supported": true,
+          "label": "스타일 참조 생성",
+          "note": "참조 이미지(최대 3장)를 Qwen 계열 편집 인코더(TextEncodeQwenImageEditPlus)로 넣고 krea2_style_reference LoRA(ostris 제작, Comfy-Org 공식 템플릿)로 화풍·분위기를 반영합니다. 인물 동일성 보장 기능은 아닙니다."
+        }
+      },
+      "presets": {
+        "default": {
+          "variant": "turbo",
+          "megapixels": 1.0
+        },
+        "lowmem": {
+          "variant": "turbo",
+          "megapixels": 0.6
+        },
+        "high": {
+          "variant": "turbo",
+          "megapixels": 2.0
+        }
+      }
+    },
+    "qwen21": {
+      "label": "Qwen-Image 2.1",
+      "subtitle": "범용 7B, 생성·지시문 편집·다중 참조 통합 (Alibaba Qwen)",
+      "license": "Qwen Research License Agreement (비상업 연구·평가 목적). 상업 이용은 별도 계약 필요",
+      "text_encoder": "qwen3vl_8b_int8_convrot.safetensors",
+      "vae": "qwen_image_2.1_vae_bf16.safetensors",
+      "size_multiple": 32,
+      "min_side": 512,
+      "max_side": 2048,
+      "max_pixels": 4194304,
+      "prompt_hint": "자연어 권장. 한국어도 이해하지만 영어가 가장 안정적입니다. 편집은 'image1 의 머그컵 색을 파란색으로 바꿔줘' 처럼 지시합니다.",
+      "variants": {
+        "turbo": {
+          "label": "Turbo INT8 — 8스텝 (기본)",
+          "unet": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+          "steps": 8,
+          "steps_min": 8,
+          "steps_max": 8,
+          "cfg": 1.0,
+          "cfg_min": 1.0,
+          "cfg_max": 1.0,
+          "sampler": "euler",
+          "scheduler": "manual_turbo",
+          "negative_note": "Turbo 는 CFG 1 고정이라 네거티브 프롬프트가 적용되지 않습니다."
+        },
+        "base": {
+          "label": "Base INT8 — 25스텝 고품질",
+          "unet": "qwen_image_2.1_int8_convrot.safetensors",
+          "steps": 25,
+          "steps_min": 8,
+          "steps_max": 50,
+          "cfg": 1.0,
+          "cfg_min": 1.0,
+          "cfg_max": 4.0,
+          "sampler": "euler",
+          "scheduler": "simple",
+          "negative_note": "CFG 1 에서는 네거티브가 계산되지 않습니다. CFG 2 정도로 올리면 적용됩니다(속도 약 2배 느려짐)."
+        }
+      },
+      "modes": {
+        "t2i": {
+          "supported": true,
+          "label": "텍스트→이미지"
+        },
+        "img2img": {
+          "supported": true,
+          "label": "일반 이미지 변환 (denoise)",
+          "note": "VAE 인코딩 + denoise 일반 확산 방식입니다. 내용 변경은 '지시문 편집' 이 더 정확합니다."
+        },
+        "edit": {
+          "supported": true,
+          "label": "지시문 편집",
+          "note": "같은 가중치가 편집을 공식 지원합니다. 참조 1번 이미지가 편집 대상입니다."
+        },
+        "reference": {
+          "supported": true,
+          "label": "다중 참조 생성",
+          "note": "참조 이미지(최대 4장)를 텍스트 인코더에 함께 넣어 생성합니다. 프롬프트에서 image1, image2 로 지칭하세요."
+        }
+      },
+      "presets": {
+        "default": {
+          "variant": "turbo",
+          "megapixels": 1.0
+        },
+        "lowmem": {
+          "variant": "turbo",
+          "megapixels": 0.6
+        },
+        "high": {
+          "variant": "base",
+          "megapixels": 2.0
+        }
+      }
+    }
+  },
+  "size_presets": [
+    {
+      "id": "square",
+      "label": "정사각형 1:1",
+      "ratio": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "landscape",
+      "label": "가로형 3:2",
+      "ratio": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "wide",
+      "label": "와이드 16:9",
+      "ratio": [
+        16,
+        9
+      ]
+    },
+    {
+      "id": "portrait",
+      "label": "세로형 2:3",
+      "ratio": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "shorts",
+      "label": "쇼츠 9:16",
+      "ratio": [
+        9,
+        16
+      ]
+    }
+  ],
+  "quality_presets": {
+    "default": {
+      "label": "기본 (빠름·1MP)"
+    },
+    "lowmem": {
+      "label": "저메모리 (0.6MP)"
+    },
+    "high": {
+      "label": "고품질"
+    },
+    "artist": {
+      "label": "작가 화풍"
+    }
+  },
+  "export_presets": [
+    {
+      "id": "none",
+      "label": "생성 해상도 그대로"
+    },
+    {
+      "id": "1080x1920",
+      "label": "쇼츠 1080×1920",
+      "w": 1080,
+      "h": 1920
+    },
+    {
+      "id": "1920x1080",
+      "label": "가로 1920×1080",
+      "w": 1920,
+      "h": 1080
+    },
+    {
+      "id": "1080x1080",
+      "label": "정사각 1080×1080",
+      "w": 1080,
+      "h": 1080
+    }
+  ],
+  "prompt_assist": {
+    "none": {
+      "label": "사용 안 함 — 입력한 프롬프트를 그대로 전달 (기본)"
+    },
+    "translate": {
+      "label": "영어로 번역 (내용 유지, 로컬 LLM)",
+      "note": "Krea 2 텍스트 인코더(Qwen3-VL-4B)를 로컬에서 실행해 번역합니다. 이 앱이 작성한 '추가·삭제·순화 금지' 지시문을 씁니다. 다만 LLM 이 스스로 표현을 바꿀 수 있으니 결과 정보에서 실제 전달 문장을 꼭 확인하세요. 약 5GB 를 추가로 불러옵니다."
+    },
+    "krea_enhance": {
+      "label": "Krea 공식 프롬프트 보강 (Krea 2 전용, 로컬)",
+      "note": "Comfy-Org 공식 Krea 2 템플릿의 보강 지시문을 그대로 씁니다. 이 지시문에는 '인물 묘사 시 옷이 은밀한 부위를 가린다고 가정', '글자 금지 문구 자동 추가' 같은 규칙이 들어 있어 원래 의도가 순화·변경될 수 있습니다.",
+      "families": [
+        "krea2"
+      ]
+    }
+  }
+}

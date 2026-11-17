@@ -1,0 +1,443 @@
+"use strict";
+// 선별 갤러리: 씬 목록 · 선별(★)/보류/제외/미분류 · 여러 장 선택 · 키보드 · 크게 보기 · 인페인트 · 씬 정리 · 폴더/ZIP 내보내기
+window.GALLERY = (() => {
+  let items = [], selected = new Set(), focus = -1, anchor = -1, viewerIdx = -1, timer = null;
+  // 이미지가 수천 장이면 한꺼번에 그리면 느려서, PAGE 장씩 그리고 스크롤이 끝에 가까워지면 더 그린다.
+  // 선택·상태 변경은 바뀐 칸만 고친다(전체를 다시 그리지 않음).
+  const PAGE = 240;
+  let byRel = new Map(), nodes = [], shown = 0, moreObs = null, sentinel = null;
+  let scene = "", sceneCounts = {}, sceneNames = [];
+  let hidMode = false, hidCount = 0; // 갤러리에서 숨긴 이미지 보기 모드
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ST = { pick: "★ 선별", hold: "보류", reject: "✕ 제외", none: "" };
+  const active = () => !el("side-gallery").hidden;
+  // 씬 이름 → 별명(씬 편집창의 '별명'). 같은 이름 씬이 여러 그룹에 있으면 별명을 '/' 로 잇는다
+  function sceneAlias(k) {
+    const L = window.LIBUI && LIBUI.lib && LIBUI.lib(); if (!L || !k) return "";
+    return [...new Set((L.scenes || []).filter((s) => s.name === k && s.alias).map((s) => s.alias))].join(" / ");
+  }
+  const sceneLabel = (k) => (k === "__none__" ? "씬 없음" : (sceneAlias(k) ? `${k} · ${sceneAlias(k)}` : k));
+  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal"].some((id) => el(id) && !el(id).hidden);
+
+  async function refresh() {
+    const q = new URLSearchParams({ status: el("galStatus").value, family: el("galFamily").value, scene, q: el("galSearch").value, hidden: hidMode ? "1" : "0" });
+    const r = await api("/api/gallery?" + q.toString());
+    items = r.items; sceneCounts = r.scene_counts || {}; sceneNames = r.scenes || [];
+    if (scene && !sceneCounts[scene]) scene = "";
+    byRel = new Map(items.map((x, i) => [x.rel, i]));
+    selected = new Set([...selected].filter((rel) => byRel.has(rel)));
+    if (focus >= items.length) focus = items.length - 1;
+    const c = r.counts;
+    el("galCounts").textContent = `★ 선별 ${c.pick} · 보류 ${c.hold} · ✕ 제외 ${c.reject} · 미분류 ${c.none}  (표시 ${items.length}장${selected.size ? `, 선택 ${selected.size}장` : ""})`;
+    if (!hidMode) el("pickBadge").textContent = c.pick || "";
+    hidCount = r.gal_hidden || 0;
+    if (hidMode && !hidCount) { hidMode = false; return refresh(); } // 숨긴 이미지가 다 없어지면 보통 보기로
+    const hv = el("galHiddenView");
+    hv.hidden = !hidCount && !hidMode;
+    hv.textContent = hidMode ? "← 갤러리로 돌아가기" : `숨긴 이미지 ${hidCount}장`;
+    hv.classList.toggle("on", hidMode);
+    el("galHide").textContent = hidMode ? "다시 보이기" : "숨기기";
+    el("galHideAll").textContent = hidMode ? "모두 다시 보이기" : "전체 숨기기";
+    document.body.classList.toggle("galhidmode", hidMode);
+    renderScenes(); render(); loraSummary();
+  }
+  // ------------------------------------------------------------ LoRA 학습 데이터셋 (출력 이미지\선별\LoRA)
+  let trainTimer = null, trainName = "";
+  const PH = { setup: "학습 도구 설치", caching: "모델·캐시 준비", training: "학습", converting: "ComfyUI 형식 변환" };
+  let loraOpen = false;
+  // LoRA 데이터셋·학습 영역 전체 접기(기본: 접힘, 브라우저에 기억)
+  let loraFold = true;
+  try { loraFold = localStorage.getItem("lisLoraFold") !== "0"; } catch (e) {}
+  let miniTimer = null;
+  async function loraMini() {
+    clearTimeout(miniTimer);
+    const m = el("loraMini"); if (!m) return;
+    let t; try { t = await api("/api/train/status"); } catch (e) { m.textContent = ""; return; }
+    if (t.running) {
+      const pct = t.total ? Math.round((t.step / t.total) * 100) : 0;
+      m.innerHTML = `<span class="lsrun">학습 중 ${t.total ? pct + "%" : esc(PH[t.phase] || t.phase)}${t.total ? ` · 에폭 ${t.epoch}/${t.epochs} · 남은 ${esc(t.eta || "-")}` : ""}</span>`;
+      miniTimer = setTimeout(loraMini, 8000);
+    } else {
+      m.innerHTML = t.phase === "done" ? `<span class="lsok">최근 학습 완료</span>` : t.phase === "failed" ? `<span class="lswarn">⚠ 최근 학습 실패</span>` : "";
+    }
+  }
+  async function loraSummary() {
+    const box = el("galLoraSum");
+    box.classList.toggle("folded", loraFold);
+    if (loraFold) {
+      clearTimeout(trainTimer);
+      let n = ""; try { const r = await api("/api/lora_set/summary"); n = `${r.total}장`; } catch (e) {}
+      box.innerHTML = `<div class="lshead"><button class="ghost small" id="loraFoldBtn" type="button" title="LoRA 데이터셋·학습 펼치기">▸ LoRA 데이터셋·학습 <b>${n}</b></button><span id="loraMini"></span></div>`;
+      el("loraFoldBtn").onclick = () => { loraFold = false; try { localStorage.setItem("lisLoraFold", "0"); } catch (e) {} loraSummary(); };
+      loraMini();
+      return;
+    }
+    clearTimeout(miniTimer);
+    let r; try { r = await api("/api/lora_set/summary"); } catch (e) { box.textContent = ""; return; }
+    const pct = (n) => (r.total - r.no_meta ? Math.round((n / (r.total - r.no_meta)) * 100) : 0);
+    const line = (g) => Object.entries(r.groups[g]).filter(([, v]) => v).map(([k, v]) => `${esc(k)} ${v}`).join(" · ");
+    box.innerHTML = `<div class="lshead"><button class="ghost small" id="loraFoldBtn" type="button" title="LoRA 데이터셋·학습 접기">▾ 접기</button><button class="ghost small" id="loraSumToggle" type="button">${loraOpen ? "▾" : "▸"} LoRA 데이터셋 <b>${r.total}장</b></button>`
+      + (r.warnings.length ? `<span class="lswarn">⚠ ${esc(r.warnings[0])}${r.warnings.length > 1 ? ` 외 ${r.warnings.length - 1}건` : ""}</span>` : (r.total ? `<span class="lsok">쏠림 없음</span>` : ""))
+      + `<button class="ghost small" id="loraSetFolder" type="button">폴더 열기</button></div><div class="ltrain" id="loraTrain"></div>`
+      + (loraOpen ? `<div class="lsbody">
+        ${["배경", "구도", "자세", "체형"].map((g) => `<p><b>${g}</b> ${line(g) || "-"}</p>`).join("")}
+        <p><b>캐릭터</b> ${Object.entries(r.characters).map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</p>
+        ${r.warnings.map((w) => `<p class="lswarn">⚠ ${esc(w)}</p>`).join("")}
+        ${r.no_meta ? `<p class="hint">생성 정보(.json)가 없는 ${r.no_meta}장은 분포에서 뺐습니다.</p>` : ""}
+        <p class="hint">프롬프트 태그로 센 어림값입니다. 흰 배경 비율 ${pct(r.groups["배경"]["흰·단색 배경"])}%. 배경·구도·자세·체형·캐릭터가 고르게 섞일수록 그림체만 학습됩니다.</p></div>` : "");
+    el("loraSumToggle").onclick = () => { loraOpen = !loraOpen; loraSummary(); };
+    el("loraFoldBtn").onclick = () => { loraFold = true; try { localStorage.setItem("lisLoraFold", "1"); } catch (e) {} loraSummary(); };
+    el("loraSetFolder").onclick = () => api("/api/lora_set/open", {}).then((x) => toast("LoRA 데이터셋 폴더: " + x.path, 4000)).catch((e) => toast(e.message));
+    trainRefresh();
+  }
+  // ---------------------------------------------------------------- LoRA 학습 (sd-scripts, PC 안에서)
+  async function trainRefresh() {
+    const box = el("loraTrain"); if (!box || loraFold) return;
+    clearTimeout(trainTimer);
+    let t; try { t = await api("/api/train/status"); } catch (e) { box.innerHTML = ""; return; }
+    if (!trainName) trainName = (t.params && t.params.name) || "mystyle";
+    const ds = t.dataset || {};
+    if (t.running) {
+      const pct = t.total ? Math.round((t.step / t.total) * 100) : 0;
+      box.innerHTML = `<p><b>LoRA 학습 중</b> · ${esc(PH[t.phase] || t.phase)}${t.total ? ` · ${t.step}/${t.total} 스텝 (${pct}%) · 에폭 ${t.epoch}/${t.epochs} · 남은 시간 ${esc(t.eta || "-")}${t.loss != null ? ` · loss ${t.loss}` : ""}` : ` · ${esc(t.message || "")}`}
+        <button class="ghost small" id="trainStop" type="button">멈추기</button></p>
+        <div class="tbar"><i style="width:${pct}%"></i></div><p class="hint">학습 중에는 이미지 생성이 막힙니다. 앱을 끄면 학습도 멈춥니다.</p>`;
+      el("trainStop").onclick = async () => { if (!(await askConfirm("진행 중인 LoRA 학습을 멈출까요? 이미 저장된 중간 결과(에폭마다)는 남습니다."))) return; await api("/api/train/stop", {}); trainRefresh(); };
+      trainTimer = setTimeout(trainRefresh, 5000);
+      return;
+    }
+    const last = t.phase === "done" ? `<p class="lsok">최근 학습 완료: ${esc((t.outputs || []).join(", "))} (LoRA 패널에서 고를 수 있습니다)</p>`
+      : t.phase === "failed" ? `<p class="lswarn">⚠ 최근 학습 실패: ${esc(t.error || t.message || "")}</p>`
+      : t.phase === "stopped" ? `<p class="hint">최근 학습은 멈췄습니다.</p>` : "";
+    box.innerHTML = `${last}<div class="row tight"><span class="hint">LoRA 학습</span>
+        <input type="text" id="trainNameIn" class="grow" value="${esc(trainName)}" title="LoRA 이름 겸 트리거 단어(영문·숫자·_·-)">
+        <label class="hint">에폭 <input type="number" id="trainEpochs" min="1" max="100" value="${(t.params && t.params.epochs) || 16}" style="width:56px"></label>
+        <button class="ghost small" id="trainCaps" type="button" title="캡션(.txt)이 없는 이미지에 생성 프롬프트로 캡션을 만듭니다">캡션 만들기</button>
+        <button class="primary small" id="trainStart" type="button">학습 시작</button></div>
+        <p class="hint">이미지 ${ds.images || 0}장 · 캡션 ${ds.captions || 0}개${t.installed ? "" : " · 처음 시작하면 학습 도구(sd-scripts)를 이 앱 폴더 안에 설치합니다"}</p>`;
+    const nm = () => (el("trainNameIn").value.trim().replace(/[^A-Za-z0-9_\-]/g, "") || "mystyle");
+    el("trainNameIn").onchange = () => { trainName = nm(); el("trainNameIn").value = trainName; };
+    el("trainCaps").onclick = async () => {
+      try { const r = await api("/api/lora_set/captions", { trigger: nm() }); toast(`캡션 ${r.made}개 만듦 (있던 ${r.kept}개는 그대로)${r.no_meta.length ? ` · 생성 정보 없는 ${r.no_meta.length}장은 건너뜀` : ""}`, 4000); trainRefresh(); }
+      catch (e) { toast(e.message); }
+    };
+    el("trainStart").onclick = async () => {
+      trainName = nm(); const ep = Math.max(1, Math.min(100, Number(el("trainEpochs").value) || 16));
+      if (!(await askConfirm(`'${trainName}' LoRA 를 학습할까요? Anima Base 기준, 이미지 ${ds.images}장 × ${ep} 에폭. 학습하는 동안(대략 수십 분) GPU 를 학습이 쓰므로 이미지 생성이 막힙니다. 결과는 models\\loras 에 들어갑니다.`))) return;
+      try { await api("/api/train/start", { params: { name: trainName, epochs: ep } }); toast("LoRA 학습을 시작했습니다"); }
+      catch (e) { toast(e.message, 5000); }
+      trainRefresh();
+    };
+  }
+  async function loraAdd(rels) {
+    rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
+    const r = await api("/api/lora_set/add", { rels });
+    const ch = idxOf(rels); for (const i of ch) items[i].lora = true;
+    toast(`LoRA 데이터셋에 ${r.added}장 추가${r.already ? ` (이미 있음 ${r.already})` : ""}${r.missing ? ` (원본 없음 ${r.missing})` : ""} — 지금 ${r.total}장`, 4000);
+    paint(ch); loraSummary(); if (!el("viewer").hidden) showViewer();
+  }
+  async function loraRemove(rels) {
+    rels = (rels || targets()).filter((r) => (items[byRel.get(r)] || {}).lora);
+    if (!rels.length) return toast("고른 이미지 중 LoRA 데이터셋에 있는 것이 없습니다");
+    if (!(await askConfirm(`LoRA 폴더의 사본 ${rels.length}장(이미지·.json·캡션)을 휴지통으로 보냅니다. 원본과 선별 상태는 그대로입니다.`))) return;
+    const r = await api("/api/lora_set/remove", { rels });
+    const ch = idxOf(rels); for (const i of ch) items[i].lora = false;
+    toast(`LoRA 데이터셋에서 ${rels.length}장을 뺐습니다 — 지금 ${r.total}장`);
+    if (el("galStatus").value === "lora") await refresh(); else { paint(ch); loraSummary(); }
+    if (!el("viewer").hidden) showViewer();
+  }
+  function loraToggle(rels) {
+    rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
+    const allIn = rels.every((r) => (items[byRel.get(r)] || {}).lora);
+    return allIn ? loraRemove(rels) : loraAdd(rels.filter((r) => !(items[byRel.get(r)] || {}).lora));
+  }
+  // ------------------------------------------------------------ 왼쪽 씬 목록
+  function renderScenes() {
+    const box = el("galSceneList"); box.innerHTML = "";
+    const keys = [...sceneNames]; if (sceneCounts.__none__) keys.push("__none__");
+    const total = Object.values(sceneCounts).reduce((a, x) => a + x.total, 0);
+    const picks = Object.values(sceneCounts).reduce((a, x) => a + (x.pick || 0), 0);
+    const mk = (key, label, n, p) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "sitem" + (scene === key ? " on" : "") + (key === "__none__" ? " none" : "");
+      b.innerHTML = `<span class="snm">${esc(label)}</span>${p ? `<span class="spk">★${p}</span>` : ""}<span class="sct">${n}</span>`;
+      b.title = key ? `${label} — 전체 ${n}장 · ★선별 ${p || 0}` : "모든 씬";
+      b.onclick = () => { scene = key; focus = -1; selected.clear(); refresh(); };
+      box.appendChild(b);
+    };
+    mk("", "모든 씬", total, picks);
+    for (const k of keys) { const x = sceneCounts[k]; mk(k, sceneLabel(k), x.total, x.pick); }
+    const cl = el("galCleanScene");
+    cl.hidden = false;
+    if (scene) {
+      const x = sceneCounts[scene] || {}, n = (x.none || 0) + (x.reject || 0);
+      cl.textContent = `이 씬 정리 (${n}장 삭제)`; cl.disabled = !n;
+      cl.title = `'${sceneLabel(scene)}' 에서 ★선별·보류는 남기고 미분류·제외 이미지를 휴지통으로 보냅니다`;
+    } else {
+      const n = Object.values(sceneCounts).reduce((a, x) => a + (x.none || 0) + (x.reject || 0), 0);
+      cl.textContent = `모든 씬 정리 (${n}장 삭제)`; cl.disabled = !n;
+      cl.title = "모든 씬(씬 없음 포함)에서 ★선별·보류는 남기고 미분류·제외 이미지를 휴지통으로 보냅니다";
+    }
+  }
+  function setScene(name) { scene = name || ""; }
+  function tile(it, i) {
+    const d = document.createElement("div");
+    d.className = tileClass(it, i);
+    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
+    d.dataset.i = i;
+    return d;
+  }
+  const tileClass = (it, i) => `gitem ${it.status}` + (selected.has(it.rel) ? " sel" : "") + (i === focus ? " focus" : "");
+  function showMore(upto) {
+    const g = el("galGrid"), end = Math.min(items.length, Math.max(upto || 0, shown + PAGE));
+    if (end <= shown) return;
+    const frag = document.createDocumentFragment();
+    for (let i = shown; i < end; i++) { const d = tile(items[i], i); nodes[i] = d; frag.appendChild(d); }
+    shown = end;
+    if (sentinel) g.insertBefore(frag, sentinel); else g.appendChild(frag);
+    if (sentinel) sentinel.hidden = shown >= items.length;
+  }
+  function render() {
+    const g = el("galGrid"); g.innerHTML = ""; nodes = []; shown = 0;
+    if (moreObs) moreObs.disconnect();
+    if (!items.length) { sentinel = null; g.innerHTML = '<p class="hint emptygrid">조건에 맞는 이미지가 없습니다.</p>'; return; }
+    sentinel = document.createElement("div"); sentinel.className = "gmore"; g.appendChild(sentinel);
+    showMore(focus >= 0 ? focus + 1 : 0);
+    if (!moreObs) moreObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) showMore(); }, { rootMargin: "800px" });
+    moreObs.observe(sentinel);
+  }
+  // 바뀐 칸만 다시 칠하기 (i 를 안 주면 그려진 칸 전부의 테두리·선택만 갱신)
+  function paint(idx) {
+    const list = idx || nodes.map((_, i) => i);
+    for (const i of list) {
+      const d = nodes[i], it = items[i]; if (!d || !it) continue;
+      const cls = tileClass(it, i); if (d.className !== cls) d.className = cls;
+      const st = d.querySelector(".st"); if (st && st.textContent !== (ST[it.status] || "")) st.textContent = ST[it.status] || "";
+      const lm = d.querySelector(".loramark");
+      if (it.lora && !lm) d.querySelector(".st").insertAdjacentHTML("afterend", '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>');
+      else if (!it.lora && lm) lm.remove();
+    }
+  }
+  const idxOf = (rels) => rels.map((r) => byRel.get(r)).filter((i) => i !== undefined);
+  function clickItem(i, e) {
+    const rel = items[i].rel, prevSel = new Set(selected);
+    if (e.shiftKey && anchor >= 0) { const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)]; for (let k = a; k <= b; k++) selected.add(items[k].rel); }
+    else if (e.ctrlKey || e.metaKey) { selected.has(rel) ? selected.delete(rel) : selected.add(rel); anchor = i; }
+    else { selected = new Set([rel]); anchor = i; }
+    const before = new Set([focus, ...idxOf([...prevSel])]);
+    focus = i; paint([...before, ...idxOf([...selected])]); updateCountsSel();
+  }
+  function updateCountsSel() { const t = el("galCounts").textContent.replace(/, 선택 \d+장/, ""); el("galCounts").textContent = selected.size ? t.replace(/\)$/, `, 선택 ${selected.size}장)`) : t; }
+  // ------------------------------------------------------------ 갤러리에서만 숨기기 (파일은 그대로)
+  async function hideSel(rels) {
+    rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
+    const r = await api("/api/gallery/hide", { rels, hidden: !hidMode });
+    selected.clear();
+    toast(hidMode ? `${r.count}장을 다시 갤러리에 보이게 했습니다` : `${r.count}장을 갤러리에서 숨겼습니다(파일은 그대로) — '숨긴 이미지' 에서 되돌릴 수 있습니다`, 4000);
+    if (!el("viewer").hidden) el("viewer").hidden = true;
+    await refresh();
+  }
+  async function hideAll() {
+    if (hidMode) {
+      if (!(await askConfirm(`숨긴 이미지 ${hidCount}장을 모두 갤러리에 다시 보이게 할까요?`))) return;
+      const r = await api("/api/gallery/unhide_all", {}); hidMode = false; selected.clear();
+      toast(`${r.count}장을 다시 보이게 했습니다`); return refresh();
+    }
+    if (!items.length) return toast("숨길 이미지가 없습니다");
+    const filt = el("galStatus").value !== "all" || el("galFamily").value || scene || el("galSearch").value.trim();
+    if (!(await askConfirm(`${filt ? "지금 필터에 맞는 " : ""}이미지 ${items.length}장을 모두 선별 갤러리에서 숨깁니다. 파일·★선별 표시·LoRA 데이터셋은 그대로이고, '숨긴 이미지' 에서 되돌릴 수 있습니다. 숨길까요?`))) return;
+    const r = await api("/api/gallery/hide", { rels: items.map((x) => x.rel), hidden: true }); selected.clear();
+    toast(`${r.count}장을 갤러리에서 숨겼습니다`, 4000); refresh();
+  }
+  function targets() { if (selected.size) return [...selected]; if (focus >= 0 && items[focus]) return [items[focus].rel]; return []; }
+  async function setStatus(status, rels) {
+    rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
+    await api("/api/curate", { rels, status });
+    const ch = idxOf(rels); for (const i of ch) items[i].status = status;
+    toast(`${rels.length}장을 '${ST[status] || "미분류"}' 로 표시했습니다`);
+    const filter = el("galStatus").value;
+    if (filter !== "all") { await refresh(); } else { paint(ch); clearTimeout(timer); timer = setTimeout(refresh, 600); }
+    if (!el("viewer").hidden) showViewer();
+  }
+  // ------------------------------------------------------------ 크게 보기
+  // 목록에는 프롬프트를 싣지 않으므로(용량), 크게 보기·인페인트에서 필요할 때 받아 온다
+  async function detail(it) {
+    if (it.prompt !== undefined) return it;
+    try { const d = await api("/api/gallery/detail?rel=" + encodeURIComponent(it.rel)); Object.assign(it, d); } catch (e) { it.prompt = ""; it.negative = ""; }
+    return it;
+  }
+  function openViewer(i) { viewerIdx = i; el("viewer").hidden = false; showViewer(); }
+  function showViewer() {
+    const it = items[viewerIdx]; if (!it) { el("viewer").hidden = true; return; }
+    el("viewerImg").src = "/outputs/" + encodeURI(it.path);
+    el("viewerLora").textContent = it.lora ? "LoRA에서 빼기 (L)" : "LoRA로 저장 (L)";
+    el("viewerLora").classList.toggle("on", !!it.lora);
+    el("viewerMeta").innerHTML = `<p><b>${ST[it.status] || "미분류"}</b> · ${viewerIdx + 1}/${items.length}${it.inpaint ? " · 인페인트 결과" : ""}${it.lora ? " · LoRA 데이터셋" : ""}</p>
+      <p>${esc(CFG.families[it.family]?.label || "")} · ${esc(it.variant)} · ${esc(it.mode)} · ${it.size?.join("×")} · 시드 ${it.seed}</p>
+      <p>고정: ${esc(it.fixed || "-")}<br>캐릭터: ${esc((it.characters || []).join(", ") || "-")}<br>씬: ${esc(it.scene ? sceneLabel(it.scene) : "-")}</p>
+      <pre id="viewerPrompt">${esc(it.prompt ?? "불러오는 중…")}</pre><p class="hint">${esc(it.path)}</p>`;
+    if (it.prompt === undefined) detail(it).then(() => { if (items[viewerIdx] === it) { const p = el("viewerPrompt"); if (p) p.textContent = it.prompt || ""; } });
+  }
+  function move(d) {
+    const before = [focus, ...idxOf([...selected])];
+    if (!el("viewer").hidden) { viewerIdx = Math.max(0, Math.min(items.length - 1, viewerIdx + d)); focus = viewerIdx; showViewer(); showMore(focus + 1); paint([...before, focus]); return; }
+    focus = Math.max(0, Math.min(items.length - 1, (focus < 0 ? 0 : focus + d))); selected = new Set(items[focus] ? [items[focus].rel] : []); anchor = focus;
+    showMore(focus + 1); paint([...before, focus]);
+    const n = nodes[focus]; n && n.scrollIntoView({ block: "nearest" });
+  }
+  function onKey(e) {
+    if (!active() && el("viewer").hidden) return;
+    if (blocking()) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const inViewer = !el("viewer").hidden;
+    const rel = () => (inViewer ? [items[viewerIdx]?.rel].filter(Boolean) : null);
+    const k = e.key;
+    // S 는 한글 입력 상태(ㄴ)에서도 되도록 물리 키(e.code)로 확인한다
+    if (e.code === "KeyS") { e.preventDefault(); setStatus("pick", rel()); }
+    else if (k === "ArrowRight") { e.preventDefault(); move(1); }
+    else if (k === "ArrowLeft") { e.preventDefault(); move(-1); }
+    else if (k === "1" || k === " ") { e.preventDefault(); const r = rel() || targets(); const it = items[byRel.get(r[0])]; setStatus(it && it.status === "pick" && k === " " ? "none" : "pick", r); }
+    else if (k === "2") setStatus("hold", rel());
+    else if (k === "3" || e.code === "KeyX") setStatus("reject", rel());
+    else if (k === "0") setStatus("none", rel());
+    else if (e.code === "KeyL") { e.preventDefault(); loraToggle(rel()); }
+    else if (e.code === "KeyH") { e.preventDefault(); hideSel(rel()); }
+    else if (k === "Enter" && !inViewer && focus >= 0) openViewer(focus);
+    else if (k === "Escape" && inViewer) el("viewer").hidden = true;
+  }
+  // ------------------------------------------------------------ 씬 정리 (★선별·보류 남기고 휴지통으로)
+  async function cleanScene() {
+    const target = scene || "__all__", where = scene ? `'${sceneLabel(scene)}'` : "모든 씬(씬 없음 포함)";
+    const fam = el("galFamily").value, famLabel = fam ? (CFG.families[fam]?.label || fam) + " 이미지 중 " : "";
+    const r = await api("/api/curate/scene_cleanup", { scene: target, family: fam, dry_run: true });
+    if (!r.count) return toast("지울 이미지가 없습니다(모두 ★선별 또는 보류)");
+    const ok = await askConfirm(`${where} ${famLabel}★선별·보류 ${r.keep}장은 남기고, 미분류·제외 ${r.count}장을 Windows 휴지통으로 보냅니다(.json·내보내기 사본 포함). 휴지통에서 되살릴 수 있습니다. 진행할까요?`);
+    if (!ok) return;
+    try {
+      const d = await api("/api/curate/scene_cleanup", { scene: target, family: fam, dry_run: false, expect: r.count });
+      toast(`${d.images}장(파일 ${d.files}개)을 휴지통으로 보냈습니다. ★선별·보류 ${d.keep}장은 그대로입니다.`, 5000);
+      selected.clear(); focus = -1; await refresh(); if (window.loadHistory) loadHistory();
+    } catch (e) { toast(e.message, 6000); }
+  }
+  // ------------------------------------------------------------ 자동 선별 (자동선별\auto_curate.py 를 앱이 대신 실행)
+  let autoTimer = null;
+  function openAuto() {
+    const ok = scene && scene !== "__none__";
+    el("autoScopeScene").disabled = !ok;
+    el("autoScopeSceneLabel").textContent = ok ? `지금 고른 씬('${sceneLabel(scene)}')만` : "지금 고른 씬만 (왼쪽 목록에서 씬을 고르면 사용)";
+    el(ok ? "autoScopeScene" : "autoScopeAll").checked = true;
+    el("autoModal").hidden = false;
+    pollAuto(true);
+  }
+  function showAuto(s) {
+    const lg = el("autoLog");
+    lg.hidden = !(s.log && s.log.length);
+    lg.textContent = (s.log || []).join("\n"); lg.scrollTop = lg.scrollHeight;
+    el("autoGo").disabled = !!s.running;
+    el("autoGo").textContent = s.running ? "실행 중…" : "자동 선별 시작";
+    el("autoReport").hidden = !s.report;
+    el("autoReport").onclick = () => window.open("/api/auto_curate/report?name=" + encodeURIComponent(s.report), "_blank");
+    let msg = "";
+    if (!s.tool_exists) msg = "자동선별 도구가 없습니다. 설치 폴더에 '자동선별' 폴더가 있는지 확인하세요.";
+    else if (!s.installed) msg = "처음 한 번 '자동선별\\설치.bat' 을 실행해 태거 모델을 받아야 합니다.";
+    else if (s.running) msg = "태그를 매기는 중입니다. 처음 보는 이미지는 시간이 조금 걸립니다(창을 닫아도 계속 진행).";
+    else if (s.code === 0) msg = s.dry ? "미리보기가 끝났습니다. 결과 보고서를 확인하세요." : "끝났습니다. 갤러리에 ★선별 / ✕제외가 표시됐습니다.";
+    else if (s.code != null) msg = "오류로 멈췄습니다. 위 메시지를 확인하세요.";
+    el("autoResult").textContent = msg;
+  }
+  async function pollAuto(once) {
+    clearTimeout(autoTimer);
+    let s; try { s = await api("/api/auto_curate/status"); } catch (e) { el("autoResult").textContent = "앱을 다시 시작해야 자동 선별 버튼이 동작합니다(서버 업데이트)."; return; }
+    showAuto(s);
+    if (s.running) autoTimer = setTimeout(() => pollAuto(false), 1500);
+    else if (!once) {
+      if (s.code === 0 && !s.dry) { toast("자동 선별을 마쳤습니다", 4000); await refresh(); }
+    }
+  }
+  async function startAuto() {
+    const body = { dry_run: el("autoDry").checked, count: Number(el("autoCount").value) || 5,
+      scene: el("autoScopeScene").checked ? scene : "" };
+    try { await api("/api/auto_curate", body); } catch (e) { return toast(e.message, 6000); }
+    pollAuto(false);
+  }
+  // ------------------------------------------------------------ ZIP 내보내기
+  function openZip() {
+    const d = new Date(), z = (n) => String(n).padStart(2, "0");
+    el("zipName").value = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} 선별`;
+    el("zipScopeScene").disabled = !scene; el("zipScopeSceneLabel").textContent = scene ? `지금 고른 씬('${sceneLabel(scene)}')의 ★선별만` : "지금 고른 씬의 ★선별만 (왼쪽 목록에서 씬을 고르면 사용)";
+    el(scene ? "zipScopeScene" : "zipScopeAll").checked = true;
+    el("zipFam").checked = false; el("zipFamLabel").textContent = el("galFamily").value ? `지금 고른 모델(${CFG.families[el("galFamily").value]?.label})만` : "지금 고른 모델만 (모델 필터를 고르면 사용)";
+    el("zipFam").disabled = !el("galFamily").value;
+    el("zipResult").textContent = ""; el("zipModal").hidden = false; el("zipName").focus();
+  }
+  async function makeZip() {
+    const body = { status: "pick", name: el("zipName").value, include_json: el("zipJson").checked, strip_meta: el("zipStrip").checked, scene_names: el("zipSceneNames").checked,
+      scene: el("zipScopeScene").checked ? scene : "", family: el("zipFam").checked ? el("galFamily").value : "" };
+    el("zipGo").disabled = true; el("zipResult").textContent = el("zipStrip").checked ? "메타데이터를 지우며 묶는 중…" : "묶는 중…";
+    try {
+      const r = await api("/api/curate/zip", body);
+      el("zipResult").innerHTML = `${r.count}장 · ${(r.bytes / 1024 / 1024).toFixed(1)}MB → <code>${esc(r.file)}</code>`
+        + (r.skipped_hidden ? `<br>갤러리에서 숨긴 ★선별 ${r.skipped_hidden}장은 넣지 않았습니다` : "")
+        + (r.strip_meta ? `<br>메타데이터 제거: 이미지 파일 ${r.stripped}개` + (r.strip_failed_n ? ` · <b>실패 ${r.strip_failed_n}개는 ZIP 에서 뺐습니다</b> (${esc(r.strip_failed.join(" / "))})` : "") : "");
+      const a = document.createElement("a"); a.href = "/outputs/" + encodeURI(r.rel); a.download = r.rel.split("/").pop();
+      document.body.appendChild(a); a.click(); a.remove();
+      toast(`ZIP 을 만들었습니다(${r.count}장). 다운로드가 시작되고, 출력 폴더의 '선별' 에도 저장돼 있습니다.`, 5000);
+    } catch (e) { el("zipResult").textContent = e.message; }
+    finally { el("zipGo").disabled = false; }
+  }
+  function bind() {
+    for (const id of ["galStatus", "galFamily"]) el(id).onchange = refresh;
+    const grid = el("galGrid");
+    grid.addEventListener("click", (e) => { const d = e.target.closest(".gitem"); if (d) clickItem(Number(d.dataset.i), e); });
+    grid.addEventListener("dblclick", (e) => { const d = e.target.closest(".gitem"); if (d) openViewer(Number(d.dataset.i)); });
+    el("galSearch").oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 300); };
+    for (const b of document.querySelectorAll(".galactions [data-cur]")) b.onclick = () => setStatus(b.dataset.cur);
+    for (const b of document.querySelectorAll("[data-vcur]")) b.onclick = () => setStatus(b.dataset.vcur, [items[viewerIdx]?.rel].filter(Boolean));
+    el("viewerPrev").onclick = () => move(-1); el("viewerNext").onclick = () => move(1);
+    el("viewerClose").onclick = () => { el("viewer").hidden = true; };
+    el("galLoraAdd").onclick = () => {
+      const t = targets(); if (!t.length) return toast("먼저 이미지를 고르세요");
+      const add = t.filter((r) => !(items[byRel.get(r)] || {}).lora);
+      if (!add.length) return toast(`고른 ${t.length}장은 이미 LoRA 데이터셋에 있습니다`);
+      loraAdd(add);
+    };
+    el("galLoraDel").onclick = () => loraRemove();
+    el("viewerLora").onclick = () => loraToggle([items[viewerIdx]?.rel].filter(Boolean));
+    el("viewerInpaint").onclick = async () => { const it = items[viewerIdx]; if (it && window.INPAINT) INPAINT.open(await detail(it)); };
+    el("viewerReload").onclick = async () => {
+      const it = items[viewerIdx]; if (!it) return;
+      const job = await api("/api/job/" + it.job).catch(() => null);
+      const h = job && job.params ? job : (await api("/api/history?limit=500")).items.find((x) => x.id === it.job);
+      if (h) { reloadSettings(h); el("viewer").hidden = true; document.querySelector('#sideTabs .tab[data-tab="gen"]').click(); }
+    };
+    el("galCleanScene").onclick = cleanScene;
+    el("galHide").onclick = () => hideSel();
+    el("galHideAll").onclick = hideAll;
+    el("galHiddenView").onclick = () => { hidMode = !hidMode; selected.clear(); focus = -1; refresh(); };
+    el("galZip").onclick = openZip;
+    el("galAuto").onclick = openAuto;
+    el("autoGo").onclick = startAuto;
+    el("autoClose").onclick = () => { el("autoModal").hidden = true; };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !el("autoModal").hidden) { e.preventDefault(); e.stopImmediatePropagation(); el("autoModal").hidden = true; }
+    }, true);
+    el("zipGo").onclick = makeZip;
+    el("zipClose").onclick = () => { el("zipModal").hidden = true; };
+    el("galExport").onclick = async () => {
+      const name = await askText("선별 이미지를 복사할 폴더 이름 ('출력 이미지/선별/' 아래에 만듭니다)", (() => { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} 선별`; })());
+      if (name === null) return;
+      const r = await api("/api/curate/export", { status: "pick", name }); toast(`${r.copied}장을 복사했습니다: ${r.folder}`, 5000);
+      if (r.copied) api("/api/open_folder_path", { path: r.folder }).catch(() => {});
+    };
+    el("galMoveRej").onclick = async () => {
+      if (!(await askConfirm("'제외' 로 표시한 이미지를 '출력 이미지/_제외됨' 폴더로 옮길까요? (지우지 않습니다)"))) return;
+      const r = await api("/api/curate/move_rejected", {}); toast(`${r.moved}장을 옮겼습니다: ${r.folder}`, 5000); refresh();
+    };
+    document.addEventListener("keydown", onKey);
+    const fs = el("galFamily"); for (const [k, F] of Object.entries(CFG.families)) fs.add(new Option(F.label, k));
+  }
+  return { init: bind, refresh, setScene, current: () => items[viewerIdx] };
+})();

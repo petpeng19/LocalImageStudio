@@ -1,0 +1,23 @@
+# 개인 데이터·내려받는 파일은 올리지 않음
+data/
+출력 이미지/
+models/
+venv/
+comfyui/
+comfyui_old_*/
+_comfy_extract/
+trainer/
+tools/
+logs/
+lock/
+diag/
+테스트 입력/
+setup_state.json
+자동선별/결과/
+자동선별/cache/
+자동선별/model/
+__pycache__/
+*.pyc
+app/_backup*/
+app/static/_backup*/
+app/static/_lora*/

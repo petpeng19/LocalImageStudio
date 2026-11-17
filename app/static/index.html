@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로컬 이미지 스튜디오</title>
+<link rel="icon" href="/static/icon.png">
+<script>try { var t = JSON.parse(localStorage.getItem("lis_ui") || "{}").theme || "dark"; if (t === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); } catch (e) {}</script>
+<link rel="stylesheet" href="/static/style.css?v=20261116">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand"><img src="/static/icon.png" alt=""><span>로컬 이미지 스튜디오</span></div>
+  <nav class="pilltabs" id="sideTabs" aria-label="화면">
+    <button class="tab on" data-tab="gen"><svg class="ic"><use href="#i-spark"/></svg>생성</button>
+    <button class="tab" data-tab="scene"><svg class="ic"><use href="#i-grid"/></svg>씬 <span class="badge" id="sceneBadge"></span></button>
+    <button class="tab" data-tab="gallery"><svg class="ic"><use href="#i-star"/></svg>선별 갤러리 <span class="badge" id="pickBadge"></span></button>
+  </nav>
+  <div class="topright">
+    <button class="topjob" id="topJob" title="진행 중인 작업 — 클릭하면 생성 화면으로" hidden><span id="topJobText"></span><span class="mini"><i id="topProg"></i></span></button>
+    <div class="engine" id="engineBox" title="내부 엔진(ComfyUI) 상태"><span class="dot" id="engineDot"></span><span id="engineText">연결 중…</span></div>
+    <div class="meters">
+      <div class="meter" title="GPU 전용 메모리(VRAM). 공유 GPU 메모리는 포함하지 않습니다."><label>VRAM</label><div class="bar"><i id="mVram"></i></div><span id="tVram">-</span></div>
+      <div class="meter" title="시스템 RAM 사용량"><label>RAM</label><div class="bar"><i id="mRam"></i></div><span id="tRam">-</span></div>
+      <div class="meter" title="커밋(가상 메모리) 사용량 / 한도. 한도에 닿으면 모델 적재가 실패합니다."><label>커밋</label><div class="bar"><i id="mCommit"></i></div><span id="tCommit">-</span></div>
+    </div>
+    <span class="net" id="netState" title="앱 서버와 내부 엔진 프로세스가 이 PC(127.0.0.1) 밖의 주소에 연결했는지 2초마다 확인합니다">외부 연결: 확인 중</span>
+    <div class="themesw" id="themeSw" role="group" aria-label="화면 테마">
+      <button data-theme="light" title="밝은 테마"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button data-theme="dark" title="어두운 테마"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button data-theme="system" title="시스템 설정 따르기"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    </div>
+    <button class="iconbtn" id="btnHistToggle" title="오른쪽 패널(캐릭터·참조·조합·히스토리) 보이기/숨기기 — 숨기면 목록이 왼쪽 아래로 갑니다"><svg class="ic"><use href="#i-panel"/></svg></button>
+    <div class="menuwrap">
+      <button class="iconbtn" id="btnMenu" title="메뉴"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="menu" id="appMenu" hidden>
+        <div class="menuinfo"><span class="loaded" id="loadedModel" title="마지막으로 적재한 모델">적재 모델: 없음</span></div>
+        <button id="btnFree" title="GPU·RAM 에서 모델을 내립니다">모델 메모리 해제</button>
+        <button id="btnImport">NAIS3 백업 가져오기</button>
+        <a href="/api/library/export" id="btnExport">라이브러리 내보내기</a>
+        <hr>
+        <button id="btnQuit" class="danger" title="앱과 내부 엔진을 종료합니다">앱 종료</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app" id="appRoot">
+  <!-- ================= 왼쪽: 입력 패널 ================= -->
+  <aside class="left" id="leftPanel">
+    <div class="lscroll">
+      <section class="blk">
+        <div class="seg models" id="modelCards"></div>
+        <div class="row tight">
+          <select id="variant" class="grow" title="모델 변형"></select>
+        </div>
+        <div class="row tight presetrow" title="모델·스텝·CFG·샘플러·크기·참조·LoRA·옵션을 이름 붙여 저장">
+          <select id="presetSel" class="grow" aria-label="세팅 프리셋"></select>
+          <button type="button" class="ghost small" id="presetSave" title="지금 설정을 새 프리셋으로 저장">저장</button>
+          <button type="button" class="ghost small" id="presetOver" title="고른 프리셋을 지금 설정으로 덮어쓰기">덮어쓰기</button>
+          <button type="button" class="ghost small" id="presetDel" title="고른 프리셋 지우기">삭제</button>
+        </div>
+        <label class="check small presetchk" title="켜고 저장하면 고정 프롬프트·캐릭터·추가 프롬프트·네거티브도 같이 저장(씬은 저장 안 함)"><input type="checkbox" id="presetWithPrompt"> 프롬프트·캐릭터도 같이 저장</label>
+        <p class="note" id="licenseNote"></p>
+        <div class="modes" id="modeTabs"></div>
+        <p class="note" id="modeNote"></p>
+      </section>
+
+      <section class="blk">
+        <div class="blkhead"><span>고정 프롬프트</span></div>
+        <div class="row tight">
+          <select id="fixedSel" class="grow" title="이 모델에서 쓸 고정 프롬프트"></select>
+          <button class="iconbtn" id="fixedOpen" title="고정 프롬프트 편집·추가"><svg class="ic"><use href="#i-pen"/></svg></button>
+        </div>
+        <div class="fixedsum" id="fixedSummary" hidden></div>
+      </section>
+
+      <section class="blk">
+        <button class="blkhead fold" data-fold="promptBody" type="button"><span>추가 프롬프트</span><span class="cnt" id="promptCount"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <div id="promptBody">
+          <div class="hlwrap"><pre class="hl" aria-hidden="true"></pre><textarea id="prompt" rows="4" spellcheck="false" placeholder="이번 생성에만 넣을 태그·문장"></textarea></div>
+          <div class="selline" id="sceneSelLine" hidden></div>
+          <p class="hint" id="promptHint"></p>
+          <p class="hint kowarn" id="koWarn" hidden></p>
+          <div id="composeNotes" hidden></div>
+        </div>
+      </section>
+
+      <section class="blk" id="negBlock">
+        <button class="blkhead fold" data-fold="negBody" type="button"><span>추가 네거티브</span><span class="cnt" id="negCount"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <div id="negBody">
+          <div class="hlwrap neg"><pre class="hl" aria-hidden="true"></pre><textarea id="negative" rows="2" spellcheck="false" placeholder="고정·캐릭터·씬 네거티브 뒤에 이어 붙습니다"></textarea></div>
+          <p class="hint" id="negNote"></p>
+        </div>
+      </section>
+
+      <section class="blk" id="loraBlock">
+        <button class="blkhead fold" data-fold="loraBody" type="button"><span>LoRA</span><span class="cnt" id="loraCount"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+        <div id="loraBody">
+          <div class="loralist" id="loraList"></div>
+          <div class="row btnrow">
+            <button class="ghost small" id="loraAdd" type="button">+ LoRA 추가</button>
+            <button class="ghost small" id="loraFolder" type="button" title="LoRA 파일(.safetensors)을 넣을 폴더 열기">폴더 열기</button>
+          </div>
+          <div class="lorapick" id="loraPick" hidden>
+            <div class="row tight"><input type="text" id="loraSearch" class="grow" placeholder="LoRA 이름 검색"><button class="iconbtn" id="loraReload" type="button" title="목록 새로고침">↻</button></div>
+            <label class="check small"><input type="checkbox" id="loraAll"> 다른 모델용·모델 모름도 보기</label>
+            <div class="lorapicklist" id="loraPickList"></div>
+          </div>
+        </div>
+      </section>
+
+      <div id="libSlotLeft"></div>
+      <section class="blk subblk" id="libBlock">
+        <div class="tabs subtabs" id="libTabs">
+          <button class="tab on" data-tab="chars"><svg class="ic"><use href="#i-users"/></svg>캐릭터 <span class="badge" id="charBadge"></span></button>
+          <button class="tab" data-tab="refs"><svg class="ic"><use href="#i-image"/></svg>참조 <span class="badge" id="refBadge"></span></button>
+          <button class="tab" data-tab="compose"><svg class="ic"><use href="#i-layers"/></svg>조합</button>
+          <button class="tab" data-tab="hist" id="histTab"><svg class="ic"><use href="#i-clock"/></svg>히스토리</button>
+        </div>
+
+        <div class="tabpane" id="pane-chars">
+          <div class="row tight">
+            <input type="text" id="charSearch" class="grow" placeholder="이름·프롬프트 검색">
+            <button class="ghost small" id="charClear" title="선택한 캐릭터를 모두 해제">전체 해제</button>
+          </div>
+          <div class="chips" id="charChips"></div>
+          <label class="check grpchars" title="Anima 전용. 캐릭터를 2명 이상 켜면 화면을 왼쪽→오른쪽으로 나눠, 영역마다 그 캐릭터 프롬프트만 넣습니다(위 번호 순서). 생성 시간이 조금 늘고, 두 사람이 겹치는 구도에서는 효과가 약할 수 있습니다."><input type="checkbox" id="regionSplit" checked> 2명 이상이면 영역 나누기 <span class="muted">(왼쪽부터 1·2·3번)</span></label>
+          <div class="charlist" id="charList"></div>
+          <div class="row btnrow">
+            <button class="ghost small" id="charNew">+ 캐릭터</button>
+            <button class="ghost small" id="folderNew">+ 폴더</button>
+          </div>
+        </div>
+
+        <div class="tabpane" id="pane-refs" hidden>
+          <p class="hint emptyref" id="refEmpty">지금 모드(텍스트 → 이미지)는 참조 이미지를 쓰지 않습니다. 위의 모드에서 <b>이미지 변환·참조·편집</b> 중 하나를 고르면 여기서 이미지를 넣을 수 있습니다.</p>
+          <div id="refBlock" class="refblock">
+            <div class="drop" id="drop" tabindex="0">
+              <svg class="ic big"><use href="#i-image"/></svg>
+              <p><b>이미지를 끌어다 놓거나</b> 클릭해서 선택</p>
+              <p class="hint">PNG · JPG · WebP</p>
+              <input type="file" id="fileInput" accept="image/*" multiple hidden>
+            </div>
+            <div class="row tight pathrow">
+              <input type="text" id="pathInput" class="grow" placeholder="또는 PC 파일 경로 (예: C:\사진\참조 1.png)">
+              <button class="ghost small" id="btnPath">불러오기</button>
+            </div>
+            <div class="refs" id="refList"></div>
+            <div class="slider labeled" id="denoiseRow">
+              <label for="denoise">변환 강도</label>
+              <input type="range" id="denoise" min="0.05" max="1" step="0.05" value="0.6">
+              <output id="denoiseVal">0.60</output>
+            </div>
+            <p class="hint" id="denoiseHint">낮을수록 원본이 많이 남고, 높을수록 프롬프트대로 크게 바뀝니다.</p>
+            <div class="slider labeled" id="styleRow">
+              <label for="styleStrength">스타일 반영</label>
+              <input type="range" id="styleStrength" min="0.2" max="1.5" step="0.05" value="1">
+              <output id="styleVal">1.00</output>
+            </div>
+            <label class="check" id="fitInputRow"><input type="checkbox" id="fitInput" checked> 생성 크기를 입력 이미지 비율에 맞추기</label>
+          </div>
+        </div>
+
+        <div class="tabpane" id="pane-compose" hidden>
+          <div class="compose" id="composeBox">
+            <div class="composehead"><b>실제로 조합되는 프롬프트</b></div>
+            <p class="hint">순서: 앞 고정 → 캐릭터 → 뒤 고정 → 씬 → 추가</p>
+            <div class="chips" id="composeParts"></div>
+            <pre class="final" id="composeFinal">-</pre>
+            <div class="hint" id="composeNegHead">네거티브 조합</div>
+            <pre class="final neg" id="composeNeg">-</pre>
+          </div>
+        </div>
+        <div class="tabpane" id="pane-hist" hidden>
+          <div class="histhead">
+            <b title="클릭: 보기 · 더블클릭: 설정 불러오기 · ✕: 숨기기(파일은 그대로)"><svg class="ic"><use href="#i-clock"/></svg>히스토리 <span class="cnt" id="histCount"></span></b>
+            <span class="hbtns"><button class="iconbtn" id="histHideAll" title="히스토리 전체 숨기기 — 파일과 선별 갤러리는 그대로"><svg class="ic"><use href="#i-trash"/></svg></button><button class="iconbtn" id="btnOutputs" title="출력 폴더 열기"><svg class="ic"><use href="#i-folder"/></svg></button></span>
+          </div>
+          <button class="ghost small wide" id="histRestore" hidden></button>
+          <div class="histgrid" id="histGrid"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="lfoot">
+      <button class="paramsum" id="paramSummary" type="button" title="생성 파라미터 열기 — 해상도·시드·스텝·CFG·샘플러">
+        <svg class="ic"><use href="#i-sliders"/></svg><span id="paramText">-</span><span class="pbadge" id="paramBadge"></span>
+      </button>
+      <p class="formerr" id="formError"></p>
+      <div class="genrow">
+        <div class="stepper" title="한 번에 생성할 개수">
+          <button type="button" id="countMinus" aria-label="하나 줄이기">−</button>
+          <input type="number" id="count" min="1" max="8" value="1" aria-label="개수">
+          <button type="button" id="countPlus" aria-label="하나 늘리기">+</button>
+        </div>
+        <button class="cancelbtn" id="btnCancel" disabled title="지금 생성 중인 작업 취소">취소</button>
+        <button class="ghost prio" id="btnPriority" title="대기열 맨 앞에 넣기 — 지금 생성 중인 장이 끝나면 바로 시작 (Ctrl+Shift+Enter)">우선 예약</button>
+        <button class="primary" id="btnGenerate" title="Ctrl+Enter">생성</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= 가운데: 생성 · 씬 · 선별 ================= -->
+  <main class="center">
+    <section class="sidepane" id="side-gen">
+      <div class="statusbar" id="statusBox">
+        <div class="stline">
+          <b id="jobTitle">대기 중인 작업 없음</b>
+          <span class="msg" id="jobMsg"></span>
+          <span class="qstat" id="qStat" hidden><b id="qCount">0 / 0</b><span id="qRate"></span><span id="qEta"></span></span>
+          <button class="ghost small" id="btnCancelAll" title="대기열 전체 취소">대기열 전체 취소</button>
+        </div>
+        <div class="progress"><i id="progBar"></i></div>
+        <ol class="queue" id="queueList"></ol>
+      </div>
+      <div class="stage" id="resultBox">
+        <div class="imgwrap" id="imgWrap"><p class="empty">생성 결과가 여기에 표시됩니다</p></div>
+      </div>
+      <div class="resultbtns" id="resultBtns" hidden>
+        <a class="btn" id="btnSave" download>저장</a>
+        <button class="ghost" id="btnOpenFolder">폴더 열기</button>
+        <button class="ghost" id="btnInpaint">인페인트</button>
+        <button class="ghost" id="btnUseAsRef">참조 이미지로 사용</button>
+        <button class="ghost" id="btnReload">이 설정 다시 불러오기</button>
+      </div>
+      <div class="errbox" id="errBox" hidden></div>
+      <details class="info" id="infoBox" hidden><summary>생성 정보 · 실제 전달된 프롬프트</summary><div id="infoBody"></div></details>
+    </section>
+
+    <section class="sidepane" id="side-scene" hidden>
+      <div class="panehead">
+        <select id="groupSel" title="씬 그룹"></select>
+        <button class="ghost small" id="groupNew">+ 그룹</button>
+        <button class="ghost small" id="groupEdit">그룹 편집</button>
+        <button class="ghost small" id="sceneNew">+ 씬</button>
+        <span class="sep"></span>
+        <div class="colsw" id="sceneCols" title="한 줄에 보일 카드 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button></div>
+      </div>
+      <div class="scenestat" id="sceneStats"></div>
+      <div class="panehead sub toolbar">
+        <span class="grp">
+          <button class="fchip on" data-sf="all">전체 씬 <b id="sfAll"></b></button>
+          <button class="fchip" data-sf="empty">이미지 없음 <b id="sfEmpty"></b></button>
+          <label class="check"><input type="radio" name="sceneSel" value="" id="sceneNone"> 씬 사용 안 함</label>
+        </span>
+        <span class="grp opts">
+          <label class="check" title="씬에 크기가 지정돼 있으면 그 크기로(모델 배수로 자동 맞춤)"><input type="checkbox" id="useSceneSize" checked> 씬 지정 크기</label>
+          <span class="bulk">씬마다 <input type="number" id="sceneBulkCount" min="1" max="50" value="1"> 장 <button class="ghost small" id="sceneBulkSet">일괄 지정</button></span>
+          <span class="bulk" title="고른 씬이 있으면 고른 씬만, 없으면 이 그룹의 모든 씬을 바꿉니다">해상도 <select id="sceneBulkSize"><option value="832x1216">세로 832×1216</option><option value="1216x832">가로 1216×832</option><option value="1024x1024">정사각 1024×1024</option><option value="">그룹 기본(지정 해제)</option></select> <button class="ghost small" id="sceneBulkSizeSet">일괄 변경</button></span>
+          <span class="bulk" title="이번 생성에 쓸 배경. '캐릭터 설정대로'면 캐릭터 편집창에서 고른 배경을 씁니다">배경 <select id="sceneBg"><option value="">캐릭터 설정대로</option></select></span>
+        </span>
+        <span class="grp acts">
+          <button class="ghost small" id="sceneSelAll">모두 선택</button>
+          <button class="ghost small" id="btnSceneBatch">그룹 전체 생성</button>
+          <button class="primary small" id="btnSceneSel" disabled>고른 씬 생성</button>
+        </span>
+      </div>
+      <p class="hint" id="sceneBatchNote"></p>
+      <div class="scenegrid" id="sceneList"></div>
+    </section>
+
+    <section class="sidepane" id="side-gallery" hidden>
+      <div class="galwrap">
+        <aside class="galside">
+          <div class="galsidehead">씬</div>
+          <div class="gscenes" id="galSceneList"></div>
+        </aside>
+        <div class="galmain">
+          <div class="panehead galbar">
+            <select id="galStatus">
+              <option value="all">전체</option><option value="none">미분류</option><option value="pick">★ 선별</option>
+              <option value="hold">보류</option><option value="reject">✕ 제외</option><option value="lora">LoRA 데이터셋</option>
+            </select>
+            <select id="galFamily"><option value="">모든 모델</option></select>
+            <input type="text" id="galSearch" placeholder="프롬프트·캐릭터·씬 검색">
+            <div class="colsw" id="galCols" title="한 줄에 보일 이미지 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="8">8</button></div>
+          </div>
+          <div class="galcounts" id="galCounts"></div>
+          <div class="lorasum" id="galLoraSum"></div>
+          <div class="galactions toolbar">
+            <span class="grp segbtns" title="고른 이미지(없으면 포커스된 한 장)의 분류">
+              <button data-cur="pick" title="단축키 S / 1 / Space">★ 선별</button>
+              <button data-cur="hold" title="단축키 2">보류</button>
+              <button data-cur="reject" title="단축키 3 / X">✕ 제외</button>
+              <button data-cur="none" title="단축키 0">미분류</button>
+            </span>
+            <span class="grp">
+              <button class="ghost small" id="galHide" title="고른 이미지를 선별 갤러리에서만 숨깁니다. 파일·★선별 표시·LoRA 데이터셋은 그대로 — 단축키 H">숨기기</button>
+              <button class="ghost small" id="galHideAll" title="지금 목록에 보이는 이미지를 모두 갤러리에서 숨깁니다(파일은 그대로)">전체 숨기기</button>
+              <button class="ghost small hidpill" id="galHiddenView" type="button" hidden title="숨긴 이미지 보기 / 돌아가기"></button>
+            </span>
+            <span class="grp">
+              <button class="ghost small lorabtn" id="galLoraAdd" title="LoRA 학습 데이터셋(출력 이미지\선별\LoRA)에 복사 — 단축키 L">LoRA로 저장</button>
+              <button class="ghost small" id="galLoraDel" title="LoRA 폴더의 사본만 휴지통으로(원본은 그대로)">LoRA에서 빼기</button>
+            </span>
+            <span class="grp acts">
+              <button class="ghost small" id="galAuto" title="미분류 이미지를 태그로 판정해 씬마다 ★선별을 자동으로 고릅니다(파일은 지우지 않음)">자동 선별</button>
+              <button class="ghost small dangerbtn" id="galCleanScene" hidden>이 씬 정리</button>
+              <button class="ghost small" id="galZip" title="★선별 이미지를 ZIP 파일 하나로 묶어 내려받기">★ ZIP 내보내기</button>
+              <span class="menuwrap">
+                <button class="ghost small" id="galMore" type="button" title="그 밖의 정리 작업">더보기 ▾</button>
+                <span class="menu dropmenu" id="galMoreMenu" hidden>
+                  <button class="ghost small" id="galExport">선별 이미지 폴더로 복사</button>
+                  <button class="ghost small" id="galMoveRej">제외 이미지 정리(이동)</button>
+                </span>
+              </span>
+              <span class="menuwrap">
+                <button class="iconbtn keysbtn" id="galKeys" type="button" title="마우스·단축키 안내">?</button>
+                <span class="menu dropmenu keys" id="galKeysMenu" hidden>
+                  <b>마우스</b> 클릭: 고르기 · Ctrl/Shift+클릭: 여러 장 · 더블클릭/Enter: 크게 보기(인페인트)<br>
+                  <b>키보드</b> ←→ 이동 · <b>S</b>·1·Space 선별 · 2 보류 · 3/X 제외 · 0 미분류 · <b>L</b> LoRA로 저장/빼기 · <b>H</b> 갤러리에서 숨기기
+                </span>
+              </span>
+            </span>
+          </div>
+          <div class="galgrid" id="galGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 오른쪽: 히스토리 ================= -->
+  <aside class="right" id="histPanel"><div id="libSlotRight"></div></aside>
+</div>
+
+<!-- ================= 생성 파라미터 ================= -->
+<div class="modal" id="paramModal" hidden>
+  <div class="modalbox params">
+    <div class="mhead"><h3>생성 파라미터</h3><button class="iconbtn" data-close="paramModal" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <h4>해상도</h4>
+    <div class="sizes" id="sizePresets"></div>
+    <div class="pgrid">
+      <label class="pf">품질 프리셋 <select id="qualityPreset"></select></label>
+      <div class="pf">가로 × 세로
+        <div class="row tight"><input type="number" id="width" step="16" aria-label="가로"><span>×</span><input type="number" id="height" step="16" aria-label="세로"></div>
+      </div>
+    </div>
+    <p class="dims" id="dimsText"></p>
+
+    <h4>시드</h4>
+    <div class="row tight seedrow">
+      <label class="check sw"><input type="checkbox" id="randomSeed" checked> 무작위</label>
+      <input type="number" id="seed" min="0" step="1" placeholder="시드 고정 값" disabled class="grow">
+      <button class="ghost" id="btnDice" title="새 시드로 고정">🎲</button>
+      <button class="ghost" id="btnLastSeed" title="마지막 결과의 시드로 고정">마지막 시드</button>
+    </div>
+
+    <h4>샘플링</h4>
+    <div class="pgrid">
+      <div class="pf">스텝
+        <div class="slider"><input type="range" id="stepsRange" min="1" max="100" step="1" aria-label="스텝"><input type="number" id="steps" min="1" max="100"></div>
+      </div>
+      <div class="pf">가이던스(CFG)
+        <div class="slider"><input type="range" id="cfgRange" min="0" max="10" step="0.1" aria-label="CFG"><input type="number" id="cfg" step="0.1" min="0" max="10"></div>
+      </div>
+      <div class="pf" id="refGuideRow" title="Anima 캐릭터 참조를 쓸 때만 적용. Base·Aesthetic 4.5, Turbo 1 권장. 높을수록 참조 캐릭터에 가깝게(한 스텝이 약 1.5배 느려짐)">캐릭터 참조 반영 (ref_guidance)
+        <div class="slider"><input type="range" id="refGuideRange" min="0" max="8" step="0.5" aria-label="참조 반영"><input type="number" id="refGuide" min="0" max="10" step="0.5"></div>
+      </div>
+      <div class="pf" id="refStrRow" title="참조 어댑터 자체의 세기. 1 = 기본. 낮추면 참조 이미지의 얼굴·옷·그림체가 덜 묻고 프롬프트를 더 따릅니다. 높이면 참조에 더 가깝게">캐릭터 참조 강도
+        <div class="slider"><input type="range" id="refStrRange" min="0" max="2" step="0.05" aria-label="참조 강도"><input type="number" id="refStr" min="0" max="2" step="0.05"></div>
+      </div>
+      <div class="pf" id="refEndRow" title="참조를 얼마나 늦게까지 강하게 끌어당길지(전체 단계 대비). 1 = 끝까지. 0.5~0.7 이면 큰 틀만 참조하고 세부는 프롬프트대로 + 조금 빨라짐">참조 적용 구간
+        <div class="slider"><input type="range" id="refEndRange" min="0" max="1" step="0.05" aria-label="참조 적용 구간"><input type="number" id="refEnd" min="0" max="1" step="0.05"></div>
+      </div>
+      <label class="pf">샘플러 <select id="sampler"></select></label>
+      <label class="pf">스케줄러 <select id="scheduler"></select></label>
+    </div>
+    <p class="hint" id="advNote"></p>
+
+    <h4>프롬프트 처리</h4>
+    <label class="check sw" id="qualityPrefixRow"><input type="checkbox" id="qualityPrefix"> 권장 품질 태그를 앞에 붙이기 <span class="hint" id="qualityPrefixText"></span></label>
+    <label class="check sw" id="escapeRow"><input type="checkbox" id="escapeParens"> 괄호를 글자로 처리 <span class="hint">예: hatsune miku (vocaloid) → \(vocaloid\). (태그:1.2) 가중치는 그대로 둠</span></label>
+    <div class="pgrid">
+      <label class="pf">프롬프트 도우미 <select id="assist"></select></label>
+    </div>
+    <p class="hint" id="assistNote"></p>
+
+    <h4>출력 · 엔진</h4>
+    <div class="pgrid">
+      <label class="pf">최종 출력 크기 <select id="exportPreset"></select></label>
+      <div class="pf">실행 프로필
+        <div class="row tight"><select id="profile" class="grow"></select><button class="ghost small" id="btnProfile">적용(엔진 재시작)</button></div>
+      </div>
+    </div>
+    <p class="hint">정확한 규격(예: 1080×1920)을 고르면 모델 규격으로 생성한 원본은 그대로 두고, 확대·중앙 자르기한 사본을 따로 저장합니다. 프롬프트 자동 번역·보강은 기본으로 쓰지 않으며, 결과 정보에서 실제 전달된 문장을 확인할 수 있습니다.</p>
+    <div class="mfoot"><button class="primary small" data-close="paramModal">완료</button></div>
+  </div>
+</div>
+
+<!-- ================= 고정 프롬프트 편집 ================= -->
+<div class="modal" id="fixedModal" hidden>
+  <div class="modalbox">
+    <div class="mhead"><h3>고정 프롬프트</h3><button class="iconbtn" data-close="fixedModal" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="row btnrow">
+      <button class="ghost small" id="fixedNew">+ 새로 만들기</button>
+      <button class="ghost small" id="fixedDup">복제</button>
+      <button class="ghost small" id="fixedDel">삭제</button>
+    </div>
+    <p class="hint" id="fixedEmpty">왼쪽 목록에서 고정 프롬프트를 고르거나 '새로 만들기' 를 누르세요.</p>
+    <div id="fixedEditor">
+      <label class="sub">이름</label><input type="text" id="fixedName" class="wide">
+      <label class="sub">앞 고정 <span class="hint">맨 앞에 붙음 — 품질·공통 태그</span></label>
+      <textarea id="fixedFront" rows="4" spellcheck="false" placeholder="예: masterpiece, best quality, 1girl"></textarea>
+      <label class="sub">뒤 고정 <span class="hint">캐릭터 다음에 붙음 — Anima 작가 태그(@작가) 권장 위치</span></label>
+      <textarea id="fixedBack" rows="3" spellcheck="false" placeholder="예: @작가명, 공통 분위기 태그"></textarea>
+      <label class="sub">고정 네거티브</label>
+      <textarea id="fixedNeg" rows="3" spellcheck="false"></textarea>
+      <p class="hint" id="fixedNote"></p>
+      <div class="mfoot"><button class="primary small" id="fixedSave">저장</button><button class="ghost" data-close="fixedModal">닫기</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 캐릭터 편집 ================= -->
+<div class="modal" id="charEditor" hidden>
+  <div class="modalbox narrow">
+    <div class="mhead"><h3>캐릭터</h3><button class="iconbtn" id="charClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <label class="sub">이름</label><input type="text" id="charName" class="wide">
+    <label class="sub">폴더</label><select id="charFolder" class="wide"></select>
+    <label class="sub">캐릭터 프롬프트</label><textarea id="charPrompt" rows="5" spellcheck="false"></textarea>
+    <label class="sub">캐릭터 네거티브</label><textarea id="charNeg" rows="2" spellcheck="false"></textarea>
+    <label class="sub">캐릭터 전용 LoRA <span class="hint">영역 나누기 중에는 이 캐릭터 영역에만 걸립니다(꺼져 있으면 그림 전체)</span></label>
+    <div class="row charlora"><select id="charLora" class="wide"><option value="">없음</option></select>
+      <input type="number" id="charLoraW" min="-2" max="2" step="0.05" value="0.8" title="가중치" style="width:5.5em">
+      <input type="text" id="charLoraTrg" placeholder="트리거 (예: lis_user)" title="이 캐릭터 프롬프트 맨 앞에 붙는 트리거" style="width:11em"></div>
+    <div class="charref">
+      <label class="sub">캐릭터 참조 이미지 <span class="hint">Anima 에서 이 캐릭터를 켜고 생성하면 이 이미지로 얼굴·머리·옷을 맞춥니다</span></label>
+      <div class="crbox">
+        <div class="crthumb" id="charRefThumb" title="클릭하거나 이미지를 끌어다 놓기"><span class="noimg">이미지 없음<br>클릭·끌어다 놓기</span></div>
+        <div class="crside">
+          <div class="row btnrow"><button type="button" class="ghost small" id="charRefPick">이미지 올리기</button><button type="button" class="ghost small" id="charRefDel" hidden>빼기</button></div>
+          <label class="check sw"><input type="checkbox" id="charRefOn" checked> 생성할 때 참조로 쓰기</label>
+          <p class="hint" id="charRefNote">캐릭터만 깔끔하게 보이는 한 장(전신 또는 상반신, 단순한 배경)이 가장 잘 됩니다. 여러 캐릭터를 켜면 이미지를 왼쪽부터 나란히 붙여 넣습니다(최대 3명).</p>
+          <input type="file" id="charRefFile" accept="image/*" hidden>
+        </div>
+      </div>
+    </div>
+    <div class="optsec">
+      <button type="button" class="opthead" data-opt="bg"><svg class="ic chev"><use href="#i-chev"/></svg>배경 <span class="hint">하나만 선택 · 다시 누르면 해제</span><span class="cnt" id="charBgCnt"></span></button>
+      <div class="optbody" id="charBgBody"><div class="optlist" id="charBgList"></div><button type="button" class="ghost small" id="charBgAdd">+ 추가</button></div>
+    </div>
+    <div class="optsec">
+      <button type="button" class="opthead" data-opt="outfit"><svg class="ic chev"><use href="#i-chev"/></svg>의상 <span class="hint">여러 개 선택 가능</span><span class="cnt" id="charOutfitCnt"></span></button>
+      <div class="optbody" id="charOutfitBody"><div class="optlist" id="charOutfitList"></div><button type="button" class="ghost small" id="charOutfitAdd">+ 추가</button></div>
+    </div>
+    <div class="optedit" id="optEditor" hidden>
+      <label class="sub">이름</label><input type="text" id="optName" class="wide" placeholder="예: 흰배경 / 시스루 카디건">
+      <label class="sub">프롬프트 <span class="hint">켜면 캐릭터 프롬프트에 이어 붙습니다</span></label><textarea id="optPrompt" rows="3" spellcheck="false" placeholder="예: white background, simple background"></textarea>
+      <label class="sub">네거티브(선택)</label><textarea id="optNeg" rows="2" spellcheck="false"></textarea>
+      <label class="check sw optshare"><input type="checkbox" id="optShared"> 모든 캐릭터와 공유 <span class="hint">켜면 다른 캐릭터 편집 창에도 나와서 함께 고를 수 있습니다</span></label>
+      <p class="hint kowarn" id="optSharedNote" hidden></p>
+      <div class="row btnrow"><button type="button" class="primary small" id="optSave">확인</button><button type="button" class="ghost small" id="optDel">삭제</button><button type="button" class="ghost small" id="optCancel">취소</button></div>
+    </div>
+    <p class="hint" id="charOptNote">'공유' 표시 항목은 모든 캐릭터가 함께 쓰고(고치면 모두에 적용), 나머지는 이 캐릭터 전용입니다. 무엇을 고를지는 캐릭터마다 따로 저장되며 바로 반영됩니다(새 캐릭터는 '저장' 때). 조합 순서: 캐릭터 → 그 캐릭터의 의상 → 뒤 고정 → 배경 → 씬 → 추가.</p>
+    <div class="mfoot"><button class="primary small" id="charSave">저장</button><button class="ghost" id="charDel">삭제</button></div>
+  </div>
+</div>
+
+<!-- ================= 씬 그룹 · 씬 편집 ================= -->
+<div class="modal" id="groupEditor" hidden>
+  <div class="modalbox narrow">
+    <div class="mhead"><h3>씬 그룹</h3><button class="iconbtn" id="groupClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <label class="sub">그룹 이름</label><input type="text" id="groupName" class="wide">
+    <div class="pgrid"><label class="pf">기본 가로 <input type="number" id="groupW"></label><label class="pf">기본 세로 <input type="number" id="groupH"></label></div>
+    <div class="mfoot"><button class="primary small" id="groupSave">저장</button><button class="ghost" id="groupDel">그룹 삭제</button></div>
+  </div>
+</div>
+<div class="modal" id="sceneEditor" hidden>
+  <div class="modalbox narrow">
+    <div class="mhead"><h3>씬</h3><button class="iconbtn" id="sceneClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <label class="sub">씬 이름</label><input type="text" id="sceneName" class="wide">
+    <label class="sub">별명 <span class="hint">씬 카드에 이름 대신 크게 보입니다(비워 두면 이름). 이름은 갤러리·이미지 정리에 그대로 쓰입니다</span></label><input type="text" id="sceneAlias" class="wide" placeholder="예: 침대 키스(위아래)">
+    <label class="sub">상황·씬 프롬프트</label><textarea id="scenePrompt" rows="5" spellcheck="false"></textarea>
+    <label class="sub">씬 네거티브</label><textarea id="sceneNeg" rows="2" spellcheck="false"></textarea>
+    <div class="pgrid"><label class="pf">가로(선택) <input type="number" id="sceneW"></label><label class="pf">세로(선택) <input type="number" id="sceneH"></label></div>
+    <div class="szpre" id="sceneSizePre"><button type="button" class="ghost small" data-wh="832x1216">세로 832×1216</button><button type="button" class="ghost small" data-wh="1216x832">가로 1216×832</button><button type="button" class="ghost small" data-wh="1024x1024">정사각 1024×1024</button><button type="button" class="ghost small" data-wh="" title="씬 크기를 비워 그룹 기본 크기를 씁니다">그룹 기본</button></div>
+    <label class="sub">씬 추가 캐릭터 <span class="hint">이 씬을 생성할 때만 왼쪽에서 켠 캐릭터 뒤에 자동으로 붙습니다(이미 켠 캐릭터는 건너뜀, 최대 4명). 영역 번호도 이 순서를 따릅니다</span></label>
+    <div class="row sccl"><span id="sceneCharChips" class="scchips"></span>
+      <select id="sceneCharPick"><option value="">캐릭터 고르기…</option></select>
+      <button type="button" class="ghost small" id="sceneCharAdd">추가</button></div>
+    <label class="sub">캐릭터 영역 <span class="hint">캐릭터 2명 이상 + 영역 나누기를 켰을 때 씁니다. 번호 = 캐릭터를 켠 순서. 비워 두면 왼쪽부터 좌우로 나눕니다</span></label>
+    <div class="szpre" id="sceneRgnPre">
+      <button type="button" class="ghost small" data-rp="">지정 안 함(좌우)</button>
+      <button type="button" class="ghost small" data-rp="tb">위·아래 (1번 위)</button>
+      <button type="button" class="ghost small" data-rp="bt">아래·위 (1번 아래)</button>
+      <button type="button" class="ghost small" data-rp="lr">좌우 직접</button>
+      <button type="button" class="ghost small" data-rp="lr3">좌·중·우 3명</button>
+    </div>
+    <div class="rgnwrap"><div class="rgnbox" id="sceneRgnBox" title="빈 곳을 끌면 고른 번호의 영역을 새로 그립니다. 사각형을 끌면 이동, 오른쪽 아래 모서리를 끌면 크기 조절"></div></div>
+    <div class="row rgnctl" id="sceneRgnCtl">
+      <span class="hint">그릴 번호</span><span id="sceneRgnSlots"></span>
+      <button type="button" class="ghost small" id="sceneRgnAdd" title="영역 칸 추가(최대 4)">＋칸</button>
+      <button type="button" class="ghost small" id="sceneRgnDel" title="마지막 영역 칸 빼기">－칸</button>
+      <span class="hint" id="sceneRgnInfo"></span>
+    </div>
+    <label class="sub">씬 LoRA <span class="hint">이 씬을 생성할 때만 씁니다. 대상 '1번 영역'처럼 고르면 영역 나누기 중 그 캐릭터 영역에만 걸립니다</span></label>
+    <div class="row scl"><span class="hint">캐릭터 전용 LoRA</span>
+      <select id="sceneCharLora"><option value="">그대로 쓰기</option><option value="off">이 씬에서는 끄기</option><option value="weight">가중치만 바꾸기</option></select>
+      <input type="number" id="sceneCharLoraW" min="-2" max="2" step="0.05" value="0.6" title="이 씬에서 쓸 캐릭터 전용 LoRA 가중치" style="width:5.5em" hidden></div>
+    <div id="sceneLoraList" class="scllist"></div>
+    <div class="row"><button type="button" class="ghost small" id="sceneLoraAdd">＋ 씬 LoRA 추가</button></div>
+    <label class="sub">일괄 생성 매수</label><input type="number" id="sceneCount" min="1" max="50" value="1">
+    <div class="mfoot"><button class="primary small" id="sceneSave">저장</button><button class="ghost" id="sceneDel">삭제</button></div>
+  </div>
+</div>
+
+<!-- ================= NAIS3 가져오기 ================= -->
+<div class="modal" id="importModal" hidden>
+  <div class="modalbox">
+    <div class="mhead"><h3>NAIS3 백업 가져오기</h3></div>
+    <p class="hint">NAIS3 의 고정 프롬프트 프리셋·캐릭터(폴더 포함)·씬 프리셋/씬을 이 앱의 라이브러리에 <b>추가</b>합니다. 기존 항목은 지우지 않으며, 원본 문장은 함께 보관합니다.</p>
+    <label class="sub">백업 파일 경로</label>
+    <input type="text" id="importPath" class="wide">
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="optWeights" checked> NovelAI 가중치 <code>1.2::태그::</code>, <code>{태그}</code>, <code>[태그]</code> → <code>(태그:1.2)</code></label>
+      <label class="check"><input type="checkbox" id="optArtist" checked> <code>artist:이름</code> → <code>@이름</code> (Anima 작가 태그 형식)</label>
+      <label class="check"><input type="checkbox" id="optNewlines" checked> 줄바꿈 → 쉼표</label>
+      <label class="check"><input type="checkbox" id="optUnderscore"> 밑줄(_) → 공백 (score_ 태그 제외)</label>
+    </div>
+    <div id="importResult" class="importres"></div>
+    <div class="mfoot">
+      <button class="ghost" id="importPreview">미리보기</button>
+      <button class="primary small" id="importGo" disabled>가져오기</button>
+      <button class="ghost" id="importClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal viewer" id="viewer" hidden>
+  <div class="viewerbox">
+    <div class="viewerimg"><img id="viewerImg" alt=""></div>
+    <div class="viewerinfo">
+      <div id="viewerMeta"></div>
+      <div class="row btnrow">
+        <button class="ghost small" data-vcur="pick">★ 선별 (1)</button>
+        <button class="ghost small" data-vcur="hold">보류 (2)</button>
+        <button class="ghost small" data-vcur="reject">✕ 제외 (3)</button>
+        <button class="ghost small" data-vcur="none">미분류 (0)</button>
+      </div>
+      <div class="row btnrow">
+        <button class="ghost small" id="viewerPrev">← 이전</button>
+        <button class="ghost small" id="viewerNext">다음 →</button>
+        <button class="ghost small" id="viewerReload">이 설정 불러오기</button>
+        <button class="ghost small lorabtn" id="viewerLora" title="LoRA 학습 데이터셋에 복사/빼기 (L)">LoRA로 저장 (L)</button>
+        <button class="primary small" id="viewerInpaint" title="칠한 부분만 다시 그리기">인페인트</button>
+        <button class="ghost small" id="viewerClose">닫기 (Esc)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="folderModal" hidden>
+  <div class="modalbox narrow">
+    <div class="mhead"><h3 id="folderTitle">캐릭터 폴더</h3><button class="iconbtn" id="folderClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <label class="sub">이름</label><input type="text" id="folderName" class="wide">
+    <div class="pgrid">
+      <label class="pf">상위 폴더 <select id="folderParent"></select></label>
+      <label class="pf">색 <input type="color" id="folderColor" value="#6fd0b0"></label>
+    </div>
+    <p class="hint">폴더를 지우면 안의 캐릭터와 하위 폴더는 지우지 않고 한 단계 위 폴더로 옮깁니다.</p>
+    <div class="mfoot"><button class="primary small" id="folderSave">저장</button><button class="ghost" id="folderDel">폴더 삭제</button></div>
+  </div>
+</div>
+
+<div class="modal" id="zipModal" hidden>
+  <div class="modalbox narrow">
+    <div class="mhead"><h3>★ 선별 이미지 ZIP 내보내기</h3><button class="iconbtn" id="zipClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <label class="sub">파일 이름</label><input type="text" id="zipName" class="wide">
+    <div class="checks">
+      <label class="check"><input type="radio" name="zipScope" id="zipScopeAll" checked> 모든 ★선별 이미지</label>
+      <label class="check"><input type="radio" name="zipScope" id="zipScopeScene"> <span id="zipScopeSceneLabel"></span></label>
+      <label class="check"><input type="checkbox" id="zipFam"> <span id="zipFamLabel"></span></label>
+      <label class="check"><input type="checkbox" id="zipSceneNames" checked> 파일 이름을 씬 이름_번호로 (예: aaa_1, aaa_2 · 씬 없는 이미지는 원래 이름)</label>
+      <label class="check"><input type="checkbox" id="zipStrip" checked> 메타데이터 제거 (EXIF·프롬프트·워크플로·NAI 숨김 정보)</label>
+      <label class="check"><input type="checkbox" id="zipJson"> 생성 정보(.json)도 함께 넣기</label>
+    </div>
+    <p class="hint">PNG 원본(정확한 규격 사본이 있으면 함께)을 묶어 '출력 이미지\선별\이름.zip' 으로 저장하고 바로 내려받습니다. 원본은 그대로 둡니다. 갤러리에서 숨긴 이미지는 넣지 않습니다.
+      메타데이터 제거를 켜면 ZIP 안의 이미지 사본만 정리하고(픽셀은 그대로), 장수가 많으면 시간이 조금 더 걸립니다. 생성 정보(.json)를 같이 넣으면 그 안에 프롬프트가 그대로 들어갑니다.</p>
+    <p class="hint" id="zipResult"></p>
+    <div class="mfoot"><button class="primary small" id="zipGo">ZIP 만들기</button></div>
+  </div>
+</div>
+
+<div class="modal" id="autoModal" hidden>
+  <div class="modalbox narrow">
+    <div class="mhead"><h3>자동 선별</h3><button class="iconbtn" id="autoClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="checks">
+      <label class="check"><input type="radio" name="autoScope" id="autoScopeAll" checked> 미분류 이미지가 있는 모든 씬</label>
+      <label class="check"><input type="radio" name="autoScope" id="autoScopeScene"> <span id="autoScopeSceneLabel"></span></label>
+      <label class="check">씬마다 ★ <input type="number" id="autoCount" min="1" max="50" value="5" style="width:4.5em"> 장까지 (이미 ★선별이 있으면 모자란 만큼만)</label>
+      <label class="check"><input type="checkbox" id="autoDry"> 미리보기 (앱에는 표시하지 않고 결과 보고서만 만들기)</label>
+    </div>
+    <p class="hint">미분류 이미지만 봅니다. 금지 태그·캐릭터 필수 태그는 '자동선별\설정.yaml' 에서 고칩니다. 파일은 지우지 않고 ★선별 / ✕제외 표시만 합니다.</p>
+    <pre class="hint" id="autoLog" style="max-height:220px;overflow:auto;white-space:pre-wrap;margin:6px 0" hidden></pre>
+    <p class="hint" id="autoResult"></p>
+    <div class="mfoot"><button class="ghost small" id="autoReport" hidden>결과 보고서 열기</button><button class="primary small" id="autoGo">자동 선별 시작</button></div>
+  </div>
+</div>
+
+<div class="modal" id="inpaintModal" hidden>
+  <div class="ipbox">
+    <div class="ipstage" id="ipStage">
+      <div class="ipwrap" id="ipWrap"><img id="ipImg" alt="" draggable="false"><canvas id="ipMask"></canvas><div class="ipcursor" id="ipCursor" hidden></div></div>
+    </div>
+    <div class="ipside">
+      <div class="mhead"><h3>인페인트</h3><button class="iconbtn" id="ipClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <p class="hint" id="ipInfo"></p>
+      <div class="iptools">
+        <div class="seg ipseg"><button type="button" id="ipBrush" class="on">브러시</button><button type="button" id="ipEraser">지우개</button></div>
+        <button type="button" class="ghost small" id="ipUndo" title="Ctrl+Z">되돌리기</button>
+        <button type="button" class="ghost small" id="ipClear">전체 지우기</button>
+        <button type="button" class="ghost small" id="ipInvert" title="칠한 곳과 안 칠한 곳 바꾸기">반전</button>
+      </div>
+      <div class="slider labeled"><label for="ipSize">브러시 크기</label><input type="range" id="ipSize" min="4" max="300" value="56"><output id="ipSizeVal">56</output></div>
+      <div class="slider labeled"><label for="ipFeather">가장자리 흐림</label><input type="range" id="ipFeather" min="0" max="48" value="8"><output id="ipFeatherVal">8</output></div>
+      <label class="check sw"><input type="checkbox" id="ipShowMask" checked> 칠한 곳 표시</label>
+      <p class="hint">칠한 곳만 다시 그리고 나머지는 원본 그대로 둡니다. 휠·[ ]: 크기 · 오른쪽 버튼 드래그 또는 E: 지우개 · Ctrl+Z: 되돌리기</p>
+      <label class="sub">변형</label><select id="ipVariant" class="wide"></select>
+      <label class="sub">프롬프트 <span class="hint">원본에 실제로 들어간 문장 — 바꿀 내용만 고치세요</span></label>
+      <textarea id="ipPrompt" rows="6" spellcheck="false"></textarea>
+      <label class="sub" id="ipNegLabel">네거티브</label><textarea id="ipNeg" rows="2" spellcheck="false"></textarea>
+      <div class="slider labeled"><label for="ipDenoise">다시 그리는 정도</label><input type="range" id="ipDenoise" min="0.3" max="1" step="0.05" value="0.75"><output id="ipDenoiseVal">0.75</output></div>
+      <p class="hint">낮을수록 원래 모양·색을 많이 남기고, 1 에 가까울수록 칠한 곳을 새로 그립니다.</p>
+      <div class="row tight seedrow"><label class="check sw"><input type="checkbox" id="ipRandom" checked> 무작위 시드</label><input type="number" id="ipSeed" class="grow" disabled placeholder="시드"></div>
+      <p class="formerr" id="ipErr"></p>
+      <div class="genrow">
+        <div class="stepper" title="만들 장수"><button type="button" id="ipCountMinus">−</button><input type="number" id="ipCount" min="1" max="8" value="1"><button type="button" id="ipCountPlus">+</button></div>
+        <span></span>
+        <button class="primary" id="ipGo" title="Ctrl+Enter">인페인트 생성</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/lib.js?v=20261116"></script>
+<script src="/static/gallery.js"></script>
+<script src="/static/inpaint.js"></script>
+<script src="/static/loras.js"></script>
+<script src="/static/autocomplete.js"></script>
+<script src="/static/ui.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/presets.js"></script>
+</body>
+</html>
