@@ -161,7 +161,7 @@ def validate(p):
     return q
 
 
-FAM_LABEL = {"anima": "Anima", "krea2": "Krea 2", "qwen21": "Qwen-Image 2.1", "sdxl": "SD1.5/SDXL"}
+FAM_LABEL = {"anima": "Anima", "krea2": "Krea 2", "qwen21": "Qwen-Image 2.1", "moss": "MOSS-Image", "sdxl": "SD1.5/SDXL"}
 
 
 def _validate_loras(p, q, fam):
@@ -255,6 +255,8 @@ def build(q, ref_files):
         return build_krea2(q, ref_files)
     if fam == "qwen21":
         return build_qwen21(q, ref_files)
+    if fam == "moss":
+        return build_moss(q, ref_files)
     raise ParamError("알 수 없는 모델")
 
 
@@ -508,6 +510,39 @@ def build_qwen21(q, refs):
     g.add("SaveImage", images=Graph.out(dec), filename_prefix="lis_qwen21")
     return g.nodes, _effective(q, extra)
 
+
+# ------------------------------------------------------------------ MOSS-Image (MOSS-Image 추가 패치)
+def build_moss(q, refs):
+    """ComfyUI 기본 지원 구성: UNETLoader + CLIPLoader(moss_image) + ModelSamplingSD3(shift 5) + FLUX.2 잠재."""
+    f = CONFIG["families"]["moss"]
+    v = f["variants"][q["variant"]]
+    g = Graph()
+    unet = g.add("UNETLoader", "모델", unet_name=v["unet"], weight_dtype="default")
+    unet = _apply_loras(g, unet, q)
+    ms = g.add("ModelSamplingSD3", "샘플링 시프트", model=Graph.out(unet), shift=float(v.get("shift", 5.0)))
+    clip = g.add("CLIPLoader", "텍스트 인코더", clip_name=f["text_encoder"], type="moss_image", device="default")
+    vae = g.add("VAELoader", "VAE", vae_name=f["vae"])
+    neg_used = q["cfg"] > 1.0 and bool(q["negative"].strip())
+    pos = g.add("CLIPTextEncode", "프롬프트", text=effective_prompt(q), clip=Graph.out(clip))
+    neg = g.add("CLIPTextEncode", "네거티브" if neg_used else "네거티브(빈 문장, 공식 기본값)",
+                text=q["negative"] if neg_used else "", clip=Graph.out(clip))
+    extra = {"negative_used": neg_used, "user_loras": _lora_info(q), "shift": float(v.get("shift", 5.0)),
+             "workflow_basis": "ComfyUI 기본 MOSS-Image 지원(PR 17095): CLIPLoader moss_image, ModelSamplingSD3 shift 5, "
+                               "EmptyFlux2LatentImage, KSampler"}
+    denoise = 1.0
+    if q["mode"] in I2I:
+        lat = _scaled_input(g, refs, q, vae)
+        denoise = q["denoise"]
+        extra.update({"denoise": denoise, "i2i_method": INPAINT_NOTE if q["mode"] == "inpaint"
+                      else "입력 이미지 VAE 인코딩 + KSampler denoise"})
+    else:
+        lat = g.add("EmptyFlux2LatentImage", "빈 잠재", width=q["width"], height=q["height"], batch_size=1)
+    out = g.add("KSampler", "샘플러", model=Graph.out(ms), positive=Graph.out(pos), negative=Graph.out(neg),
+                latent_image=Graph.out(lat), seed=q["seed"], steps=q["steps"], cfg=q["cfg"],
+                sampler_name=q["sampler"], scheduler=q["scheduler"], denoise=denoise)
+    dec = g.add("VAEDecode", samples=Graph.out(out), vae=Graph.out(vae))
+    g.add("SaveImage", images=Graph.out(dec), filename_prefix="lis_moss")
+    return g.nodes, _effective(q, extra)
 
 # ------------------------------------------------------------------ 선택 기능: 프롬프트 번역·보강 (로컬 LLM)
 def build_prompt_assist(q):

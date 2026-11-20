@@ -299,6 +299,8 @@ def process_manifest(manifest_path, only_models=None, reuse_dirs=None):
     for item in manifest["files"]:
         if only_models and item["model"] not in only_models:
             continue
+        if item.get("optional") and not (only_models and item["model"] in only_models):
+            continue  # 선택 모델(예: MOSS)은 이름을 지정했을 때만 받는다
         repo, rpath = item["repo"], item["path"]
         dest = MODELS_DIR / item["dest_dir"] / (item.get("dest_name") or rpath.rsplit("/", 1)[-1])
         rel = str(dest.relative_to(ROOT)).replace("\\", "/")

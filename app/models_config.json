@@ -245,6 +245,69 @@
           "megapixels": 2.0
         }
       }
+    },
+    "moss": {
+      "label": "MOSS-Image",
+      "subtitle": "5B DiT, 그림 속 글자·레이아웃에 강함 (OpenMOSS, Comfy-Org 재패키징)",
+      "license": "Apache-2.0 (MOSS-Image). 텍스트 인코더 Qwen3.5-9B 와 FLUX.2 VAE 는 각 원 저작자의 라이선스를 따릅니다",
+      "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
+      "vae": "flux2-vae.safetensors",
+      "size_multiple": 16,
+      "min_side": 512,
+      "max_side": 2048,
+      "max_pixels": 4194304,
+      "prompt_hint": "자세한 자연어 문장 권장(영어가 가장 안정적). 그림 속에 넣을 글자는 큰따옴표로 감싸세요. 예: a cafe sign that says \"OPEN\"",
+      "variants": {
+        "sft": {
+          "label": "SFT INT8 — 25스텝 (기본)",
+          "unet": "moss_image_sft_int8_convrot.safetensors",
+          "steps": 25,
+          "steps_min": 8,
+          "steps_max": 60,
+          "cfg": 2.5,
+          "cfg_min": 1.0,
+          "cfg_max": 6.0,
+          "sampler": "er_sde",
+          "scheduler": "simple",
+          "shift": 5.0,
+          "negative_note": "CFG 가 1 보다 크면 네거티브 프롬프트가 적용됩니다. 공식 기본값은 빈 네거티브입니다."
+        }
+      },
+      "modes": {
+        "t2i": {
+          "supported": true,
+          "label": "텍스트→이미지"
+        },
+        "img2img": {
+          "supported": true,
+          "label": "일반 이미지 변환 (denoise)",
+          "note": "VAE 인코딩 + denoise 일반 확산 방식입니다. MOSS 공식 편집 기능은 아닙니다."
+        },
+        "edit": {
+          "supported": false,
+          "label": "지시문 편집",
+          "reason": "MOSS-Image 편집은 별도 편집 LoRA 가 필요해 이 앱에서는 아직 지원하지 않습니다."
+        },
+        "reference": {
+          "supported": false,
+          "label": "참조 생성",
+          "reason": "MOSS-Image 는 참조 이미지 생성을 공개하지 않았습니다."
+        }
+      },
+      "presets": {
+        "default": {
+          "variant": "sft",
+          "megapixels": 1.0
+        },
+        "lowmem": {
+          "variant": "sft",
+          "megapixels": 0.6
+        },
+        "high": {
+          "variant": "sft",
+          "megapixels": 2.0
+        }
+      }
     }
   },
   "size_presets": [

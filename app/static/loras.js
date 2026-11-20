@@ -1,7 +1,7 @@
 "use strict";
 // LoRA 패널: models\loras 의 LoRA 를 골라 가중치와 함께 생성에 붙인다. 고른 목록은 모델(Anima·Krea·Qwen)마다 따로 기억한다.
 window.LORAUI = (() => {
-  const FAM = { anima: "Anima", krea2: "Krea 2", qwen21: "Qwen-Image 2.1", sdxl: "SD1.5/SDXL" };
+  const FAM = { anima: "Anima", krea2: "Krea 2", qwen21: "Qwen-Image 2.1", moss: "MOSS-Image", sdxl: "SD1.5/SDXL" };
   let all = [], dir = "", loaded = false;
   const el = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

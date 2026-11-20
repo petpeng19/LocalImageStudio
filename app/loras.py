@@ -18,7 +18,7 @@ from lis_paths import DATA_DIR, MODELS_DIR
 LORA_DIR = MODELS_DIR / "loras"
 META_FILE = DATA_DIR / "loras.json"
 SYSTEM = {"anima_ref_adapter_v2_r64.safetensors", "krea2_style_reference.safetensors"}
-FAMILIES = ("anima", "krea2", "qwen21")
+FAMILIES = ("anima", "krea2", "qwen21", "moss")
 _lock = threading.Lock()
 _cache = {}  # rel -> (mtime, size, info)
 
@@ -42,6 +42,8 @@ def _guess_family(meta: dict, keys):
                      "ss_network_args", "modelspec.title")).lower()
     if "anima" in text or "cosmos" in text:
         return "anima"
+    if "moss" in text:
+        return "moss"
     if "qwen" in text:
         return "qwen21"
     if "krea" in text:
