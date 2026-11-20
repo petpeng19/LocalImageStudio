@@ -73,7 +73,7 @@ KINDS = {
     "char_folder": ("char_folders", ["name", "color", "collapsed", "parent_id"]),
     "character": ("characters", ["name", "folder_id", "prompt", "negative", "note",
                                  "backgrounds", "bg_id", "outfits", "outfit_ids", "ref", "ref_on", "lora"]),
-    "scene_group": ("scene_groups", ["name", "width", "height"]),
+    "scene_group": ("scene_groups", ["name", "width", "height", "bg_id"]),
     "scene": ("scenes", ["name", "group_id", "prompt", "negative", "width", "height", "count", "regions", "loras", "char_lora", "alias", "char_ids"]),
     "background": ("backgrounds", ["name", "prompt", "negative"]),
     "outfit": ("outfits", ["name", "prompt", "negative"]),
@@ -253,6 +253,9 @@ def delete(kind, iid):
             for c in d["characters"]:
                 if c.get("bg_id") == iid:
                     c["bg_id"] = None
+            for g in d.get("scene_groups") or []:  # 씬 그룹에 고른 배경도 푼다
+                if g.get("bg_id") == iid:
+                    g["bg_id"] = None
                 if iid in (c.get("outfit_ids") or []):
                     c["outfit_ids"] = [x for x in c["outfit_ids"] if x != iid]
         save(d)
@@ -449,15 +452,19 @@ def compose(family, sel, lib=None, escape_parens=False):
         if b and not any((x["text"] == (b.get("prompt") or "").strip()) for _, x in bg_sel):
             bg_sel.append((c, {"kind": "background", "name": f"{c['name']}: {b['name']}", "text": (b.get("prompt") or "").strip(),
                                "negative": (b.get("negative") or "").strip(), "label": b["name"]}))
-    # 씬 목록에서 고른 배경: 캐릭터에 고른 배경 대신 이것만 쓴다("none" = 배경 없음)
+    # 배경 우선순위: 씬 목록에서 고른 배경 > 씬 그룹 배경 > 캐릭터에 고른 배경 ("none" = 배경 없음)
     bgo = str(sel.get("bg_override") or "")
+    bg_src = "씬 목록 배경"
+    grp = next((g for g in (lib.get("scene_groups") or []) if scene and g.get("id") == scene.get("group_id")), None)
+    if not bgo and grp and grp.get("bg_id"):
+        bgo, bg_src = str(grp["bg_id"]), f"씬 그룹 배경({grp.get('name') or ''})"
     if bgo:
         bg_sel = []
         if bgo != "none":
             pool = (lib.get("backgrounds") or []) + [o for c in lib["characters"] for o in (c.get("backgrounds") or [])]
             b = next((o for o in pool if o.get("id") == bgo), None)
             if b and (b.get("prompt") or "").strip():
-                bg_sel.append((None, {"kind": "background", "name": f"씬 목록 배경: {b['name']}", "text": (b.get("prompt") or "").strip(),
+                bg_sel.append((None, {"kind": "background", "name": f"{bg_src}: {b['name']}", "text": (b.get("prompt") or "").strip(),
                                       "negative": (b.get("negative") or "").strip(), "label": b["name"]}))
     if fixed and (fixed.get("front") or "").strip():
         parts.append({"kind": "fixed_front", "name": fixed["name"], "text": fixed["front"].strip()})
@@ -1179,7 +1186,7 @@ def strip_image_meta(path):
         buf = io.BytesIO()
         kw = {"icc_profile": icc} if icc else {}
         if fmt == "PNG":
-            im.save(buf, "PNG", compress_level=6, **kw)
+            im.save(buf, "PNG", compress_level=9, **kw)
         elif fmt == "JPEG":
             try:
                 im.save(buf, "JPEG", quality="keep", **kw)

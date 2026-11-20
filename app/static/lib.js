@@ -280,7 +280,7 @@ window.LIBUI = (() => {
     fillSceneBg();
     const s = sel(), g = curGroup(), gs = el("groupSel"); gs.innerHTML = "";
     if (!LIB.scene_groups.length) gs.add(new Option("씬 그룹 없음 — '+ 그룹'으로 만드세요", ""));
-    for (const x of [...LIB.scene_groups].sort(bySort)) gs.add(new Option(`${x.name} (${LIB.scenes.filter((sc) => sc.group_id === x.id).length})`, x.id));
+    for (const x of [...LIB.scene_groups].sort(bySort)) gs.add(new Option(`${x.name} (${LIB.scenes.filter((sc) => sc.group_id === x.id).length})${x.bg_id && bgName(x.bg_id) ? ` · 배경: ${bgName(x.bg_id)}` : ""}`, x.id));
     gs.value = g ? g.id : "";
     s.scene_ids = s.scene_ids.filter((id) => LIB.scenes.find((x) => x.id === id)); s.scene_id = s.scene_ids[0] || null;
     el("sceneNone").checked = !s.scene_ids.length;
@@ -489,11 +489,20 @@ window.LIBUI = (() => {
 
   // ---------------------------------------------------------------- 조합 미리보기
   // 씬 목록 줄의 배경 선택(공유 배경 + 캐릭터 전용 배경)
-  function fillSceneBg() {
-    const s = el("sceneBg"); if (!s || !LIB) return;
-    s.innerHTML = ""; s.add(new Option("캐릭터 설정대로", "")); s.add(new Option("배경 없음", "none"));
+  function bgOptions(s, first) {
+    s.innerHTML = ""; s.add(new Option(first, "")); s.add(new Option("배경 없음", "none"));
     for (const b of LIB.backgrounds || []) s.add(new Option(b.name, b.id));
     for (const c of LIB.characters || []) for (const b of c.backgrounds || []) s.add(new Option(`${c.name}: ${b.name}`, b.id));
+  }
+  function bgName(id) {
+    if (id === "none") return "배경 없음";
+    const b = (LIB.backgrounds || []).find((x) => x.id === id) || (LIB.characters || []).flatMap((c) => c.backgrounds || []).find((x) => x.id === id);
+    return b ? b.name : "";
+  }
+  function fillSceneBg() {
+    const s = el("sceneBg"); if (!s || !LIB) return;
+    const g = curGroup(), gb = g && g.bg_id ? bgName(g.bg_id) : "";
+    bgOptions(s, gb ? `그룹 설정대로 (${gb})` : "그룹·캐릭터 설정대로");
     const ok = [...s.options].some((o) => o.value === (S.sceneBg || ""));
     if (!ok) S.sceneBg = "";
     s.value = S.sceneBg || "";
@@ -635,9 +644,10 @@ window.LIBUI = (() => {
     el("charDel").onclick = async () => { if (!editingChar?.id || !(await askConfirm(`'${editingChar.name}' 캐릭터를 삭제할까요?`))) return; await del("character", editingChar.id); el("charEditor").hidden = true; renderChars(); schedulePreview(); };
     el("groupSel").onchange = () => { S.libGroup = el("groupSel").value || null; saveLocal(); renderScenes(); };
     el("groupNew").onclick = async () => { const name = await askText("새 씬 그룹 이름", ""); if (!name || !name.trim()) return; const r = await upsert("scene_group", { name: name.trim() }); S.libGroup = r.id; saveLocal(); renderScenes(); };
-    el("groupEdit").onclick = () => { const g = curGroup(); if (!g) return; el("groupEditor").hidden = false; el("groupName").value = g.name; el("groupW").value = g.width || ""; el("groupH").value = g.height || ""; };
+    el("groupEdit").onclick = () => { const g = curGroup(); if (!g) return; el("groupEditor").hidden = false; el("groupName").value = g.name; el("groupW").value = g.width || ""; el("groupH").value = g.height || "";
+      bgOptions(el("groupBg"), "캐릭터 설정대로"); el("groupBg").value = g.bg_id && [...el("groupBg").options].some((o) => o.value === g.bg_id) ? g.bg_id : ""; };
     el("groupClose").onclick = () => { el("groupEditor").hidden = true; };
-    el("groupSave").onclick = async () => { const g = curGroup(); if (!g) return; await upsert("scene_group", { id: g.id, name: el("groupName").value, width: el("groupW").value, height: el("groupH").value }); el("groupEditor").hidden = true; renderScenes(); };
+    el("groupSave").onclick = async () => { const g = curGroup(); if (!g) return; await upsert("scene_group", { id: g.id, name: el("groupName").value, width: el("groupW").value, height: el("groupH").value, bg_id: el("groupBg").value }); el("groupEditor").hidden = true; renderScenes(); schedulePreview(); };
     el("groupDel").onclick = async () => { const g = curGroup(); if (!g || !(await askConfirm(`'${g.name}' 그룹과 안의 씬을 모두 삭제할까요?`))) return; await del("scene_group", g.id); S.libGroup = null; el("groupEditor").hidden = true; renderScenes(); schedulePreview(); };
     el("sceneNone").onchange = () => setScenes([]);
     el("sceneSelAll").onclick = () => {

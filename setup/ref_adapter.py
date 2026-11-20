@@ -26,6 +26,7 @@ WANT = "anima_ref_adapter_v2_r64.safetensors"
 QDIR = ROOT / "data" / "quarantine" / "anima_ref_adapter"
 NODE_DIR = COMFY_DIR / "custom_nodes" / "ComfyUI-Anima-Ref-Adapter"
 LOCK = LOCK_DIR / "ref_adapter.lock.json"
+PINNED = Path(__file__).resolve().parent / "ref_adapter_pinned.json"  # 검토 끝난 커밋·파일 해시
 
 
 def sha256(p):
@@ -40,7 +41,7 @@ def tree_hashes(root):
     return {p.relative_to(root).as_posix(): sha256(p) for p in sorted(root.rglob("*")) if p.is_file()}
 
 
-def fetch():
+def fetch(commit=None):
     QDIR.mkdir(parents=True, exist_ok=True)
     lock = {"fetched_at": time.strftime("%Y-%m-%d %H:%M:%S")}
     # 1) LoRA 가중치: 저장소 파일 목록에서 v2 파일을 찾아 기존 다운로더(이어받기·sha256 검증)로 받는다
@@ -66,9 +67,13 @@ def fetch():
         raise SystemExit("[오류] LoRA 다운로드 실패 — 위 로그를 확인하세요")
     lock["weights"] = res[0]
     # 2) 노드 코드: 최신 커밋을 고정해 zip 으로 받고 격리 폴더에만 푼다
-    c = download.api_json(f"https://api.github.com/repos/{GH_REPO}/commits?per_page=1")[0]
-    sha = c["sha"]
-    log(f"GitHub {GH_REPO} 최신 커밋 {sha} ({c['commit']['committer']['date']}) {c['commit']['message'][:80]!r}")
+    if commit:
+        sha = commit
+        log(f"GitHub {GH_REPO} 검토해 고정한 커밋 {sha} 을 받습니다")
+    else:
+        c = download.api_json(f"https://api.github.com/repos/{GH_REPO}/commits?per_page=1")[0]
+        sha = c["sha"]
+        log(f"GitHub {GH_REPO} 최신 커밋 {sha} ({c['commit']['committer']['date']}) {c['commit']['message'][:80]!r}")
     zp = QDIR / f"{sha}.zip"
     if not zp.exists():
         download.download_url(f"https://codeload.github.com/{GH_REPO}/zip/{sha}", zp, name=zp.name)
@@ -93,7 +98,8 @@ def fetch():
                     "quarantine": str(out), "installed": False}
     write_json(LOCK, lock)
     log(f"[완료] 노드 코드 {len(hashes)}개 파일을 격리 폴더에 풀었습니다(엔진에는 아직 설치하지 않음): {out}")
-    log("검토가 끝나면 바탕화면의 '레퍼런스 어댑터 설치.bat'(또는 setup_ref_adapter.bat)를 다시 실행해 install 단계를 진행합니다.")
+    if not commit:
+        log("검토가 끝나면 setup_ref_adapter.bat 를 다시 실행해 install 단계를 진행합니다.")
 
 
 def install():
@@ -118,11 +124,32 @@ def install():
     log(f"[완료] {NODE_DIR} 에 설치했습니다. 앱을 다시 시작하면 엔진이 노드를 불러옵니다.")
 
 
+def pinned():
+    """원클릭 설치용: 검토해 고정한 커밋만 받고, 파일 해시가 검토 기록과 완전히 같을 때만 엔진에 설치한다."""
+    pin = json.loads(PINNED.read_text(encoding="utf-8"))
+    sha = pin["commit"]
+    if LOCK.exists():
+        cur = json.loads(LOCK.read_text(encoding="utf-8")).get("node") or {}
+        if cur.get("installed") and cur.get("commit") == sha and NODE_DIR.exists() and tree_hashes(NODE_DIR) == pin["files"]:
+            log("캐릭터 참조 노드가 이미 같은 검토 버전으로 설치돼 있습니다")
+            return
+    fetch(commit=sha)
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    if lock["node"].get("zip_sha256") != pin.get("zip_sha256"):
+        log(f"zip 해시가 검토 때와 다릅니다(검토 {pin.get('zip_sha256')} / 지금 {lock['node'].get('zip_sha256')}) — 파일별 해시로 다시 확인합니다", "WARN")
+    if tree_hashes(QDIR / sha) != pin["files"]:
+        raise SystemExit("[중단] 받은 노드 코드가 검토한 버전과 다릅니다. 설치하지 않습니다.")
+    write_json(QDIR / f"{sha}.reviewed.json", pin["files"])
+    install()
+
+
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "auto"
+    if step == "auto" and PINNED.exists():
+        step = "pinned"
     if step == "auto":
         step = "install" if (LOCK.exists() and (QDIR / (json.loads(LOCK.read_text(encoding='utf-8'))
                                                          .get("node", {}).get("commit", "x") + ".reviewed.json")).exists()
                              and not json.loads(LOCK.read_text(encoding="utf-8"))["node"].get("installed")) else "fetch"
     log(f"단계: {step}")
-    fetch() if step == "fetch" else install()
+    pinned() if step == "pinned" else fetch() if step == "fetch" else install()

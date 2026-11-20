@@ -269,7 +269,7 @@
           <label class="check" title="씬에 크기가 지정돼 있으면 그 크기로(모델 배수로 자동 맞춤)"><input type="checkbox" id="useSceneSize" checked> 씬 지정 크기</label>
           <span class="bulk">씬마다 <input type="number" id="sceneBulkCount" min="1" max="50" value="1"> 장 <button class="ghost small" id="sceneBulkSet">일괄 지정</button></span>
           <span class="bulk" title="고른 씬이 있으면 고른 씬만, 없으면 이 그룹의 모든 씬을 바꿉니다">해상도 <select id="sceneBulkSize"><option value="832x1216">세로 832×1216</option><option value="1216x832">가로 1216×832</option><option value="1024x1024">정사각 1024×1024</option><option value="">그룹 기본(지정 해제)</option></select> <button class="ghost small" id="sceneBulkSizeSet">일괄 변경</button></span>
-          <span class="bulk" title="이번 생성에 쓸 배경. '캐릭터 설정대로'면 캐릭터 편집창에서 고른 배경을 씁니다">배경 <select id="sceneBg"><option value="">캐릭터 설정대로</option></select></span>
+          <span class="bulk" title="이번 생성에 쓸 배경. '그룹·캐릭터 설정대로'면 씬 그룹에 정한 배경, 없으면 캐릭터 편집창에서 고른 배경을 씁니다">배경 <select id="sceneBg"><option value="">그룹·캐릭터 설정대로</option></select></span>
         </span>
         <span class="grp acts">
           <button class="ghost small" id="sceneSelAll">모두 선택</button>
@@ -294,6 +294,7 @@
               <option value="hold">보류</option><option value="reject">✕ 제외</option><option value="lora">LoRA 데이터셋</option>
             </select>
             <select id="galFamily"><option value="">모든 모델</option></select>
+            <select id="galChar" title="캐릭터별로 보기 — '아리'와 '아리(옷X)'처럼 괄호 표기만 다른 캐릭터는 하나로 묶고 {{user}} 는 기준에서 뺍니다"><option value="">모든 캐릭터</option></select>
             <input type="text" id="galSearch" placeholder="프롬프트·캐릭터·씬 검색">
             <div class="colsw" id="galCols" title="한 줄에 보일 이미지 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="8">8</button></div>
           </div>
@@ -484,6 +485,8 @@
     <div class="mhead"><h3>씬 그룹</h3><button class="iconbtn" id="groupClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <label class="sub">그룹 이름</label><input type="text" id="groupName" class="wide">
     <div class="pgrid"><label class="pf">기본 가로 <input type="number" id="groupW"></label><label class="pf">기본 세로 <input type="number" id="groupH"></label></div>
+    <label class="sub">그룹 배경</label><select id="groupBg" class="wide"></select>
+    <p class="hint">이 그룹의 씬을 뽑을 때 쓸 배경이에요. '캐릭터 설정대로'면 캐릭터 편집창에서 고른 배경을 쓰고, 씬 목록 줄에서 배경을 따로 고르면 그게 우선입니다.</p>
     <div class="mfoot"><button class="primary small" id="groupSave">저장</button><button class="ghost" id="groupDel">그룹 삭제</button></div>
   </div>
 </div>
@@ -564,6 +567,7 @@
         <button class="ghost small" id="viewerNext">다음 →</button>
         <button class="ghost small" id="viewerReload">이 설정 불러오기</button>
         <button class="ghost small lorabtn" id="viewerLora" title="LoRA 학습 데이터셋에 복사/빼기 (L)">LoRA로 저장 (L)</button>
+        <button class="ghost small" id="viewerCensor" title="칠한 곳을 흰색으로 덮어 검열본 저장">흰색 검열</button>
         <button class="primary small" id="viewerInpaint" title="칠한 부분만 다시 그리기">인페인트</button>
         <button class="ghost small" id="viewerClose">닫기 (Esc)</button>
       </div>
@@ -591,6 +595,8 @@
       <label class="check"><input type="radio" name="zipScope" id="zipScopeAll" checked> 모든 ★선별 이미지</label>
       <label class="check"><input type="radio" name="zipScope" id="zipScopeScene"> <span id="zipScopeSceneLabel"></span></label>
       <label class="check"><input type="checkbox" id="zipFam"> <span id="zipFamLabel"></span></label>
+      <label class="check"><input type="checkbox" id="zipChar"> <span id="zipCharLabel"></span></label>
+      <label class="check" title="'아리'와 '아리(옷X)'처럼 괄호 표기만 다른 캐릭터는 한 ZIP 으로 묶고, {{user}} 는 나누는 기준에서 뺍니다"><input type="checkbox" id="zipByChar"> 캐릭터별로 따로 ZIP 만들기 (예: 이름_아리.zip, 이름_보리.zip)</label>
       <label class="check"><input type="checkbox" id="zipSceneNames" checked> 파일 이름을 씬 이름_번호로 (예: aaa_1, aaa_2 · 씬 없는 이미지는 원래 이름)</label>
       <label class="check"><input type="checkbox" id="zipStrip" checked> 메타데이터 제거 (EXIF·프롬프트·워크플로·NAI 숨김 정보)</label>
       <label class="check"><input type="checkbox" id="zipJson"> 생성 정보(.json)도 함께 넣기</label>
@@ -624,7 +630,7 @@
       <div class="ipwrap" id="ipWrap"><img id="ipImg" alt="" draggable="false"><canvas id="ipMask"></canvas><div class="ipcursor" id="ipCursor" hidden></div></div>
     </div>
     <div class="ipside">
-      <div class="mhead"><h3>인페인트</h3><button class="iconbtn" id="ipClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <div class="mhead"><div class="seg ipseg ipmode"><button type="button" id="ipModeInpaint" class="on">인페인트</button><button type="button" id="ipModeCensor">흰색 검열</button></div><button class="iconbtn" id="ipClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
       <p class="hint" id="ipInfo"></p>
       <div class="iptools">
         <div class="seg ipseg"><button type="button" id="ipBrush" class="on">브러시</button><button type="button" id="ipEraser">지우개</button></div>
@@ -633,9 +639,15 @@
         <button type="button" class="ghost small" id="ipInvert" title="칠한 곳과 안 칠한 곳 바꾸기">반전</button>
       </div>
       <div class="slider labeled"><label for="ipSize">브러시 크기</label><input type="range" id="ipSize" min="4" max="300" value="56"><output id="ipSizeVal">56</output></div>
-      <div class="slider labeled"><label for="ipFeather">가장자리 흐림</label><input type="range" id="ipFeather" min="0" max="48" value="8"><output id="ipFeatherVal">8</output></div>
+      <div class="slider labeled iponly"><label for="ipFeather">가장자리 흐림</label><input type="range" id="ipFeather" min="0" max="48" value="8"><output id="ipFeatherVal">8</output></div>
       <label class="check sw"><input type="checkbox" id="ipShowMask" checked> 칠한 곳 표시</label>
-      <p class="hint">칠한 곳만 다시 그리고 나머지는 원본 그대로 둡니다. 휠·[ ]: 크기 · 오른쪽 버튼 드래그 또는 E: 지우개 · Ctrl+Z: 되돌리기</p>
+      <p class="hint iponly">칠한 곳만 다시 그리고 나머지는 원본 그대로 둡니다. 휠·[ ]: 크기 · 오른쪽 버튼 드래그 또는 E: 지우개 · Ctrl+Z: 되돌리기</p>
+      <div class="cronly">
+        <p class="hint">칠한 곳을 순백색으로 덮어 <b>새 이미지(원본이름_검열.png)</b>로 저장합니다. 원본 파일은 그대로 남아요. 휠·[ ]: 크기 · 오른쪽 버튼 드래그 또는 E: 지우개 · Ctrl+Z: 되돌리기 · Ctrl+Enter: 저장</p>
+        <label class="check sw" title="원본이 ★선별이면 검열본이 ★선별, 원본은 제외로 바뀝니다"><input type="checkbox" id="ipCensorMove" checked> 선별 상태를 검열본으로 옮기기 (원본은 제외)</label>
+        <div class="genrow crrow"><span></span><span></span><button class="primary" id="ipCensorGo" title="Ctrl+Enter">흰색으로 검열 저장</button></div>
+      </div>
+      <div class="iponly">
       <label class="sub">변형</label><select id="ipVariant" class="wide"></select>
       <label class="sub">프롬프트 <span class="hint">원본에 실제로 들어간 문장 — 바꿀 내용만 고치세요</span></label>
       <textarea id="ipPrompt" rows="6" spellcheck="false"></textarea>
@@ -648,6 +660,7 @@
         <div class="stepper" title="만들 장수"><button type="button" id="ipCountMinus">−</button><input type="number" id="ipCount" min="1" max="8" value="1"><button type="button" id="ipCountPlus">+</button></div>
         <span></span>
         <button class="primary" id="ipGo" title="Ctrl+Enter">인페인트 생성</button>
+      </div>
       </div>
     </div>
   </div>

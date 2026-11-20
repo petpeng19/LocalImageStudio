@@ -2,19 +2,23 @@
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-title LocalImageStudio Setup
+title 로컬 이미지 스튜디오 설치
 echo ============================================================
-echo  LocalImageStudio setup (Anima / Krea 2 / Qwen-Image 2.1)
-echo  Installs into this folder only. Existing apps are not changed.
-echo  Large downloads (about 55 GB). Re-run to resume if interrupted.
+echo  로컬 이미지 스튜디오 한 번에 설치
+echo   - Python, ComfyUI 엔진, PyTorch(GPU)
+echo   - 모델: Anima / Krea 2 / Qwen-Image 2.1 (약 55GB)
+echo   - 캐릭터 참조, 자동 선별 태거, LoRA 학습 도구
+echo  이 폴더 안에만 설치하고 기존 Python, 드라이버, 다른 앱은 건드리지 않아요.
+echo  관리자 권한은 필요 없어요. 중간에 끊기면 다시 실행하면 이어서 받아요.
+echo  (Anima 만 받으려면: 설치.bat --only-models anima)
 echo ============================================================
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\bootstrap.ps1" %*
 set "ERR=%ERRORLEVEL%"
 echo.
 if not "%ERR%"=="0" (
-  echo [ERROR] Setup did not finish. Code %ERR%. See the logs folder.
+  echo [오류] 설치가 끝나지 않았어요. 코드 %ERR%. logs 폴더의 기록을 확인하고 설치.bat 를 다시 실행해 주세요.
 ) else (
-  echo [OK] Setup finished.
+  echo [완료] 설치가 끝났어요. 바탕화면의 '로컬 이미지 스튜디오' 또는 실행.bat 으로 켜세요.
 )
 pause
 exit /b %ERR%

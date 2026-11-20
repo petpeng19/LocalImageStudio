@@ -194,6 +194,7 @@ def gallery_items(qs):
     status = (qs.get("status") or ["all"])[0]
     fam = (qs.get("family") or [""])[0]
     scene = (qs.get("scene") or [""])[0]
+    char = (qs.get("char") or [""])[0]
     text = (qs.get("q") or [""])[0].strip().lower()
     # 목록에는 기본으로 프롬프트를 싣지 않는다(이미지가 수천 장이면 응답이 수 MB 가 되어 화면이 느려짐). full=1 이면 싣는다
     full = (qs.get("full") or ["0"])[0] == "1"
@@ -204,6 +205,7 @@ def gallery_items(qs):
     items = []
     counts = {"pick": 0, "hold": 0, "reject": 0, "none": 0, "lora": 0}
     scene_counts = {}
+    char_counts = {}
     lora_set = library.lora_names()
     for h, o in _visible_outputs(hidden_jobs, deleted):
         p = h.get("params") or {}
@@ -218,6 +220,10 @@ def gallery_items(qs):
         in_lora = Path(library.resolve_rel(rel, cur)).name.lower() in lora_set
         counts["lora"] += in_lora
         if fam and p.get("family") != fam:
+            continue
+        ck = _char_group(ci.get("characters"))
+        char_counts[ck] = char_counts.get(ck, 0) + 1
+        if char and ck != char:
             continue
         sk = ci.get("scene") or "__none__"
         sc = scene_counts.setdefault(sk, {"total": 0, "pick": 0, "hold": 0, "reject": 0, "none": 0})
@@ -241,10 +247,95 @@ def gallery_items(qs):
                       **({"prompt": eff.get("prompt_effective"),
                           "negative": eff.get("negative_effective") or p.get("negative") or ""} if full else {}),
                       "steps": eff.get("steps"), "cfg": eff.get("cfg"), "sampler": eff.get("sampler"),
-                      "scheduler": eff.get("scheduler"), "inpaint": bool(p.get("mode") == "inpaint"), "lora": in_lora})
+                      "scheduler": eff.get("scheduler"), "inpaint": bool(p.get("mode") == "inpaint"), "lora": in_lora,
+                      "censor": bool(p.get("censor_of")), "char": ck})
     scenes = sorted(k for k in scene_counts if k != "__none__")
+    chars = sorted(char_counts, key=lambda k: (k == "캐릭터 없음", k))
     return {"items": items, "counts": counts, "scenes": scenes, "scene_counts": scene_counts,
+            "chars": chars, "char_counts": char_counts,
             "hidden_jobs": len(hidden_jobs), "deleted": len(deleted), "gal_hidden": n_hidden}
+
+
+def _char_group(chars):
+    """캐릭터별 ZIP 묶음 이름: '{{user}}' 는 빼고, '캐릭터(옷X)' 처럼 괄호로 붙인 옷·버전 표기는 떼서 같은 캐릭터로 묶는다.
+    캐릭터가 여럿이면 '이름A+이름B'."""
+    import re as _re
+    names = []
+    for c in chars or []:
+        n = _re.sub(r"\s*[(（\[][^)）\]]*[)）\]]\s*$", "", str(c or "")).strip()
+        if not n or n.startswith("{{"):
+            continue
+        if n not in names:
+            names.append(n)
+    return "+".join(sorted(names)) or "캐릭터 없음"
+
+
+def make_censor(rel, upload, move_status=True):
+    """흰색 검열본: 화면에서 흰색으로 칠한 결과(원본과 같은 크기)를 원본 옆에 새 이미지로 저장하고 갤러리에 올린다.
+    원본 파일은 건드리지 않는다. move_status 면 원본의 선별 상태를 검열본으로 옮기고 원본은 '제외'로 둔다."""
+    from PIL import Image, PngImagePlugin
+    import jobs as jobsmod
+    jm = STATE["jobs"]
+    cur = library.cur_load()
+    src_h = next((h for h in reversed(jm.history) if h.get("status") == "done"
+                  and any(o.get("rel") == rel for o in h.get("outputs") or [])), None)
+    if not src_h:
+        raise ValueError("원본 기록을 찾을 수 없습니다")
+    src = OUTPUT_DIR / library.resolve_rel(rel, cur)
+    if not src.exists():
+        raise ValueError("원본 파일이 없습니다")
+    up = UPLOADS_DIR / Path(upload or "x").name
+    if not upload or not up.exists():
+        raise ValueError("칠한 이미지가 올라오지 않았습니다")
+    with Image.open(src) as o:
+        o.load()
+        size, mode, icc = o.size, o.mode, o.info.get("icc_profile")
+        text = dict(getattr(o, "text", None) or {})
+    with Image.open(up) as u:
+        u.load()
+        im = u.convert("RGBA" if mode == "RGBA" else "RGB")
+    if im.size != size:
+        raise ValueError(f"칠한 이미지 크기가 원본과 다릅니다 ({im.size[0]}x{im.size[1]} / 원본 {size[0]}x{size[1]})")
+    base = src.stem + "_검열"
+    dst, n = src.with_name(base + ".png"), 2
+    while dst.exists():
+        dst, n = src.with_name(f"{base}_{n}.png"), n + 1
+    pi = PngImagePlugin.PngInfo()
+    for k, v in text.items():
+        pi.add_text(k, v)
+    kw = {"pnginfo": pi, "compress_level": jobsmod.PNG_LEVEL}
+    if icc:
+        kw["icc_profile"] = icc
+    im.save(dst, "PNG", **kw)
+    try:
+        up.unlink()
+    except OSError:
+        pass
+    meta_src = src.with_suffix(".json")
+    try:
+        meta = json.loads(meta_src.read_text(encoding="utf-8")) if meta_src.exists() else {}
+    except Exception:
+        meta = {}
+    meta["censor_of"] = rel
+    dst.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    new_rel = str(dst.relative_to(OUTPUT_DIR)).replace("\\", "/")
+    now = time.time()
+    params = dict(src_h.get("params") or {})
+    params["censor_of"] = {"rel": rel, "job": src_h.get("id")}
+    rec = {"id": uuid.uuid4().hex[:12], "status": "done", "created": now, "finished": now,
+           "params": params, "effective": src_h.get("effective"),
+           "outputs": [{"file": str(dst), "rel": new_rel, "check": jobsmod.image_check(dst), "censor_of": rel}],
+           "censor": True}
+    with jm.lock:
+        jm._append_history(rec)
+    st = (cur["items"].get(rel) or {}).get("status", "none")
+    moved = False
+    if move_status and st != "none":
+        library.curate([new_rel], st)
+        library.curate([rel], "reject")
+        moved = True
+    return {"ok": True, "rel": new_rel, "job": rec["id"], "status": st if moved else "none",
+            "orig_status": "reject" if moved else st}
 
 
 def gallery_detail(rel):
@@ -277,7 +368,7 @@ def scene_stats():
     return m
 
 
-def scene_cleanup_targets(scene, fam=""):
+def scene_cleanup_targets(scene, fam="", char=""):
     """씬 정리 대상: 그 씬의 이미지 중 ★선별·보류가 아닌 것(미분류·제외). scene='__all__' 이면 모든 씬."""
     cur = library.cur_load()
     hidden_jobs, deleted = library.hidden_sets(cur)
@@ -289,6 +380,8 @@ def scene_cleanup_targets(scene, fam=""):
         p = h.get("params") or {}
         ci = p.get("compose_info") or {}
         if (scene != "__all__" and (ci.get("scene") or "__none__") != scene) or (fam and p.get("family") != fam):
+            continue
+        if char and _char_group(ci.get("characters")) != char:
             continue
         st = (cur["items"].get(o["rel"]) or {}).get("status", "none")
         if st in ("pick", "hold"):
@@ -495,6 +588,12 @@ class Handler(BaseHTTPRequestHandler):
                 info = store_upload(p.read_bytes(), p.name)
                 info["source_path"] = str(p)
                 return self._json(info)
+            if path == "/api/censor":
+                b = self._jbody()
+                try:
+                    return self._json(make_censor(b.get("rel") or "", b.get("upload") or "", bool(b.get("move_status", True))))
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
             if path == "/api/upload_from_output":
                 b = self._jbody()
                 p = self._safe_join(OUTPUT_DIR, library.resolve_rel(b.get("rel") or ""))
@@ -566,7 +665,7 @@ class Handler(BaseHTTPRequestHandler):
                 scene = b.get("scene") or ""
                 if not scene:
                     return self._json({"error": "씬을 먼저 고르세요"}, 400)
-                rels, keep = scene_cleanup_targets(scene, b.get("family") or "")
+                rels, keep = scene_cleanup_targets(scene, b.get("family") or "", b.get("char") or "")
                 if b.get("dry_run", True):
                     return self._json({"count": len(rels), "keep": keep})
                 # 확인 창을 띄운 뒤 새 이미지가 생기거나 상태가 바뀌었으면 지우지 않는다
@@ -601,9 +700,9 @@ class Handler(BaseHTTPRequestHandler):
                 b = self._jbody()
                 cur = library.cur_load()
                 hidden_jobs, deleted = library.hidden_sets(cur)
-                scene, fam = b.get("scene") or "", b.get("family") or ""
+                scene, fam, zchar = b.get("scene") or "", b.get("family") or "", b.get("char") or ""
                 ghid = library.gal_hidden(cur)  # 선별 갤러리에서 숨긴 이미지는 ZIP 에 넣지 않는다
-                rels, n_skip_hidden, snames = [], 0, {}
+                rels, n_skip_hidden, snames, cmap = [], 0, {}, {}
                 for h, o in _visible_outputs(hidden_jobs, deleted):
                     p = h.get("params") or {}
                     ci = p.get("compose_info") or {}
@@ -616,14 +715,32 @@ class Handler(BaseHTTPRequestHandler):
                         continue
                     if fam and p.get("family") != fam:
                         continue
+                    if zchar and _char_group(ci.get("characters")) != zchar:
+                        continue
                     rels.append(o["rel"])
+                    cmap[o["rel"]] = ci.get("characters") or []
                     if ci.get("scene"):
                         snames[o["rel"]] = ci["scene"]
                 if not rels:
                     return self._json({"error": "내보낼 ★선별 이미지가 없습니다" + (f"(숨긴 이미지 {n_skip_hidden}장은 뺐습니다)" if n_skip_hidden else "")}, 400)
-                r = library.export_zip(list(reversed(rels)), b.get("name") or "", bool(b.get("include_json")),
-                                       strip_meta=b.get("strip_meta") is not False,
-                                       scene_names=snames if b.get("scene_names") is not False else None)
+                opts = dict(include_json=bool(b.get("include_json")), strip_meta=b.get("strip_meta") is not False,
+                            scene_names=snames if b.get("scene_names") is not False else None)
+                if b.get("by_character"):
+                    groups = {}
+                    for rel in reversed(rels):  # 오래된 것부터
+                        groups.setdefault(_char_group(cmap.get(rel)), []).append(rel)
+                    zips = []
+                    for key in sorted(groups, key=lambda k: (k == "캐릭터 없음", k)):
+                        base = (b.get("name") or "").strip() or time.strftime("%Y-%m-%d_%H%M%S")
+                        z = library.export_zip(groups[key], f"{base}_{key}", **opts)
+                        z["character"] = key
+                        zips.append(z)
+                    return self._json({"zips": zips, "count": sum(z["count"] for z in zips),
+                                       "bytes": sum(z["bytes"] for z in zips), "skipped_hidden": n_skip_hidden,
+                                       "strip_meta": opts["strip_meta"], "stripped": sum(z["stripped"] for z in zips),
+                                       "strip_failed_n": sum(z["strip_failed_n"] for z in zips),
+                                       "strip_failed": [x for z in zips for x in z["strip_failed"]][:20]})
+                r = library.export_zip(list(reversed(rels)), b.get("name") or "", **opts)
                 r["skipped_hidden"] = n_skip_hidden
                 return self._json(r)
             if path in ("/api/generate", "/api/generate_scenes") and trainer.ST["phase"] in ("caching", "training", "converting"):

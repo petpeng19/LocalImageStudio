@@ -106,7 +106,7 @@ def flatten_opaque_alpha(path):
             info["kept_rgba"] = True
             return info
         rgb = im.convert("RGB")
-    rgb.save(path, "PNG")
+    rgb.save(path, "PNG", compress_level=PNG_LEVEL)
     info["kept_rgba"] = False
     info["note"] = "의도한 투명 영역이 없어 알파 채널을 제거하고 RGB 로 저장"
     return info
@@ -146,9 +146,36 @@ def prepare_anima_ref(ids):
         for im in ims:
             out.paste(im, (x, 0))
             x += im.width + gap
-        out.save(dst, "PNG")
+        out.save(dst, "PNG", compress_level=PNG_LEVEL)
     return name
 
+
+
+PNG_LEVEL = 9  # PNG 최대 압축(무손실 — 화질은 같고 용량만 줄어듦)
+
+
+def recompress_png(path):
+    """엔진(ComfyUI)이 기본 압축(4)으로 쓴 PNG 를 최대 압축으로 다시 저장. 픽셀·텍스트 정보·색 프로필은 그대로."""
+    from PIL import Image, PngImagePlugin
+    path = Path(path)
+    before = path.stat().st_size
+    with Image.open(path) as im:
+        im.load()
+        pi = PngImagePlugin.PngInfo()
+        for k, v in (getattr(im, "text", None) or {}).items():
+            pi.add_text(k, v)
+        kw = {"pnginfo": pi, "compress_level": PNG_LEVEL}
+        if im.info.get("icc_profile"):
+            kw["icc_profile"] = im.info["icc_profile"]
+        tmp = path.with_suffix(".tmp.png")
+        im.save(tmp, "PNG", **kw)
+    after = tmp.stat().st_size
+    if after < before:
+        os.replace(tmp, path)
+    else:
+        tmp.unlink()
+        after = before
+    return {"png_level": PNG_LEVEL, "bytes_before": before, "bytes_after": after}
 
 def composite_inpaint(result_path, orig_path, mask_path):
     """마스크 바깥은 원본 픽셀 그대로 두고 칠한 곳만 새 결과로 바꾼다(VAE 를 거치며 생기는 미세한 색 변화 방지).
@@ -166,7 +193,7 @@ def composite_inpaint(result_path, orig_path, mask_path):
     if mask.size != res.size:
         mask = mask.resize(res.size, Image.BILINEAR)
     out = Image.composite(res, orig, mask)
-    out.save(result_path, "PNG")
+    out.save(result_path, "PNG", compress_level=PNG_LEVEL)
     hist = mask.histogram()
     painted = sum(hist[128:]) / (mask.width * mask.height)
     return {"composited": True, "mask_area_ratio": round(painted, 4)}
@@ -182,7 +209,7 @@ def export_resize(src, dst, w, h):
         im = im.resize((nw, nh), Image.LANCZOS)
         left, top = (nw - w) // 2, (nh - h) // 2
         im = im.crop((left, top, left + w, top + h))
-        im.save(dst, "PNG")
+        im.save(dst, "PNG", compress_level=PNG_LEVEL)
     return {"export_size": [w, h], "method": f"LANCZOS 확대/축소 후 중앙 자르기 (원본 {sw}x{sh})"}
 
 
@@ -747,12 +774,18 @@ class JobManager:
                 alpha_info = flatten_opaque_alpha(dst)
             except Exception as e:  # 후처리 실패는 결과 저장을 막지 않는다
                 alpha_info = {"error": str(e)}
+            try:
+                png_info = recompress_png(dst)
+            except Exception as e:  # 압축 실패해도 원본 그대로 둔다
+                png_info = {"error": str(e)}
             rec = {"file": str(dst), "rel": str(dst.relative_to(OUTPUT_DIR)).replace("\\", "/"),
                    "check": image_check(dst)}
             if alpha_info:
                 rec["alpha"] = alpha_info
             if inpaint_info:
                 rec["inpaint"] = inpaint_info
+            if png_info:
+                rec["png"] = png_info
             exp = job["params"].get("export")
             if exp and exp.get("w") and exp.get("h"):
                 edst = dst.with_name(dst.stem + f"_export_{exp['w']}x{exp['h']}.png")

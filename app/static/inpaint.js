@@ -1,9 +1,10 @@
 "use strict";
 // 인페인트: 이미지 위에 다시 그릴 곳을 칠하고(마스크), 그 부분만 새로 생성한다.
 // 마스크 밖은 서버가 저장할 때 원본 픽셀로 다시 합성하므로 그대로 남는다.
+// 흰색 검열 모드: 칠한 곳을 순백색으로 덮어 새 이미지로 저장(생성 없음, 원본 파일은 그대로).
 window.INPAINT = (() => {
   const el = (id) => document.getElementById(id);
-  let item = null, mc = null, mctx = null, drawing = false, erasing = false, last = null, undo = [], tool = "brush";
+  let item = null, mc = null, mctx = null, drawing = false, erasing = false, last = null, undo = [], tool = "brush", mode = "inpaint";
   const MASK_COLOR = "rgb(255, 64, 110)";
 
   function fit() {
@@ -49,8 +50,44 @@ window.INPAINT = (() => {
     return new Promise((res) => o.toBlob(res, "image/png"));
   }
 
-  function open(it) {
+  function setMode(m) {
+    mode = m === "censor" ? "censor" : "inpaint";
+    el("inpaintModal").classList.toggle("censor", mode === "censor");
+    el("ipModeInpaint").classList.toggle("on", mode === "inpaint"); el("ipModeCensor").classList.toggle("on", mode === "censor");
+    el("ipErr").textContent = "";
+  }
+  function censorBlob() {
+    const img = el("ipImg"), W = mc.width, H = mc.height;
+    const t = document.createElement("canvas"); t.width = W; t.height = H;
+    const tc = t.getContext("2d"); tc.drawImage(mc, 0, 0); tc.globalCompositeOperation = "source-in"; tc.fillStyle = "#fff"; tc.fillRect(0, 0, W, H);
+    const o = document.createElement("canvas"); o.width = W; o.height = H;
+    const oc = o.getContext("2d"); oc.drawImage(img, 0, 0, W, H);
+    // 가장자리 반투명 픽셀도 흰색으로 꽉 채워 비침이 없게 두 번 덮는다
+    oc.drawImage(t, 0, 0); oc.drawImage(t, 0, 0);
+    return new Promise((res) => o.toBlob(res, "image/png"));
+  }
+  async function censorGo() {
+    if (!item || !mc) return;
+    el("ipErr").textContent = "";
+    const area = painted();
+    if (area < 0.0002) { el("ipErr").textContent = "검열할 곳을 먼저 흰색으로 칠하세요."; return; }
+    const b = el("ipCensorGo"); b.disabled = true; b.textContent = "저장 중…";
+    try {
+      const blob = await censorBlob();
+      const ur = await fetch("/api/upload", { method: "POST", headers: { "X-LIS-Token": TOKEN, "X-Filename": encodeURIComponent("censor.png") }, body: blob });
+      const uj = await ur.json(); if (!ur.ok) throw new Error(uj.error || "업로드 실패");
+      const r = await api("/api/censor", { rel: item.rel, upload: uj.id, move_status: el("ipCensorMove").checked });
+      const ST = { pick: "★선별", hold: "보류", reject: "제외", none: "미분류" };
+      toast(`검열본을 저장했습니다: ${r.rel.split("/").pop()}` + (r.status !== "none" ? ` · 검열본 ${ST[r.status] || r.status}, 원본 ${ST[r.orig_status] || r.orig_status}` : ""), 5000);
+      close();
+      if (window.GALLERY && GALLERY.refresh) GALLERY.refresh();
+    } catch (e) { el("ipErr").textContent = e.message; }
+    finally { b.disabled = false; b.textContent = "흰색으로 검열 저장"; }
+  }
+
+  function open(it, opts) {
     item = it;
+    setMode(opts && opts.censor ? "censor" : "inpaint");
     const F = CFG.families[it.family]; if (!F) return toast("모델 정보를 찾을 수 없습니다");
     el("inpaintModal").hidden = false; el("ipErr").textContent = "";
     el("ipInfo").textContent = `${F.label} · ${(F.variants[it.variant] || {}).label || it.variant} · ${(it.size || []).join("×")} · 원본 시드 ${it.seed ?? "-"}${it.scene ? " · 씬 " + it.scene : ""}`;
@@ -147,16 +184,18 @@ window.INPAINT = (() => {
     el("ipCountMinus").onclick = () => { cnt.value = clamp(Number(cnt.value) - 1); };
     el("ipCountPlus").onclick = () => { cnt.value = clamp(Number(cnt.value) + 1); };
     el("ipGo").onclick = go; el("ipClose").onclick = close;
+    el("ipCensorGo").onclick = censorGo;
+    el("ipModeInpaint").onclick = () => setMode("inpaint"); el("ipModeCensor").onclick = () => setMode("censor");
     window.addEventListener("resize", () => { if (!el("inpaintModal").hidden) fit(); });
     document.addEventListener("keydown", (e) => {
       if (el("inpaintModal").hidden) return;
       const tag = (document.activeElement && document.activeElement.tagName) || "";
       if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ" && tag !== "TEXTAREA" && tag !== "INPUT") { e.preventDefault(); el("ipUndo").click(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); go(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); mode === "censor" ? censorGo() : go(); }
       else if (tag !== "TEXTAREA" && tag !== "INPUT" && (e.key === "[" || e.key === "]")) {
         const s = el("ipSize"); s.value = Math.max(4, Math.min(300, size() + (e.key === "]" ? 8 : -8))); el("ipSizeVal").textContent = size(); cursorSize();
       } else if (tag !== "TEXTAREA" && tag !== "INPUT" && e.code === "KeyE") setTool(tool === "eraser" ? "brush" : "eraser");
     });
   }
-  return { open, close, go, init: bind };
+  return { open, close, go, censorGo, setMode, init: bind };
 })();

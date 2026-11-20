@@ -20,9 +20,16 @@ window.GALLERY = (() => {
   const sceneLabel = (k) => (k === "__none__" ? "씬 없음" : (sceneAlias(k) ? `${k} · ${sceneAlias(k)}` : k));
   const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal"].some((id) => el(id) && !el(id).hidden);
 
+  function renderChars(list, counts) {
+    const s = el("galChar"), cur = s.value;
+    s.innerHTML = `<option value="">모든 캐릭터</option>` + list.map((k) => `<option value="${esc(k)}">${esc(k)} (${counts[k] || 0})</option>`).join("");
+    s.value = list.includes(cur) ? cur : "";
+    s.classList.toggle("on", !!s.value);
+  }
   async function refresh() {
-    const q = new URLSearchParams({ status: el("galStatus").value, family: el("galFamily").value, scene, q: el("galSearch").value, hidden: hidMode ? "1" : "0" });
+    const q = new URLSearchParams({ status: el("galStatus").value, family: el("galFamily").value, char: el("galChar").value, scene, q: el("galSearch").value, hidden: hidMode ? "1" : "0" });
     const r = await api("/api/gallery?" + q.toString());
+    renderChars(r.chars || [], r.char_counts || {});
     items = r.items; sceneCounts = r.scene_counts || {}; sceneNames = r.scenes || [];
     if (scene && !sceneCounts[scene]) scene = "";
     byRel = new Map(items.map((x, i) => [x.rel, i]));
@@ -184,7 +191,7 @@ window.GALLERY = (() => {
   function tile(it, i) {
     const d = document.createElement("div");
     d.className = tileClass(it, i);
-    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
+    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.censor ? '<span class="ipmark crmark">검열</span>' : it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
     d.dataset.i = i;
     return d;
   }
@@ -245,7 +252,7 @@ window.GALLERY = (() => {
       toast(`${r.count}장을 다시 보이게 했습니다`); return refresh();
     }
     if (!items.length) return toast("숨길 이미지가 없습니다");
-    const filt = el("galStatus").value !== "all" || el("galFamily").value || scene || el("galSearch").value.trim();
+    const filt = el("galStatus").value !== "all" || el("galFamily").value || el("galChar").value || scene || el("galSearch").value.trim();
     if (!(await askConfirm(`${filt ? "지금 필터에 맞는 " : ""}이미지 ${items.length}장을 모두 선별 갤러리에서 숨깁니다. 파일·★선별 표시·LoRA 데이터셋은 그대로이고, '숨긴 이미지' 에서 되돌릴 수 있습니다. 숨길까요?`))) return;
     const r = await api("/api/gallery/hide", { rels: items.map((x) => x.rel), hidden: true }); selected.clear();
     toast(`${r.count}장을 갤러리에서 숨겼습니다`, 4000); refresh();
@@ -273,7 +280,7 @@ window.GALLERY = (() => {
     el("viewerImg").src = "/outputs/" + encodeURI(it.path);
     el("viewerLora").textContent = it.lora ? "LoRA에서 빼기 (L)" : "LoRA로 저장 (L)";
     el("viewerLora").classList.toggle("on", !!it.lora);
-    el("viewerMeta").innerHTML = `<p><b>${ST[it.status] || "미분류"}</b> · ${viewerIdx + 1}/${items.length}${it.inpaint ? " · 인페인트 결과" : ""}${it.lora ? " · LoRA 데이터셋" : ""}</p>
+    el("viewerMeta").innerHTML = `<p><b>${ST[it.status] || "미분류"}</b> · ${viewerIdx + 1}/${items.length}${it.censor ? " · 흰색 검열본" : it.inpaint ? " · 인페인트 결과" : ""}${it.lora ? " · LoRA 데이터셋" : ""}</p>
       <p>${esc(CFG.families[it.family]?.label || "")} · ${esc(it.variant)} · ${esc(it.mode)} · ${it.size?.join("×")} · 시드 ${it.seed}</p>
       <p>고정: ${esc(it.fixed || "-")}<br>캐릭터: ${esc((it.characters || []).join(", ") || "-")}<br>씬: ${esc(it.scene ? sceneLabel(it.scene) : "-")}</p>
       <pre id="viewerPrompt">${esc(it.prompt ?? "불러오는 중…")}</pre><p class="hint">${esc(it.path)}</p>`;
@@ -311,13 +318,14 @@ window.GALLERY = (() => {
   // ------------------------------------------------------------ 씬 정리 (★선별·보류 남기고 휴지통으로)
   async function cleanScene() {
     const target = scene || "__all__", where = scene ? `'${sceneLabel(scene)}'` : "모든 씬(씬 없음 포함)";
-    const fam = el("galFamily").value, famLabel = fam ? (CFG.families[fam]?.label || fam) + " 이미지 중 " : "";
-    const r = await api("/api/curate/scene_cleanup", { scene: target, family: fam, dry_run: true });
+    const fam = el("galFamily").value, gch = el("galChar").value;
+    const famLabel = (gch ? `캐릭터 '${gch}' ` : "") + (fam ? (CFG.families[fam]?.label || fam) + " " : "") + (fam || gch ? "이미지 중 " : "");
+    const r = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: true });
     if (!r.count) return toast("지울 이미지가 없습니다(모두 ★선별 또는 보류)");
     const ok = await askConfirm(`${where} ${famLabel}★선별·보류 ${r.keep}장은 남기고, 미분류·제외 ${r.count}장을 Windows 휴지통으로 보냅니다(.json·내보내기 사본 포함). 휴지통에서 되살릴 수 있습니다. 진행할까요?`);
     if (!ok) return;
     try {
-      const d = await api("/api/curate/scene_cleanup", { scene: target, family: fam, dry_run: false, expect: r.count });
+      const d = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: false, expect: r.count });
       toast(`${d.images}장(파일 ${d.files}개)을 휴지통으로 보냈습니다. ★선별·보류 ${d.keep}장은 그대로입니다.`, 5000);
       selected.clear(); focus = -1; await refresh(); if (window.loadHistory) loadHistory();
     } catch (e) { toast(e.message, 6000); }
@@ -371,25 +379,36 @@ window.GALLERY = (() => {
     el(scene ? "zipScopeScene" : "zipScopeAll").checked = true;
     el("zipFam").checked = false; el("zipFamLabel").textContent = el("galFamily").value ? `지금 고른 모델(${CFG.families[el("galFamily").value]?.label})만` : "지금 고른 모델만 (모델 필터를 고르면 사용)";
     el("zipFam").disabled = !el("galFamily").value;
+    const gc = el("galChar").value;
+    el("zipChar").checked = !!gc; el("zipChar").disabled = !gc;
+    el("zipCharLabel").textContent = gc ? `지금 고른 캐릭터(${gc})만` : "지금 고른 캐릭터만 (캐릭터 필터를 고르면 사용)";
     el("zipResult").textContent = ""; el("zipModal").hidden = false; el("zipName").focus();
   }
   async function makeZip() {
     const body = { status: "pick", name: el("zipName").value, include_json: el("zipJson").checked, strip_meta: el("zipStrip").checked, scene_names: el("zipSceneNames").checked,
-      scene: el("zipScopeScene").checked ? scene : "", family: el("zipFam").checked ? el("galFamily").value : "" };
+      by_character: el("zipByChar").checked,
+      scene: el("zipScopeScene").checked ? scene : "", family: el("zipFam").checked ? el("galFamily").value : "",
+      char: el("zipChar").checked ? el("galChar").value : "" };
     el("zipGo").disabled = true; el("zipResult").textContent = el("zipStrip").checked ? "메타데이터를 지우며 묶는 중…" : "묶는 중…";
     try {
       const r = await api("/api/curate/zip", body);
-      el("zipResult").innerHTML = `${r.count}장 · ${(r.bytes / 1024 / 1024).toFixed(1)}MB → <code>${esc(r.file)}</code>`
+      const zips = r.zips || [r];
+      el("zipResult").innerHTML = (r.zips
+        ? `캐릭터 ${zips.length}명 · 총 ${r.count}장 · ${(r.bytes / 1024 / 1024).toFixed(1)}MB<br>` + zips.map((z) => `${esc(z.character)} ${z.count}장 → <code>${esc(z.file)}</code>`).join("<br>")
+        : `${r.count}장 · ${(r.bytes / 1024 / 1024).toFixed(1)}MB → <code>${esc(r.file)}</code>`)
         + (r.skipped_hidden ? `<br>갤러리에서 숨긴 ★선별 ${r.skipped_hidden}장은 넣지 않았습니다` : "")
         + (r.strip_meta ? `<br>메타데이터 제거: 이미지 파일 ${r.stripped}개` + (r.strip_failed_n ? ` · <b>실패 ${r.strip_failed_n}개는 ZIP 에서 뺐습니다</b> (${esc(r.strip_failed.join(" / "))})` : "") : "");
-      const a = document.createElement("a"); a.href = "/outputs/" + encodeURI(r.rel); a.download = r.rel.split("/").pop();
-      document.body.appendChild(a); a.click(); a.remove();
-      toast(`ZIP 을 만들었습니다(${r.count}장). 다운로드가 시작되고, 출력 폴더의 '선별' 에도 저장돼 있습니다.`, 5000);
+      for (let i = 0; i < zips.length; i++) {  // 여러 개면 브라우저가 '여러 파일 다운로드 허용'을 한 번 물을 수 있음
+        const a = document.createElement("a"); a.href = "/outputs/" + encodeURI(zips[i].rel); a.download = zips[i].rel.split("/").pop();
+        document.body.appendChild(a); a.click(); a.remove();
+        if (i < zips.length - 1) await new Promise((ok) => setTimeout(ok, 700));
+      }
+      toast(`ZIP ${zips.length}개를 만들었습니다(${r.count}장). 다운로드가 시작되고, 출력 폴더의 '선별' 에도 저장돼 있습니다.`, 5000);
     } catch (e) { el("zipResult").textContent = e.message; }
     finally { el("zipGo").disabled = false; }
   }
   function bind() {
-    for (const id of ["galStatus", "galFamily"]) el(id).onchange = refresh;
+    for (const id of ["galStatus", "galFamily", "galChar"]) el(id).onchange = refresh;
     const grid = el("galGrid");
     grid.addEventListener("click", (e) => { const d = e.target.closest(".gitem"); if (d) clickItem(Number(d.dataset.i), e); });
     grid.addEventListener("dblclick", (e) => { const d = e.target.closest(".gitem"); if (d) openViewer(Number(d.dataset.i)); });
@@ -407,6 +426,7 @@ window.GALLERY = (() => {
     el("galLoraDel").onclick = () => loraRemove();
     el("viewerLora").onclick = () => loraToggle([items[viewerIdx]?.rel].filter(Boolean));
     el("viewerInpaint").onclick = async () => { const it = items[viewerIdx]; if (it && window.INPAINT) INPAINT.open(await detail(it)); };
+    el("viewerCensor").onclick = async () => { const it = items[viewerIdx]; if (it && window.INPAINT) INPAINT.open(await detail(it), { censor: true }); };
     el("viewerReload").onclick = async () => {
       const it = items[viewerIdx]; if (!it) return;
       const job = await api("/api/job/" + it.job).catch(() => null);

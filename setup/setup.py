@@ -11,7 +11,11 @@
   7 lock         패키지 버전 잠금 파일 작성
   8 models       모델 다운로드(이어받기·sha256 검증)
   9 diag         ComfyUI 시험 기동 → 노드 정보·템플릿 수집
- 10 shortcut     바탕화면 바로가기 생성
+ 10 ref_adapter  캐릭터 참조 노드·LoRA (검토해 고정한 커밋만, 파일 해시 확인 후 설치)
+ 11 autocurate   자동 선별 태거(timm + 태거 모델)
+ 12 trainer      LoRA 학습 도구(sd-scripts + 전용 가상환경)
+ 13 shortcut     바탕화면 바로가기 생성
+ 10~12 는 선택 기능이라 실패해도 앱 설치는 끝난 것으로 보고, 설치.bat 를 다시 실행하면 이어서 시도한다.
 """
 import argparse
 import json
@@ -75,6 +79,7 @@ def install_lis_nodes():
     for f in sorted(src.glob("*.py")):
         shutil.copy2(f, dst / f.name)
         log(f"앱 전용 노드 설치: {f.name}")
+
 
 def step_comfyui(state):
     tag = None
@@ -349,6 +354,35 @@ def copy_templates():
     log(f"공식 워크플로 템플릿 {n}개 복사 → diag/templates")
 
 
+def step_ref_adapter(state):
+    """캐릭터 참조(Anima Ref Adapter): 검토해 고정한 커밋의 노드 코드와 LoRA 를 받아 해시가 같을 때만 설치."""
+    rc = run_stream([VENV_PY, "-X", "utf8", Path(__file__).resolve().parent / "ref_adapter.py", "pinned"], "ref_adapter")
+    return rc == 0
+
+
+def step_autocurate(state):
+    """자동 선별: 태거 실행용 timm(다른 패키지는 건드리지 않음) + 태거 모델(약 1.3GB)."""
+    if run_stream([VENV_PY, "-m", "pip", "install", "--no-deps", "timm>=1.0.9,<2"], "autocurate") != 0:
+        log("timm 설치 실패", "WARN")
+        return False
+    rc = run_stream([VENV_PY, "-X", "utf8", ROOT / "자동선별" / "auto_curate.py", "--setup"], "autocurate",
+                    cwd=str(ROOT / "자동선별"))
+    return rc == 0
+
+
+def step_trainer(state):
+    """LoRA 학습 도구: 앱 안의 학습 화면이 처음 쓸 때 하는 준비를 미리 해 둔다."""
+    sys.path.insert(0, str(ROOT / "app"))
+    import trainer  # noqa: E402
+    if trainer.SETUP_MARK.exists():
+        log("학습 도구가 이미 준비돼 있습니다")
+        return True
+    with open(LOGS_DIR / "trainer_setup.log", "a", encoding="utf-8") as fh:
+        trainer._setup(fh)
+    log("LoRA 학습 도구 준비 완료")
+    return True
+
+
 def step_shortcut(state):
     target = ROOT / "실행.bat"
     icon = ROOT / "app" / "static" / "icon.ico"
@@ -372,10 +406,13 @@ def step_shortcut(state):
 
 STEPS = [("sysinfo", step_sysinfo), ("comfyui", step_comfyui), ("torch", step_torch),
          ("reqs", step_reqs), ("triton", step_triton), ("gpucheck", step_gpucheck), ("lock", step_lock),
-         ("diag", step_diag), ("models", step_models), ("shortcut", step_shortcut)]
+         ("diag", step_diag), ("models", step_models), ("ref_adapter", step_ref_adapter),
+         ("autocurate", step_autocurate), ("trainer", step_trainer), ("shortcut", step_shortcut)]
+OPTIONAL = {"triton", "ref_adapter", "autocurate", "trainer"}  # 실패해도 앱은 쓸 수 있는 선택 기능
 ALWAYS_RERUN = {"sysinfo", "gpucheck", "lock", "models", "diag", "shortcut"}
 DEPENDS = {"torch": ["comfyui"], "reqs": ["comfyui", "torch"], "triton": ["torch"],
-           "gpucheck": ["torch"], "diag": ["reqs"]}
+           "gpucheck": ["torch"], "diag": ["reqs"], "ref_adapter": ["reqs"], "autocurate": ["reqs"],
+           "trainer": ["torch"]}
 
 
 def main():
@@ -418,7 +455,12 @@ def main():
     write_json(DIAG_DIR / "setup_result.json", {"results": results, "state": state,
                                                 "log": str(LOG_FILE)})
     log("설치 결과 요약: " + ", ".join(f"{k}={'OK' if v else 'FAIL'}" for k, v in results.items()))
-    failed = [k for k, v in results.items() if not v and k not in ("triton",)]
+    opt_failed = [k for k, v in results.items() if not v and k in OPTIONAL and k != "triton"]
+    if opt_failed:
+        names = {"ref_adapter": "캐릭터 참조", "autocurate": "자동 선별", "trainer": "LoRA 학습 도구"}
+        log("선택 기능 중 설치하지 못한 것: " + ", ".join(names.get(k, k) for k in opt_failed)
+            + " — 앱은 그대로 쓸 수 있고, 설치.bat 를 다시 실행하면 이어서 시도합니다.", "WARN")
+    failed = [k for k, v in results.items() if not v and k not in OPTIONAL]
     if failed:
         log(f"실패한 단계: {failed}. 원인을 해결한 뒤 설치.bat 를 다시 실행하면 이어서 진행합니다.", "ERROR")
         return 1
