@@ -730,9 +730,32 @@ def cur_load():
         return {"items": {}, "moved": {}}
 
 
+_CUR_VIEW = {"sig": None, "data": None}
+
+
+def cur_view():
+    """읽기 전용 선별 상태. 파일이 바뀌지 않았으면 다시 읽지 않는다(수 MB 를 요청마다 파싱하지 않게).
+    돌려준 값은 여러 요청이 함께 쓰므로 절대 고치지 말 것 — 고칠 때는 cur_load() 로 새로 읽는다."""
+    try:
+        st = CUR_FILE.stat()
+        sig = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return {"items": {}, "moved": {}}
+    v = _CUR_VIEW
+    if v["sig"] == sig and v["data"] is not None:
+        return v["data"]
+    data = cur_load()
+    _CUR_VIEW.update(sig=sig, data=data)
+    return data
+
+
 def cur_save(c):
     with _lock:
-        _atomic_write(CUR_FILE, c)
+        # 들여쓰기 없이 저장: 들여쓰기를 켜면 파이썬 인코더(느림)를 써서 ★ 한 번 누를 때마다 수 MB 를 느리게 다시 쓴다
+        tmp = CUR_FILE.with_suffix(CUR_FILE.suffix + ".tmp")
+        tmp.write_text(json.dumps(c, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, CUR_FILE)
+        _CUR_VIEW.update(sig=None, data=None)
 
 
 def curate(rels, status):
@@ -823,8 +846,68 @@ def hidden_sets(c=None):
     """히스토리에서 숨긴 작업(파일은 그대로)과 휴지통으로 보낸 출력 경로.
     휴지통에서 원래 자리로 되살린 파일은 다시 있으므로 '삭제됨' 에서 빼서 저절로 다시 보이게 한다."""
     c = c or cur_load()
-    gone = {r for r in c.get("deleted", {}) if not (OUTPUT_DIR / resolve_rel(r, c)).exists()}
-    return set(c.get("hidden_jobs", {})), gone
+    hidden = set(c.get("hidden_jobs", {}))
+    now = time.time()
+    g = _GONE
+    if g["data"] is c and now - g["at"] < _DIR_TTL:
+        return hidden, g["set"]
+    moved = c.get("moved", {})
+    root = str(OUTPUT_DIR)
+    listing = {}
+    gone = set()
+    for r in c.get("deleted", {}):
+        d, _, name = str(moved.get(r, r)).replace("\\", "/").rpartition("/")
+        names = listing.get(d)
+        if names is None:
+            names = listing[d] = _dir_names(os.path.join(root, d) if d else root)
+        if os.path.normcase(name) not in names:
+            gone.add(r)
+    if _PENDING:
+        gone.update(_PENDING)
+    if c is _CUR_VIEW["data"]:
+        _GONE.update(data=c, set=gone, at=now)
+    return hidden, gone
+
+
+# 휴지통으로 보낸 파일이 정말 없는지 확인할 때 쓰는 폴더 목록 캐시.
+# 예전엔 요청마다 '삭제됨' 기록 전부(수만 개)를 파일 하나씩 확인해서 갤러리·히스토리가 1초 넘게 걸렸다.
+_DIR_TTL = 15.0  # 초. Windows 휴지통에서 되살린 파일은 늦어도 이 시간 뒤에 다시 보인다
+_DIR_CACHE = {}
+_GONE = {"data": None, "set": None, "at": 0.0}
+
+
+def _dir_names(d):
+    now = time.time()
+    hit = _DIR_CACHE.get(d)
+    if hit and now - hit[0] < _DIR_TTL:
+        return hit[1]
+    try:
+        with os.scandir(d) as it:
+            names = frozenset(os.path.normcase(e.name) for e in it)
+    except OSError:
+        names = frozenset()  # 폴더가 없으면 그 안의 파일도 없다
+    _DIR_CACHE[d] = (now, names)
+    return names
+
+
+def forget_recycled(live_rels, live_jobs):
+    """기록 정리 뒤: 기록이 없어진 이미지의 '삭제됨'·'갤러리 숨김'·'숨긴 작업' 표시도 지운다. 남은 삭제 표시 수를 돌려준다."""
+    with _lock:
+        if CUR_FILE.exists():  # 정리 전 상태를 하나 남겨 둔다
+            shutil.copy2(CUR_FILE, CUR_FILE.with_name("curation.before_cleanup.json"))
+        c = cur_load()
+        for key, live in (("deleted", live_rels), ("gal_hidden", live_rels), ("hidden_jobs", live_jobs)):
+            if isinstance(c.get(key), dict):
+                c[key] = {k: v for k, v in c[key].items() if k in live}
+        cur_save(c)
+        invalidate_file_cache()
+        return len(c.get("deleted") or {})
+
+
+def invalidate_file_cache():
+    """앱이 출력 파일을 지우거나 옮긴 직후에 부른다(바로 반영되게)."""
+    _DIR_CACHE.clear()
+    _GONE.update(data=None, set=None, at=0.0)
 
 
 def gal_hidden(c=None):
@@ -1091,14 +1174,31 @@ def _tags(prompt):
     return {x.strip().lower().replace("_", " ") for x in t.split(",") if x.strip()}
 
 
+_LORA_SUM = {}
+
+
 def lora_summary():
     """LoRA 폴더 이미지의 다양성 요약: 배경·구도·자세·체형·캐릭터 분포와 쏠림 경고."""
     names = sorted(lora_names())
+    metas = {}
+    sig = [str(LORA_SET_DIR), tuple(names)]
+    if LORA_SET_DIR.is_dir():
+        with os.scandir(LORA_SET_DIR) as it:
+            for e in it:
+                if e.name.lower().endswith(".json"):
+                    metas[e.name.lower()] = Path(e.path)
+                    try:
+                        s = e.stat()
+                        sig.append((e.name, s.st_mtime_ns, s.st_size))
+                    except OSError:
+                        pass
+    sig = (sig[0], sig[1], tuple(sorted(sig[2:])))
+    if _LORA_SUM.get("sig") == sig:
+        return _LORA_SUM["data"]
     groups = {g: {lab: 0 for lab, _ in opts} for g, opts in _TAG_GROUPS.items()}
     chars, no_meta = {}, 0
     for n in names:
-        meta = LORA_SET_DIR / (Path(n).stem + ".json")
-        real = next((f for f in LORA_SET_DIR.glob("*.json") if f.name.lower() == meta.name.lower()), None)
+        real = metas.get((Path(n).stem + ".json").lower())
         if not real:
             no_meta += 1
             continue
@@ -1133,34 +1233,87 @@ def lora_summary():
             top, cnt = max(chars.items(), key=lambda x: x[1])
             if cnt / known > 0.3:
                 warn.append(f"'{top}' 이(가) {cnt}/{known}장: 캐릭터 하나가 너무 많으면 그 캐릭터 특징까지 굳습니다")
-    return {"folder": str(LORA_SET_DIR), "total": total, "no_meta": no_meta, "groups": groups,
-            "characters": dict(sorted(chars.items(), key=lambda x: -x[1])), "warnings": warn}
+    out = {"folder": str(LORA_SET_DIR), "total": total, "no_meta": no_meta, "groups": groups,
+           "characters": dict(sorted(chars.items(), key=lambda x: -x[1])), "warnings": warn}
+    _LORA_SUM.update(sig=sig, data=out)
+    return out
 
 
-def recycle_outputs(rels, thumb_dir=None):
-    """출력 이미지(+ .json, 내보내기 사본)를 휴지통으로 보내고 '삭제됨' 으로 기록한다."""
+_PENDING = set()  # 휴지통으로 보내는 중인 출력(파일이 아직 남아 있을 수 있음). 화면에서는 이미 지운 것으로 본다
+_RECYCLE_LOCK = threading.Lock()
+
+
+def recycle_outputs(rels, thumb_dir=None, wait=False):
+    """출력 이미지(+ .json, 내보내기 사본)를 휴지통으로 보내고 '삭제됨' 으로 기록한다.
+    '삭제됨' 기록만 바로 남기고 돌아가며, 파일을 실제로 휴지통에 넣는 일(수백~수천 개면 오래 걸림)은 뒤에서 한다."""
+    rels = list(dict.fromkeys(rels))
     with _lock:
         c = cur_load()
-        files, ok = [], []
-        for rel in rels:
-            src = OUTPUT_DIR / resolve_rel(rel, c)
-            group = [src, src.with_suffix(".json")] + _export_copies(src)
-            group = [g for g in group if g.exists()]
-            files.extend(group)
-            ok.append(rel)
-            if thumb_dir:
-                t = Path(thumb_dir) / (resolve_rel(rel, c) + ".jpg")
-                try:
-                    t.unlink()
-                except OSError:
-                    pass
-        n = _send_to_recycle_bin(files)
+        moved = c.get("moved", {})
+        real = {rel: moved.get(rel, rel) for rel in rels}
         dl = c.setdefault("deleted", {})
-        for rel in ok:
+        for rel in rels:
             dl[rel] = _now()
             c["items"].pop(rel, None)
+        _PENDING.update(rels)
         cur_save(c)
-        return {"images": len(ok), "files": n}
+        _GONE.update(data=None, set=None, at=0.0)
+    t = threading.Thread(target=_recycle_worker, args=(real, thumb_dir), daemon=True)
+    t.start()
+    if wait:
+        t.join()
+    return {"images": len(rels), "background": not wait}
+
+
+def _recycle_worker(real, thumb_dir):
+    with _RECYCLE_LOCK:  # 한 번에 한 묶음씩
+        try:
+            listing = {}
+            files = []
+            for rr in real.values():
+                src = OUTPUT_DIR / rr
+                info = listing.get(src.parent)
+                if info is None:
+                    try:
+                        names = os.listdir(src.parent)
+                    except OSError:
+                        names = []
+                    exports = {}  # (원본 이름 앞부분, 확장자) → 내보내기 사본들
+                    for n in names:
+                        low = n.lower()
+                        ext = os.path.splitext(low)[1]
+                        pos = low.find("_export_")
+                        while pos >= 0:
+                            exports.setdefault((low[:pos], ext), []).append(n)
+                            pos = low.find("_export_", pos + 1)
+                    info = listing[src.parent] = ({n.lower() for n in names}, exports)
+                have, exports = info
+                group = [p for p in (src, src.with_suffix(".json")) if p.name.lower() in have]
+                group += [src.parent / n for n in exports.get((src.stem.lower(), src.suffix.lower()), [])]
+                files.extend(group)
+            _send_to_recycle_bin(files)
+            if thumb_dir:
+                for rr in real.values():
+                    try:
+                        (Path(thumb_dir) / (rr + ".jpg")).unlink()
+                    except OSError:
+                        pass
+        except Exception as e:
+            # 휴지통으로 못 보낸 파일은 '삭제됨' 표시를 풀어 갤러리에 다시 보이게 한다(파일은 그대로 있음)
+            print(f"[휴지통] 일부 파일을 보내지 못했습니다: {e}")
+            try:
+                with _lock:
+                    c = cur_load()
+                    dl = c.get("deleted", {})
+                    for rel, rr in real.items():
+                        if (OUTPUT_DIR / rr).exists():
+                            dl.pop(rel, None)
+                    cur_save(c)
+            except Exception:
+                pass
+        finally:
+            _PENDING.difference_update(real)
+            invalidate_file_cache()
 
 
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp"}

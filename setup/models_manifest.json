@@ -99,7 +99,6 @@
   },
   {
    "model": "moss",
-   "optional": true,
    "role": "확산 모델 (MOSS-Image SFT INT8 ConvRot, 약 5.4GB)",
    "repo": "Comfy-Org/MOSS-Image",
    "path": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
@@ -107,7 +106,6 @@
   },
   {
    "model": "moss",
-   "optional": true,
    "role": "텍스트 인코더 (Qwen3.5 9B INT8 ConvRot, 약 9.8GB)",
    "repo": "Comfy-Org/MOSS-Image",
    "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
@@ -115,7 +113,6 @@
   },
   {
    "model": "moss",
-   "optional": true,
    "role": "VAE (FLUX.2 VAE, 약 336MB)",
    "repo": "Comfy-Org/MOSS-Image",
    "path": "vae/flux2-vae.safetensors",

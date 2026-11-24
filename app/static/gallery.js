@@ -26,9 +26,42 @@ window.GALLERY = (() => {
     s.value = list.includes(cur) ? cur : "";
     s.classList.toggle("on", !!s.value);
   }
+  // 화면을 먼저 바꾸고 서버에는 뒤에서 차례로 보낸다(누를 때마다 서버 응답을 기다리지 않게)
+  let mut = 0, sendQ = Promise.resolve();
+  function send(fn) {
+    const p = sendQ.then(fn);
+    sendQ = p.catch(() => {});
+    return p.then((r) => { clearTimeout(timer); timer = setTimeout(refresh, 600); return r; },
+      (e) => { toast(e.message, 5000); clearTimeout(timer); mut++; refresh(); });
+  }
+  // 목록에서 바로 빼기: 남은 칸은 그대로 두고 번호만 다시 매긴다(전체를 다시 그리지 않음)
+  function dropLocal(rels) {
+    const rm = new Set(rels.filter((r) => byRel.has(r))); if (!rm.size) return;
+    mut++;
+    const old = items, oldNodes = nodes; let nf = -1, nv = -1;
+    items = []; nodes = [];
+    for (let i = 0; i < old.length; i++) {
+      if (i === focus) nf = items.length;
+      if (i === viewerIdx) nv = items.length;
+      const d = oldNodes[i];
+      if (rm.has(old[i].rel)) { if (d) d.remove(); continue; }
+      if (d) { d.dataset.i = items.length; nodes[items.length] = d; }
+      items.push(old[i]);
+    }
+    shown = nodes.length;
+    byRel = new Map(items.map((x, i) => [x.rel, i]));
+    selected = new Set([...selected].filter((rel) => byRel.has(rel)));
+    focus = Math.min(nf, items.length - 1); viewerIdx = Math.min(nv, items.length - 1); anchor = -1;
+    if (!items.length) { render(); return; }
+    if (shown < Math.min(items.length, PAGE)) showMore(PAGE, true); else if (sentinel) sentinel.hidden = shown >= items.length;
+    paint();
+    el("galCounts").textContent = el("galCounts").textContent.replace(/표시 \d+장/, `표시 ${items.length}장`); updateCountsSel();
+  }
   async function refresh() {
+    const m = mut;
     const q = new URLSearchParams({ status: el("galStatus").value, family: el("galFamily").value, char: el("galChar").value, scene, q: el("galSearch").value, hidden: hidMode ? "1" : "0" });
     const r = await api("/api/gallery?" + q.toString());
+    if (m !== mut) return; // 받아 오는 사이에 화면에서 먼저 바꾼 게 있으면 이 응답은 버린다(곧 다시 받아 옴)
     renderChars(r.chars || [], r.char_counts || {});
     items = r.items; sceneCounts = r.scene_counts || {}; sceneNames = r.scenes || [];
     if (scene && !sceneCounts[scene]) scene = "";
@@ -196,8 +229,8 @@ window.GALLERY = (() => {
     return d;
   }
   const tileClass = (it, i) => `gitem ${it.status}` + (selected.has(it.rel) ? " sel" : "") + (i === focus ? " focus" : "");
-  function showMore(upto) {
-    const g = el("galGrid"), end = Math.min(items.length, Math.max(upto || 0, shown + PAGE));
+  function showMore(upto, exact) {
+    const g = el("galGrid"), end = Math.min(items.length, exact ? upto : Math.max(upto || 0, shown + PAGE));
     if (end <= shown) return;
     const frag = document.createDocumentFragment();
     for (let i = shown; i < end; i++) { const d = tile(items[i], i); nodes[i] = d; frag.appendChild(d); }
@@ -239,11 +272,11 @@ window.GALLERY = (() => {
   // ------------------------------------------------------------ 갤러리에서만 숨기기 (파일은 그대로)
   async function hideSel(rels) {
     rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
-    const r = await api("/api/gallery/hide", { rels, hidden: !hidMode });
-    selected.clear();
-    toast(hidMode ? `${r.count}장을 다시 갤러리에 보이게 했습니다` : `${r.count}장을 갤러리에서 숨겼습니다(파일은 그대로) — '숨긴 이미지' 에서 되돌릴 수 있습니다`, 4000);
+    const mode = hidMode;
     if (!el("viewer").hidden) el("viewer").hidden = true;
-    await refresh();
+    selected.clear(); dropLocal(rels);
+    toast(mode ? `${rels.length}장을 다시 갤러리에 보이게 했습니다` : `${rels.length}장을 갤러리에서 숨겼습니다(파일은 그대로) — '숨긴 이미지' 에서 되돌릴 수 있습니다`, 4000);
+    await send(() => api("/api/gallery/hide", { rels, hidden: !mode }));
   }
   async function hideAll() {
     if (hidMode) {
@@ -260,12 +293,13 @@ window.GALLERY = (() => {
   function targets() { if (selected.size) return [...selected]; if (focus >= 0 && items[focus]) return [items[focus].rel]; return []; }
   async function setStatus(status, rels) {
     rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
-    await api("/api/curate", { rels, status });
     const ch = idxOf(rels); for (const i of ch) items[i].status = status;
-    toast(`${rels.length}장을 '${ST[status] || "미분류"}' 로 표시했습니다`);
     const filter = el("galStatus").value;
-    if (filter !== "all") { await refresh(); } else { paint(ch); clearTimeout(timer); timer = setTimeout(refresh, 600); }
+    // 상태별 보기에서 다른 상태로 바꾸면 그 이미지는 목록에서 바로 빠진다
+    if (["pick", "hold", "reject", "none"].includes(filter) && filter !== status) dropLocal(rels); else { mut++; paint(ch); }
     if (!el("viewer").hidden) showViewer();
+    toast(`${rels.length}장을 '${ST[status] || "미분류"}' 로 표시했습니다`);
+    await send(() => api("/api/curate", { rels, status }));
   }
   // ------------------------------------------------------------ 크게 보기
   // 목록에는 프롬프트를 싣지 않으므로(용량), 크게 보기·인페인트에서 필요할 때 받아 온다
@@ -322,12 +356,12 @@ window.GALLERY = (() => {
     const famLabel = (gch ? `캐릭터 '${gch}' ` : "") + (fam ? (CFG.families[fam]?.label || fam) + " " : "") + (fam || gch ? "이미지 중 " : "");
     const r = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: true });
     if (!r.count) return toast("지울 이미지가 없습니다(모두 ★선별 또는 보류)");
-    const ok = await askConfirm(`${where} ${famLabel}★선별·보류 ${r.keep}장은 남기고, 미분류·제외 ${r.count}장을 Windows 휴지통으로 보냅니다(.json·내보내기 사본 포함). 휴지통에서 되살릴 수 있습니다. 진행할까요?`);
+    const ok = await askConfirm(`${where} ${famLabel}★선별·보류 ${r.keep}장은 남기고, 미분류·제외 ${r.count}장을 Windows 휴지통으로 보냅니다(.json·내보내기 사본 포함). 생성 기록도 같이 지워져서 갤러리에는 다시 나타나지 않습니다. 진행할까요?`);
     if (!ok) return;
     try {
       const d = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: false, expect: r.count });
-      toast(`${d.images}장(파일 ${d.files}개)을 휴지통으로 보냈습니다. ★선별·보류 ${d.keep}장은 그대로입니다.`, 5000);
-      selected.clear(); focus = -1; await refresh(); if (window.loadHistory) loadHistory();
+      toast(`${d.images}장을 휴지통으로 보냅니다(파일 옮기기는 뒤에서 진행). ★선별·보류 ${d.keep}장은 그대로입니다.`, 5000);
+      selected.clear(); focus = -1; mut++; await refresh(); if (window.loadHistory) loadHistory();
     } catch (e) { toast(e.message, 6000); }
   }
   // ------------------------------------------------------------ 자동 선별 (자동선별\auto_curate.py 를 앱이 대신 실행)

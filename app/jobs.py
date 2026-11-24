@@ -283,18 +283,61 @@ class JobManager:
     def _load_history(self):
         out = []
         if HISTORY_FILE.exists():
-            for line in HISTORY_FILE.read_text(encoding="utf-8").splitlines():
-                try:
-                    out.append(json.loads(line))
-                except Exception:
-                    pass
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        out.append(json.loads(line))
+                    except Exception:
+                        pass
+        try:
+            out = self._compact_history_file(out)
+        except Exception as e:  # 정리에 실패해도 앱은 그대로 켠다(기록 파일은 건드리지 않은 상태)
+            print(f"[기록 정리 건너뜀] {e}")
         # 선별 갤러리가 이 기록으로 이미지를 보여 주므로 넉넉히 남긴다(예전엔 500건만 남겨 앱을 다시 켜면 오래된 선별 이미지가 갤러리에서 사라졌다)
         return out[-50000:]
 
+    @staticmethod
+    def _recycled(h, gone):
+        """휴지통으로 보내서 출력 파일이 하나도 안 남은 완료 기록인가."""
+        outs = h.get("outputs")
+        return h.get("status") == "done" and bool(outs) and all(o.get("rel") in gone for o in outs)
+
+    def _compact_history_file(self, recs):
+        """앱을 켤 때: 휴지통으로 보낸 이미지의 기록을 기록 파일에서 덜어낸다(이미지가 없는 기록이 수만 건 쌓여
+        시작과 갤러리가 느려지는 것을 막음). 덜어내기 전 파일은 history.before_cleanup.jsonl 로 하나만 남긴다."""
+        import library
+        _, gone = library.hidden_sets(library.cur_load())
+        keep = [h for h in recs if not self._recycled(h, gone)]
+        dropped = len(recs) - len(keep)
+        if not dropped:
+            return recs
+        tmp = HISTORY_FILE.with_suffix(".jsonl.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            for h in keep:
+                f.write(json.dumps(h, ensure_ascii=False) + "\n")
+        os.replace(HISTORY_FILE, HISTORY_FILE.with_name("history.before_cleanup.jsonl"))
+        os.replace(tmp, HISTORY_FILE)
+        left = library.forget_recycled({o.get("rel") for h in keep for o in h.get("outputs") or []},
+                                       {h.get("id") for h in keep})
+        print(f"[기록 정리] 휴지통으로 보낸 이미지 기록 {dropped}건을 덜어냈습니다 (남은 기록 {len(keep)}건, 삭제 표시 {left}건)")
+        return keep
+
+    def forget_recycled(self):
+        """이미지를 휴지통으로 보낸 직후: 그 기록을 메모리에서 바로 뺀다(파일에서는 다음에 앱을 켤 때 덜어냄)."""
+        import library
+        _, gone = library.hidden_sets(library.cur_view())
+        with self.lock:
+            keep = [h for h in self.history if not self._recycled(h, gone)]
+            n = len(self.history) - len(keep)
+            if n:
+                self.history = keep
+        return n
+
     def _append_history(self, rec):
-        self.history.append(rec)
-        with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        with self.lock:
+            self.history.append(rec)
+            with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     # ------------------------------------------------------------ queue api
     def submit(self, params, front=None):

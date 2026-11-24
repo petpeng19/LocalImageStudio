@@ -341,7 +341,7 @@ def copy_templates():
     dst = DIAG_DIR / "templates"
     dst.mkdir(parents=True, exist_ok=True)
     n = 0
-    pat = re.compile(r"(anima|krea|qwen_image_2_1|qwen-image-2\.1)", re.I)
+    pat = re.compile(r"(anima|krea|qwen_image_2_1|qwen-image-2\.1|moss)", re.I)
     for sp in out.strip().splitlines():
         spp = Path(sp.strip())
         if not spp.exists():
@@ -395,7 +395,7 @@ def step_shortcut(state):
         f"$s.TargetPath='{target}'\n"
         f"$s.WorkingDirectory='{ROOT}'\n"
         + (f"$s.IconLocation='{icon},0'\n" if icon.exists() else "")
-        + "$s.Description='Anima / Krea 2 / Qwen-Image 2.1 로컬 이미지 생성'\n"
+        + "$s.Description='Anima / Krea 2 / Qwen-Image 2.1 / MOSS-Image 로컬 이미지 생성'\n"
         "$s.Save()\n"
         "Write-Output $lnk\n", encoding="utf-8-sig")
     rc, out = run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps], timeout=60,

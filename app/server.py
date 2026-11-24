@@ -189,7 +189,7 @@ def _visible_outputs(hidden_jobs, deleted):
 
 
 def gallery_items(qs):
-    cur = library.cur_load()
+    cur = library.cur_view()
     hidden_jobs, deleted = library.hidden_sets(cur)
     status = (qs.get("status") or ["all"])[0]
     fam = (qs.get("family") or [""])[0]
@@ -257,7 +257,7 @@ def gallery_items(qs):
 
 
 def _char_group(chars):
-    """캐릭터별 ZIP 묶음 이름: '{{user}}' 는 빼고, '캐릭터(옷X)' 처럼 괄호로 붙인 옷·버전 표기는 떼서 같은 캐릭터로 묶는다.
+    """캐릭터별 ZIP 묶음 이름: '{{user}}' 는 빼고, '아리(옷X)' 처럼 괄호로 붙인 옷·버전 표기는 떼서 같은 캐릭터로 묶는다.
     캐릭터가 여럿이면 '이름A+이름B'."""
     import re as _re
     names = []
@@ -340,7 +340,7 @@ def make_censor(rel, upload, move_status=True):
 
 def gallery_detail(rel):
     """이미지 하나의 프롬프트·네거티브(크게 보기·인페인트용)."""
-    cur = library.cur_load()
+    cur = library.cur_view()
     for h in reversed(STATE["jobs"].history):
         for o in h.get("outputs") or []:
             if o.get("rel") == rel:
@@ -353,7 +353,7 @@ def gallery_detail(rel):
 
 def scene_stats():
     """씬 카드용: 씬마다 장수와 대표 썸네일 하나(제외 이미지는 대표로 안 씀). 목록 전체를 보내지 않는다."""
-    cur = library.cur_load()
+    cur = library.cur_view()
     hidden_jobs, deleted = library.hidden_sets(cur)
     m = {}
     ghid = library.gal_hidden(cur)
@@ -370,7 +370,7 @@ def scene_stats():
 
 def scene_cleanup_targets(scene, fam="", char=""):
     """씬 정리 대상: 그 씬의 이미지 중 ★선별·보류가 아닌 것(미분류·제외). scene='__all__' 이면 모든 씬."""
-    cur = library.cur_load()
+    cur = library.cur_view()
     hidden_jobs, deleted = library.hidden_sets(cur)
     out, keep = [], 0
     ghid = library.gal_hidden(cur)  # 갤러리에서 숨긴 이미지는 씬 정리에서도 건드리지 않는다
@@ -535,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(j or {"error": "작업 없음"}, 200 if j else 404)
             if path == "/api/history":
                 lim = int((qs.get("limit") or ["60"])[0])
-                cur = library.cur_load()
+                cur = library.cur_view()
                 hidden_jobs, deleted = library.hidden_sets(cur)
                 cleared = float(cur.get("history_cleared_at") or 0)
                 base = [x for x in STATE["jobs"].history if x.get("status") in ("done", "failed")
@@ -655,11 +655,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/history/unhide_all":
                 return self._json({"ok": True, "count": library.unhide_all()})
             if path == "/api/curate/recycle":
-                # 고른 출력 이미지만 휴지통으로(되살릴 수 있음) — 자동 선별 작업에서 불합격 이미지를 지울 때 쓴다
+                # 고른 출력 이미지만 Windows 휴지통으로 — 자동 선별 작업에서 불합격 이미지를 지울 때 쓴다. 생성 기록도 같이 지운다
                 rels = [r for r in (self._jbody().get("rels") or []) if isinstance(r, str) and r and ".." not in r]
                 if not rels:
                     return self._json({"error": "지울 이미지를 고르세요"}, 400)
-                return self._json(library.recycle_outputs(rels, THUMB_DIR))
+                r = library.recycle_outputs(rels, THUMB_DIR)
+                STATE["jobs"].forget_recycled()
+                return self._json(r)
             if path == "/api/curate/scene_cleanup":
                 b = self._jbody()
                 scene = b.get("scene") or ""
@@ -672,6 +674,7 @@ class Handler(BaseHTTPRequestHandler):
                 if b.get("expect") is not None and int(b["expect"]) != len(rels):
                     return self._json({"error": f"확인한 뒤 대상이 바뀌었습니다({b['expect']}장 → {len(rels)}장). 다시 눌러 확인해 주세요."}, 409)
                 r = library.recycle_outputs(rels, THUMB_DIR)
+                STATE["jobs"].forget_recycled()
                 r["keep"] = keep
                 return self._json(r)
             if path == "/api/lora_set/switch":
@@ -698,7 +701,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "path": str(library.LORA_SET_DIR)})
             if path == "/api/curate/zip":
                 b = self._jbody()
-                cur = library.cur_load()
+                cur = library.cur_view()
                 hidden_jobs, deleted = library.hidden_sets(cur)
                 scene, fam, zchar = b.get("scene") or "", b.get("family") or "", b.get("char") or ""
                 ghid = library.gal_hidden(cur)  # 선별 갤러리에서 숨긴 이미지는 ZIP 에 넣지 않는다
