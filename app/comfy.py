@@ -28,6 +28,23 @@ PROFILES = {
 }
 
 
+def ensure_extra_model_paths():
+    """예전에 설치한 extra_model_paths.yaml 에 나중에 생긴 모델 폴더(배경 제거=누끼)를 더한다. 엔진 시작 전에 부른다."""
+    y = COMFY_DIR / "extra_model_paths.yaml"
+    try:
+        s = y.read_text(encoding="utf-8")
+    except OSError:
+        return
+    if "background_removal:" in s or "  upscale_models: upscale_models" not in s:
+        return
+    try:
+        y.write_text(s.replace("  upscale_models: upscale_models",
+                               "  upscale_models: upscale_models\n  background_removal: background_removal", 1),
+                     encoding="utf-8")
+    except OSError:
+        pass
+
+
 def port_free(port):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         if os.name != "nt":
@@ -67,6 +84,7 @@ class ComfyProcess:
 
     # ------------------------------------------------------------ process
     def start(self, profile=None, port=None):
+        ensure_extra_model_paths()
         with self.lock:
             if profile:
                 self.profile = profile

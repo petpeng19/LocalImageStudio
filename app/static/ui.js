@@ -8,7 +8,7 @@ window.UI = (() => {
   try { Object.assign(U, JSON.parse(localStorage.getItem("lis_ui") || "{}")); } catch (e) {}
   const save = () => { try { localStorage.setItem("lis_ui", JSON.stringify(U)); } catch (e) {} };
   // 뒤에 있을수록 위에 뜨는 창(Esc 는 위에서부터 닫는다)
-  const MODALS = ["paramModal", "fixedModal", "charEditor", "folderModal", "sceneEditor", "groupEditor", "importModal", "zipModal", "inpaintModal"];
+  const MODALS = ["paramModal", "fixedModal", "charEditor", "folderModal", "sceneEditor", "groupEditor", "importModal", "zipModal", "llmModal", "inpaintModal", "llmHelpModal"];
   const HL_IDS = ["prompt", "negative", "fixedFront", "fixedBack", "fixedNeg", "charPrompt", "charNeg", "scenePrompt", "sceneNeg",
     "optPrompt", "optNeg", "ipPrompt", "ipNeg"];
 
@@ -86,16 +86,33 @@ window.UI = (() => {
 
   // ------------------------------------------------------------ 탭 · 테마 · 패널
   function applyTheme() {
+    // 고를 수 있는 이름은 index.html 의 #themeSw 목록이 기준("system" 포함). 모르는 저장값은 dark 로 돌린다
+    const items = [...document.querySelectorAll("#themeSw [data-theme]")];
+    if (!items.some((b) => b.dataset.theme === U.theme)) U.theme = "dark";
     if (U.theme === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", U.theme);
-    for (const b of document.querySelectorAll("#themeSw [data-theme]")) b.classList.toggle("on", b.dataset.theme === U.theme);
+    let name = "";
+    for (const b of items) {
+      const on = b.dataset.theme === U.theme;
+      b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false");
+      if (on) name = (b.querySelector(".thnm") || b).textContent.trim();
+    }
+    const tb = q("btnTheme"); if (tb) tb.title = "화면 테마" + (name ? " — " + name : "");
+  }
+  // 테마 목록 열고 닫기. 열면 지금 테마 항목에 초점을 둔다(↑↓ Home End 이동 · Enter/Space 적용 · Esc 닫기)
+  function themeMenu(open) {
+    const tb = q("btnTheme"), tm = q("themeSw"); if (!tb || !tm) return;
+    tm.hidden = !open; tb.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) { q("appMenu").hidden = true; const cur = tm.querySelector("[data-theme].on") || tm.querySelector("[data-theme]"); if (cur) cur.focus(); }
   }
   function applyHist() { document.body.classList.toggle("nohist", !U.hist); q("btnHistToggle").classList.toggle("on", !!U.hist); placeLib(); }
+  // 선별 갤러리에서만: 왼쪽 입력 패널을 접어 그림 영역을 넓힌다(기본은 펼침, 브라우저에 기억)
+  function applyGalLeft() { document.body.classList.toggle("galnoleft", U.galLeft === false); const b = q("galLeftToggle"); if (b) b.classList.toggle("on", U.galLeft !== false); }
   // 캐릭터·참조·조합·히스토리 묶음은 오른쪽 패널에 둔다. 오른쪽 패널이 안 보일 때(숨김·선별 갤러리·좁은 창)는 왼쪽 아래로 옮긴다
   const WIDE = window.matchMedia("(min-width: 1121px)");
   function placeLib() {
     const lib = q("libBlock"); if (!lib) return;
-    const right = WIDE.matches && !!U.hist && document.body.dataset.view !== "gallery";
+    const right = WIDE.matches && !!U.hist && document.body.dataset.view !== "gallery" && document.body.dataset.view !== "chat";
     if (right && lib.parentElement !== q("libSlotRight")) q("libSlotRight").appendChild(lib);
     if (!right && lib.previousElementSibling !== q("libSlotLeft")) q("libSlotLeft").after(lib);
     document.body.classList.toggle("libright", right);
@@ -119,7 +136,7 @@ window.UI = (() => {
   }
 
   function init() {
-    applyTheme(); applyHist(); applyCols(); applyFolds();
+    applyTheme(); applyHist(); applyGalLeft(); applyCols(); applyFolds();
     if (window.INPAINT) INPAINT.init();
     if (window.TAGAC) TAGAC.init();
     // 긴 안내문은 한 줄만 보이고, 누르면 펼친다
@@ -139,11 +156,38 @@ window.UI = (() => {
     for (const id of HL_IDS) ensureWrap(q(id));
     // 테마
     for (const b of document.querySelectorAll("#themeSw [data-theme]")) b.onclick = () => { U.theme = b.dataset.theme; save(); applyTheme(); };
+    const tb = q("btnTheme"), tm = q("themeSw");
+    tb.onclick = () => themeMenu(tm.hidden);
+    // 바깥을 누르면 닫는다(다른 버튼이 전파를 막아도 닫히도록 캡처 단계에서 본다)
+    document.addEventListener("click", (e) => { if (!tm.hidden && !tm.contains(e.target) && !tb.contains(e.target)) themeMenu(false); }, true);
+    tm.addEventListener("keydown", (e) => {
+      const items = [...tm.querySelectorAll("[data-theme]")], i = items.indexOf(document.activeElement);
+      let to = -1;
+      if (e.key === "ArrowDown") to = (i + 1) % items.length;
+      else if (e.key === "ArrowUp") to = (i - 1 + items.length) % items.length;
+      else if (e.key === "Home") to = 0;
+      else if (e.key === "End") to = items.length - 1;
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); themeMenu(false); tb.focus(); return; }
+      else if (e.key === "Tab") { themeMenu(false); return; }
+      else { e.stopPropagation(); return; } // 목록 안에서 누른 글자 키가 갤러리 단축키로 새지 않게
+      e.preventDefault(); e.stopPropagation(); items[to].focus();
+    });
+    q("galLeftToggle").onclick = () => { U.galLeft = U.galLeft === false; save(); applyGalLeft(); setTimeout(() => refreshAllHL(true), 50); };
+    // 이름만 적는 창: Enter = 그 창의 주 버튼(한글 조합 중의 Enter 는 글자 확정이므로 넘긴다) · 열릴 때 이름 칸에 초점
+    for (const [inp, btn] of [["zipName", "zipGo"], ["folderName", "folderSave"], ["groupName", "groupSave"]]) {
+      q(inp).addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); q(btn).click(); } });
+    }
+    const focusOnOpen = { groupEditor: "groupName", charEditor: "charName", sceneEditor: "sceneName" };
+    const fo = new MutationObserver((ms) => {
+      // 새로 만드는 캐릭터·씬(이름이 비어 있음)과 그룹 편집은 이름 칸에서 바로 시작. 기존 항목을 고칠 때는 초점을 옮기지 않는다
+      for (const m of ms) { const t = m.target, f = q(focusOnOpen[t.id]); if (!t.hidden && f) setTimeout(() => { if (!t.hidden && (t.id === "groupEditor" || !f.value)) { f.focus(); f.select(); } }, 30); }
+    });
+    for (const id of Object.keys(focusOnOpen)) fo.observe(q(id), { attributes: true, attributeFilter: ["hidden"] });
     // 히스토리 패널
     q("btnHistToggle").onclick = () => { U.hist = !U.hist; save(); applyHist(); setTimeout(() => refreshAllHL(true), 50); };
     // 메뉴
     const menu = q("appMenu");
-    q("btnMenu").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
+    q("btnMenu").onclick = (e) => { e.stopPropagation(); themeMenu(false); menu.hidden = !menu.hidden; };
     document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== q("btnMenu")) menu.hidden = true; });
     menu.addEventListener("click", (e) => { if (e.target.closest("button, a")) setTimeout(() => { menu.hidden = true; }, 0); });
     // 창 열고 닫기
@@ -197,11 +241,19 @@ window.UI = (() => {
       const busy = !q("btnCancel").disabled || q("queueList").children.length > 0;
       const tj = q("topJob"); tj.hidden = !busy;
       if (busy) {
-        const w = q("progBar").style.width || "0%", qn = q("queueList").children.length;
+        const w = q("progBar").style.width || "0%", ql = q("queueList"), qn = Number(ql.dataset.n) || ql.children.length;
         q("topProg").style.width = w;
-        q("topJobText").textContent = `생성 중 ${Math.round(parseFloat(w) || 0)}%` + (qn ? ` · 대기 ${qn}` : "");
-        tj.title = q("jobTitle").textContent + (q("jobMsg").textContent ? " — " + q("jobMsg").textContent : "");
-        document.title = `(${Math.round(parseFloat(w) || 0)}%) 로컬 이미지 스튜디오`;
+        // 여러 장 묶음이면 어느 화면에서든 '완료/전체 · 남은 시간' 이 보이게(몇 시간짜리 대기열을 돌려 두고 선별할 때)
+        let b = null; try { b = lastStatus && lastStatus.jobs.batch; } catch (e) {}
+        const pct = Math.round(parseFloat(w) || 0);
+        if (b && b.total > 1) {
+          q("topJobText").textContent = `생성 ${(b.done + b.failed).toLocaleString()} / ${b.total.toLocaleString()}장` + (b.eta_sec != null ? ` · 남은 약 ${fmtDur(b.eta_sec)}` : "");
+          document.title = `(${b.done + b.failed}/${b.total}) 로컬 이미지 스튜디오`;
+        } else {
+          q("topJobText").textContent = `생성 중 ${pct}%` + (qn ? ` · 대기 ${qn}` : "");
+          document.title = `(${pct}%) 로컬 이미지 스튜디오`;
+        }
+        tj.title = q("jobTitle").textContent + (q("jobMsg").textContent ? " — " + q("jobMsg").textContent : "") + (qn ? ` · 대기 ${qn.toLocaleString()}개` : "");
       } else document.title = "로컬 이미지 스튜디오";
     }, 400);
     q("topJob").onclick = () => topTab("gen");
@@ -215,6 +267,7 @@ window.UI = (() => {
         e.preventDefault(); const gb = q(e.shiftKey ? "btnPriority" : "btnGenerate"); if (!gb.disabled) gb.click(); return;
       }
       if (e.key === "Escape") {
+        if (!q("themeSw").hidden) { e.preventDefault(); themeMenu(false); q("btnTheme").focus(); return; }
         if (!q("appMenu").hidden) { q("appMenu").hidden = true; return; }
         // 인페인트·ZIP 창은 크게 보기 창 위에 뜨므로 먼저 닫는다
         for (const id of ["inpaintModal", "zipModal"]) if (!q(id).hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeModal(id); return; }

@@ -103,7 +103,7 @@ window.LIBUI = (() => {
       if (!f.id && !st.n) return null;
       const key = f.id || "none", collapsed = !q && S.libCollapsed && S.libCollapsed[key];
       const fd = document.createElement("div"); fd.className = "folder" + (depth ? " sub" : "");
-      fd.innerHTML = `<div class="fhead"><span class="tw">${collapsed ? "▸" : "▾"}</span><span class="fdot" style="background:${esc(f.color || "#666")}"></span><span class="fname">${esc(f.name)}</span><span class="fcount">${st.on}/${st.n}</span>`
+      fd.innerHTML = `<div class="fhead"><span class="tw">${collapsed ? "▸" : "▾"}</span><span class="fdot" style="background:${esc(f.color || "#666")}"></span><span class="fname">${esc(f.name)}</span><span class="fcount${st.on ? " has" : ""}">${st.on}/${st.n}</span>`
         + (f.id ? `<button class="ed" data-fsub title="이 폴더 안에 하위 폴더 만들기">＋</button><button class="ed" data-fedit title="폴더 이름·위치·색 바꾸기">✎</button>` : "") + `</div>`;
       fd.querySelector(".fhead").onclick = (e) => {
         if (e.target.closest("[data-fsub],[data-fedit]")) return;
@@ -276,6 +276,7 @@ window.LIBUI = (() => {
     if (!S.libGroup || !LIB.scene_groups.find((g) => g.id === S.libGroup)) S.libGroup = ([...LIB.scene_groups].sort(bySort)[0] || {}).id || null;
     return LIB.scene_groups.find((g) => g.id === S.libGroup) || null;
   }
+  let sceneAnchor = null, sceneShift = false; // Shift+클릭 범위 선택의 기준 카드(씬 id)
   function renderScenes() {
     fillSceneBg();
     const s = sel(), g = curGroup(), gs = el("groupSel"); gs.innerHTML = "";
@@ -300,8 +301,15 @@ window.LIBUI = (() => {
         + `<div class="sbody"><label class="sradio"><input type="checkbox" ${on ? "checked" : ""} title="여러 씬을 함께 고를 수 있습니다"><span class="nm" title="${esc(sc.prompt)}">${esc(sc.alias || sc.name)}${sc.alias ? `<small class="real">${esc(sc.name)}</small>` : ""}</span></label>`
         + `<div class="smeta"><button class="simgs" title="선별 갤러리에서 이 씬 이미지 보기" ${info.n ? "" : "disabled"}>이미지 ${info.n}장</button>${sz ? `<span class="sz">${sz}</span>` : ""}${sc.regions ? `<span class="rgtag" title="캐릭터 영역 ${sc.regions.length}칸 지정">영역</span>` : ""}${sc.char_ids && sc.char_ids.length ? `<span class="cctag" title="씬 추가 캐릭터: ${esc(sc.char_ids.map((id) => (LIB.characters.find((c) => c.id === id) || {}).name || "?").join(", "))}">+${sc.char_ids.length}명</span>` : ""}${(sc.loras && sc.loras.some((x) => x.on !== false)) || sc.char_lora ? `<span class="lrtag" title="이 씬 전용 LoRA 설정 있음">LoRA</span>` : ""}</div>`
         + `<div class="sfoot"><div class="stepper sm" title="'이 그룹 전체 생성' 때 이 씬에서 만들 매수"><button type="button" data-d="-1">−</button><input type="number" min="1" max="50" value="${sc.count || 1}"><button type="button" data-d="1">+</button></div><button class="ed" title="편집">✎</button></div></div>`;
-      const pick = () => setScenes(s.scene_ids.includes(sc.id) ? s.scene_ids.filter((x) => x !== sc.id) : [...s.scene_ids, sc.id]);
-      card.querySelector("input[type=checkbox]").onchange = pick;
+      // Shift+클릭: 마지막으로 누른 카드부터 이 카드까지 한꺼번에 고른다(보이는 순서 기준). 그냥 클릭은 하나씩 고르기/빼기
+      const pick = (e) => {
+        const a = list.findIndex((x) => x.id === sceneAnchor), b = list.indexOf(sc);
+        if (((e && e.shiftKey) || sceneShift) && a >= 0 && a !== b) { sceneShift = false; return setScenes([...s.scene_ids, ...list.slice(Math.min(a, b), Math.max(a, b) + 1).map((x) => x.id)]); }
+        sceneShift = false; sceneAnchor = sc.id;
+        setScenes(s.scene_ids.includes(sc.id) ? s.scene_ids.filter((x) => x !== sc.id) : [...s.scene_ids, sc.id]);
+      };
+      const cb = card.querySelector("input[type=checkbox]");
+      cb.onclick = (e) => { sceneShift = e.shiftKey; }; cb.onchange = pick;
       card.querySelector(".sthumb").onclick = pick;
       const num = card.querySelector("input[type=number]");
       const saveCount = async () => { const v = Math.max(1, Math.min(50, Number(num.value) || 1)); num.value = v; if (v !== (sc.count || 1)) { await upsert("scene", { id: sc.id, count: v }); renderScenes(); } };
@@ -324,7 +332,11 @@ window.LIBUI = (() => {
     el("btnSceneSel").textContent = chosen.length ? `고른 씬 생성 (${chosen.length}개 · ${selTotal}장)` : "고른 씬 생성";
     const inGroup = all.filter((x) => s.scene_ids.includes(x.id)).length;
     el("sceneSelAll").textContent = all.length && inGroup === all.length ? "모두 해제" : "모두 선택";
-    el("sceneBatchNote").textContent = all.length ? "카드를 눌러 씬을 여러 개 고를 수 있습니다. 고른 씬은 왼쪽 '생성' 에도 쓰입니다(씬마다 개수만큼). '고른 씬 생성'·'전체 생성' 은 카드의 매수만큼 만들며 시드는 장마다 무작위입니다." : "";
+    // 다른 그룹에서 고른 씬도 '고른 씬 생성' 에 들어가므로, 지금 화면에 안 보이는 선택이 있으면 알려 준다
+    const so = el("sceneSelOther"), other = chosen.length - inGroup;
+    so.hidden = !other; so.textContent = other ? `다른 그룹 ${other}개 포함` : "";
+    so.title = other ? "다른 씬 그룹에서 고른 씬: " + chosen.filter((x) => !g || x.group_id !== g.id).map((x) => x.alias || x.name).join(", ") : "";
+    el("sceneBatchNote").textContent = all.length ? "카드를 눌러 씬을 여러 개 고를 수 있습니다(Shift+클릭: 범위 선택). 고른 씬은 왼쪽 '생성' 에도 쓰입니다(씬마다 개수만큼). '고른 씬 생성'·'전체 생성' 은 카드의 매수만큼 만들며 시드는 장마다 무작위입니다." : "";
     // 왼쪽 패널에 고른 씬 표시
     const line = el("sceneSelLine");
     line.hidden = !chosen.length;

@@ -134,7 +134,7 @@ def step_comfyui(state):
 
 def write_extra_model_paths():
     base = str(MODELS_DIR).replace("\\", "/")
-    for sub in ("diffusion_models", "text_encoders", "vae", "loras", "upscale_models"):
+    for sub in ("diffusion_models", "text_encoders", "vae", "loras", "upscale_models", "background_removal"):
         (MODELS_DIR / sub).mkdir(parents=True, exist_ok=True)
     yaml = ("# LocalImageStudio 가 관리하는 모델 폴더 (ComfyUI 업데이트와 분리)\n"
             "local_image_studio:\n"
@@ -144,7 +144,8 @@ def write_extra_model_paths():
             "  text_encoders: text_encoders\n"
             "  vae: vae\n"
             "  loras: loras\n"
-            "  upscale_models: upscale_models\n")
+            "  upscale_models: upscale_models\n"
+            "  background_removal: background_removal\n")
     (COMFY_DIR / "extra_model_paths.yaml").write_text(yaml, encoding="utf-8")
 
 

@@ -23,3 +23,7 @@ app/_backup*/
 app/static/_backup*/
 app/static/_lora*/
 _갱신_백업/
+llm_runtime/
+app/static/_*
+*.bak_*
+CLAUDE.md

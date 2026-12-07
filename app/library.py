@@ -438,8 +438,9 @@ def compose(family, sel, lib=None, escape_parens=False):
     parts = []
     # 캐릭터마다 고른 의상(여러 개)·배경(하나)
     outfit_sel, bg_sel, seen_outfit = {}, [], set()
+    ovr = sel.get("outfit_override")   # LLM 명령줄: 이번 생성에만 쓸 의상 id 목록(캐릭터 설정은 바꾸지 않음)
     for c in chars:
-        oids = c.get("outfit_ids") or []
+        oids = ovr if isinstance(ovr, list) else (c.get("outfit_ids") or [])
         avail = (lib.get("outfits") or []) + (c.get("outfits") or [])  # 공유 의상 + 이 캐릭터 전용
         sel_o = []
         for o in avail:
@@ -1143,6 +1144,28 @@ def caption_from_prompt(prompt, trigger):
     return ", ".join([trigger] + out)
 
 
+def _caption_source(j):
+    """캡션 재료: 고정 프롬프트(화가·화풍·눈매 블록)는 빼고 씬·캐릭터 등 나머지 조각만 쓴다.
+    고정 블록이 캡션에 들어가면 화풍이 트리거가 아닌 그 태그들로 흩어진다. (2026-11-29 수정)"""
+    req = j.get("request") or {}
+    parts = (req.get("compose_info") or {}).get("parts") or []
+    if parts:
+        keep = [str(x.get("text") or "") for x in parts if not str(x.get("kind") or "").startswith("fixed")]
+        if any(t.strip() for t in keep):
+            return ", ".join(keep)
+    prompt = (j.get("effective") or {}).get("prompt_original") or ""
+    # 조각 정보가 없는 옛 기록: 라이브러리의 고정 블록 문구를 프롬프트에서 지운다
+    try:
+        for f in load().get("fixed") or []:
+            for k in ("front", "back"):
+                t = (f.get(k) or "").strip().rstrip(",").strip()
+                if t and t in prompt:
+                    prompt = prompt.replace(t, "")
+    except Exception:
+        pass
+    return prompt
+
+
 def lora_captions(trigger, overwrite=False):
     """LoRA 폴더 이미지마다 같은 이름 .txt 캡션을 만든다(.json 의 원래 프롬프트 기준). 기존 캡션은 overwrite 일 때만 바꾼다."""
     trigger = re.sub(r"[^A-Za-z0-9_\-]", "", trigger or "") or "lora"
@@ -1158,11 +1181,18 @@ def lora_captions(trigger, overwrite=False):
         meta = img.with_suffix(".json")
         try:
             j = json.loads(meta.read_text(encoding="utf-8"))
-            prompt = (j.get("effective") or {}).get("prompt_original") or ""
+            prompt = _caption_source(j)
         except Exception:
             no_meta.append(img.name)
             continue
-        txt.write_text(caption_from_prompt(prompt, trigger), encoding="utf-8")
+        cap = caption_from_prompt(prompt, trigger)
+        # 생성 때 쓴 다른 LoRA 트리거(예: illust_v10)는 캡션에서 뺀다
+        old_trg = {str(l.get("name") or "").strip().lower() for l in ((j.get("request") or {}).get("loras") or [])}
+        old_trg |= {str(l.get("trigger") or "").strip().lower() for l in ((j.get("request") or {}).get("loras") or [])}
+        old_trg.discard(trigger.lower()); old_trg.discard("")
+        if old_trg:
+            cap = ", ".join(t for t in cap.split(", ") if t.lower() not in old_trg)
+        txt.write_text(cap, encoding="utf-8")
         made += 1
     return {"made": made, "kept": kept, "no_meta": no_meta, "trigger": trigger}
 

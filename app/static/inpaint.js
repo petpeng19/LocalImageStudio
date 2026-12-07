@@ -30,6 +30,22 @@ window.INPAINT = (() => {
     mctx.beginPath(); mctx.moveTo(a.x, a.y); mctx.lineTo(b.x, b.y); mctx.stroke();
     mctx.beginPath(); mctx.arc(b.x, b.y, size() / 2, 0, Math.PI * 2); mctx.fill();
   }
+  // 손떨림 보정: 붓 끝이 커서를 살짝 늦게 따라오게 해(지수 평활) 손 흔들림을 걸러 낸다.
+  // 세기 n(0~10)은 따라오는 시간 n×12ms. 시간 기준이라 마우스·펜의 보고 속도와 상관없이 같은 느낌이다.
+  let sm = null;
+  function stab() { return Number(el("ipStab").value) || 0; }
+  function stabLabel() { const n = stab(); el("ipStabVal").textContent = n ? n : "끔"; }
+  function feed(e) {
+    const evs = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+    for (const ev of evs.length ? evs : [e]) {
+      const p = pos(ev), n = stab();
+      if (!n || !sm) { stroke(last, p); last = p; continue; }
+      const t = ev.timeStamp || performance.now(), dt = Math.max(1, t - sm.t); sm.t = t;
+      const a = 1 - Math.exp(-dt / (n * 12));
+      sm.x += (p.x - sm.x) * a; sm.y += (p.y - sm.y) * a; sm.raw = p;
+      const q = { x: sm.x, y: sm.y }; stroke(last, q); last = q;
+    }
+  }
   function setTool(t) { tool = t; el("ipBrush").classList.toggle("on", t === "brush"); el("ipEraser").classList.toggle("on", t === "eraser"); }
   function painted() {
     const d = mctx.getImageData(0, 0, mc.width, mc.height).data; let n = 0;
@@ -148,16 +164,17 @@ window.INPAINT = (() => {
       if (!mc || (e.button !== 0 && e.button !== 2)) return;
       e.preventDefault(); wrap.setPointerCapture(e.pointerId);
       erasing = e.button === 2 || tool === "eraser"; drawing = true; snapshot();
-      last = pos(e); stroke(last, last);
+      last = pos(e); sm = { x: last.x, y: last.y, t: e.timeStamp || performance.now(), raw: last }; stroke(last, last);
     });
     wrap.addEventListener("pointermove", (e) => {
       const r = wrap.getBoundingClientRect();
       cur.style.left = (e.clientX - r.left) + "px"; cur.style.top = (e.clientY - r.top) + "px"; cur.hidden = false;
       cur.classList.toggle("erase", tool === "eraser" || (drawing && erasing));
       if (!drawing) return;
-      const p = pos(e); stroke(last, p); last = p;
+      feed(e);
     });
-    const end = () => { drawing = false; last = null; };
+    // 손을 떼면 늦게 따라오던 붓 끝을 실제로 멈춘 자리까지 이어 준다(선이 짧게 끊기지 않게)
+    const end = () => { if (drawing && last && sm && sm.raw) stroke(last, sm.raw); drawing = false; last = null; sm = null; };
     wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
     wrap.addEventListener("pointerleave", () => { cur.hidden = true; });
     wrap.addEventListener("wheel", (e) => {
@@ -166,6 +183,9 @@ window.INPAINT = (() => {
       el("ipSizeVal").textContent = Math.round(size()); cursorSize();
     }, { passive: false });
     el("ipSize").oninput = () => { el("ipSizeVal").textContent = size(); cursorSize(); };
+    try { const v = localStorage.getItem("lis_ip_stab"); if (v !== null) el("ipStab").value = v; } catch (e) {}
+    stabLabel();
+    el("ipStab").oninput = () => { stabLabel(); try { localStorage.setItem("lis_ip_stab", el("ipStab").value); } catch (e) {} };
     el("ipFeather").oninput = () => { el("ipFeatherVal").textContent = el("ipFeather").value; };
     el("ipDenoise").oninput = () => { el("ipDenoiseVal").textContent = Number(el("ipDenoise").value).toFixed(2); };
     el("ipBrush").onclick = () => setTool("brush"); el("ipEraser").onclick = () => setTool("eraser");
@@ -189,6 +209,7 @@ window.INPAINT = (() => {
     window.addEventListener("resize", () => { if (!el("inpaintModal").hidden) fit(); });
     document.addEventListener("keydown", (e) => {
       if (el("inpaintModal").hidden) return;
+      const lh = el("llmHelpModal"); if (lh && !lh.hidden) return;   // 위에 LLM 도우미가 열려 있으면 그 창의 키다
       const tag = (document.activeElement && document.activeElement.tagName) || "";
       if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ" && tag !== "TEXTAREA" && tag !== "INPUT") { e.preventDefault(); el("ipUndo").click(); }
       else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); mode === "censor" ? censorGo() : go(); }

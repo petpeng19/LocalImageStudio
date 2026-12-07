@@ -123,5 +123,14 @@ window.TAGAC = (() => {
     for (const id of IDS) attach(document.getElementById(id));
     window.addEventListener("resize", close);
   }
-  return { init, load, search: (w) => (tags ? search(w) : []) };
+  // 단부루 목록에 있는 태그(별칭 포함)인지. 목록을 아직 못 읽었으면 null
+  let nameSet = null;
+  function has(w) {
+    if (!tags || !tags.length) return null;
+    if (!nameSet) { nameSet = new Set(); for (const t of tags) { nameSet.add(t.n); for (const a of t.al) nameSet.add(a); } }
+    return nameSet.has(norm(w));
+  }
+  // 다른 기능이 글을 넣은 직후 자동완성 창이 뜨지 않게(LLM 도우미)
+  function hush() { clearTimeout(timer); close(); }
+  return { init, load, has, hush, search: (w) => (tags ? search(w) : []) };
 })();

@@ -117,6 +117,14 @@
    "repo": "Comfy-Org/MOSS-Image",
    "path": "vae/flux2-vae.safetensors",
    "dest_dir": "vae"
+  },
+  {
+   "model": "bgremove",
+   "role": "누끼(배경 제거) BiRefNet — 선별 갤러리에서 처음 쓸 때 받음",
+   "repo": "Comfy-Org/BiRefNet",
+   "path": "background_removal/birefnet.safetensors",
+   "dest_dir": "background_removal",
+   "optional": true
   }
  ]
 }

@@ -18,7 +18,7 @@ window.GALLERY = (() => {
     return [...new Set((L.scenes || []).filter((s) => s.name === k && s.alias).map((s) => s.alias))].join(" / ");
   }
   const sceneLabel = (k) => (k === "__none__" ? "씬 없음" : (sceneAlias(k) ? `${k} · ${sceneAlias(k)}` : k));
-  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal"].some((id) => el(id) && !el(id).hidden);
+  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal", "llmModal", "importModal", "llmHelpModal"].some((id) => el(id) && !el(id).hidden);
 
   function renderChars(list, counts) {
     const s = el("galChar"), cur = s.value;
@@ -52,22 +52,41 @@ window.GALLERY = (() => {
     byRel = new Map(items.map((x, i) => [x.rel, i]));
     selected = new Set([...selected].filter((rel) => byRel.has(rel)));
     focus = Math.min(nf, items.length - 1); viewerIdx = Math.min(nv, items.length - 1); anchor = -1;
-    if (!items.length) { render(); return; }
+    if (!items.length) { render(); selInfo(); return; }
     if (shown < Math.min(items.length, PAGE)) showMore(PAGE, true); else if (sentinel) sentinel.hidden = shown >= items.length;
     paint();
     el("galCounts").textContent = el("galCounts").textContent.replace(/표시 \d+장/, `표시 ${items.length}장`); updateCountsSel();
   }
+  // 마지막으로 받아 온 조건(필터). 조건이 같으면 그려 둔 칸 수·스크롤 위치를 지키고, 목록까지 같으면 칸을 다시 만들지 않는다
+  let lastQ = null, rseq = 0;
+  // 목록이 그대로이거나 맨 앞에 새 이미지만 붙었으면(생성이 도는 중에 선별할 때) 붙은 장수, 아니면 -1. 목록은 최신순이다
+  function addedHead(a, b) {
+    const k = b.length - a.length;
+    if (!a.length || k < 0 || k > PAGE) return -1;
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i], y = b[i + k];
+      if (x.rel !== y.rel || x.path !== y.path || x.censor !== y.censor || x.nukki !== y.nukki || x.inpaint !== y.inpaint || x.scene !== y.scene) return -1;
+    }
+    return k;
+  }
   async function refresh() {
-    const m = mut;
+    const m = mut, my = ++rseq;
     const q = new URLSearchParams({ status: el("galStatus").value, family: el("galFamily").value, char: el("galChar").value, scene, q: el("galSearch").value, hidden: hidMode ? "1" : "0" });
-    const r = await api("/api/gallery?" + q.toString());
+    const qs = q.toString();
+    const r = await api("/api/gallery?" + qs);
     if (m !== mut) return; // 받아 오는 사이에 화면에서 먼저 바꾼 게 있으면 이 응답은 버린다(곧 다시 받아 옴)
+    if (my !== rseq) return; // 더 나중에 보낸 요청이 있으면 그 응답만 쓴다(씬을 빠르게 넘길 때 순서가 뒤바뀌지 않게)
+    const sameQ = qs === lastQ; lastQ = qs;
     renderChars(r.chars || [], r.char_counts || {});
+    const vRel = items[viewerIdx]?.rel, fRel = items[focus]?.rel, old = items, keep = shown, fNode = nodes[focus];
     items = r.items; sceneCounts = r.scene_counts || {}; sceneNames = r.scenes || [];
     if (scene && !sceneCounts[scene]) scene = "";
     byRel = new Map(items.map((x, i) => [x.rel, i]));
     selected = new Set([...selected].filter((rel) => byRel.has(rel)));
+    if (vRel && byRel.has(vRel)) viewerIdx = byRel.get(vRel);
+    if (fRel && byRel.has(fRel)) focus = byRel.get(fRel);
     if (focus >= items.length) focus = items.length - 1;
+    if (viewerIdx >= items.length) viewerIdx = items.length - 1;
     const c = r.counts;
     el("galCounts").textContent = `★ 선별 ${c.pick} · 보류 ${c.hold} · ✕ 제외 ${c.reject} · 미분류 ${c.none}  (표시 ${items.length}장${selected.size ? `, 선택 ${selected.size}장` : ""})`;
     if (!hidMode) el("pickBadge").textContent = c.pick || "";
@@ -80,7 +99,67 @@ window.GALLERY = (() => {
     el("galHide").textContent = hidMode ? "다시 보이기" : "숨기기";
     el("galHideAll").textContent = hidMode ? "모두 다시 보이기" : "전체 숨기기";
     document.body.classList.toggle("galhidmode", hidMode);
-    renderScenes(); render(); loraSummary();
+    markFilters();
+    renderScenes();
+    const k = sameQ ? addedHead(old, items) : -1;
+    if (k >= 0) {
+      // 목록이 그대로면(선별 직후의 확인용 새로고침 등) 그려 둔 칸을 그대로 쓰고 바뀐 표시만 고친다 — 깜빡임·스크롤 튐 없음.
+      // 맨 앞에 새 이미지가 붙었으면 그 칸만 새로 만들어 앞에 끼우고, 보고 있던 칸이 제자리에 있게 스크롤을 맞춘다(수천 칸을 다시 만들지 않음)
+      if (k) {
+        const g = el("galGrid"), sc = g.closest(".center"), ref = fNode && fNode.isConnected ? fNode : null, top0 = ref ? ref.getBoundingClientRect().top : 0;
+        const frag = document.createDocumentFragment(), add = [];
+        for (let i = 0; i < k; i++) { const d = tile(items[i], i); add.push(d); frag.appendChild(d); }
+        for (let i = 0; i < nodes.length; i++) if (nodes[i]) nodes[i].dataset.i = i + k;
+        nodes = add.concat(nodes); shown += k;
+        g.insertBefore(frag, g.firstChild);
+        if (ref && sc && sc.scrollTop > 0) sc.scrollTop += ref.getBoundingClientRect().top - top0;
+      }
+      const ch = [];
+      for (let i = 0; i < old.length; i++) {
+        const n = items[i + k];
+        if (old[i].prompt !== undefined) { n.prompt = old[i].prompt; n.negative = old[i].negative; }
+        if (old[i].status !== n.status || old[i].lora !== n.lora) ch.push(i + k);
+      }
+      // 선택·초점 표시도 지금 상태에 맞춘다(같은 씬을 다시 눌러 선택을 비운 경우 등): 표시가 붙어 있는 칸과 붙어야 할 칸만
+      for (const d of el("galGrid").querySelectorAll(".gitem.sel, .gitem.focus")) ch.push(Number(d.dataset.i));
+      ch.push(focus, ...idxOf([...selected]));
+      paint(ch);
+    } else {
+      if (!sameQ) { const sc = el("galGrid").closest(".center"); if (sc) sc.scrollTop = 0; } // 조건을 바꿨으면 새 목록의 맨 위부터
+      render(sameQ ? keep : 0);
+      if (!sameQ && focus >= 0 && nodes[focus]) nodes[focus].scrollIntoView({ block: "center" }); // 보던 이미지가 새 목록에도 있으면 그 자리를 보여 준다
+    }
+    selInfo(); loraSummary();
+  }
+  // 걸려 있는 필터를 한눈에: 기본값이 아닌 칸에 표시하고 '필터 지우기' 버튼을 보인다
+  function markFilters() {
+    const st = el("galStatus").value !== "all", fm = !!el("galFamily").value, ch = !!el("galChar").value, tx = !!el("galSearch").value.trim();
+    el("galStatus").classList.toggle("on", st); el("galFamily").classList.toggle("on", fm); el("galSearch").classList.toggle("on", tx);
+    el("galReset").hidden = !(st || fm || ch || tx);
+    return st || fm || ch || tx;
+  }
+  function resetFilters() {
+    el("galStatus").value = "all"; el("galFamily").value = ""; el("galChar").value = ""; el("galSearch").value = "";
+    focus = -1; selected.clear(); refresh();
+  }
+  // 선택 상태(3줄 오른쪽): 여러 장을 골랐으면 '선택 N장' + 해제, 아니면 초점이 있는 이미지의 순번 / 전체
+  function selInfo() {
+    const b = el("galSelN"), box = el("galSelInfo"), multi = selected.size > 1;
+    b.textContent = multi ? `선택 ${selected.size.toLocaleString()}장` : (focus >= 0 && items[focus] ? `${(focus + 1).toLocaleString()} / ${items.length.toLocaleString()}` : (items.length ? `${items.length.toLocaleString()}장` : ""));
+    box.classList.toggle("multi", multi); el("galSelClear").hidden = !multi;
+  }
+  // 지금 목록(필터·씬·검색 적용, 아직 안 그린 칸 포함) 전체를 고른다. 이미 전부 골라져 있으면 해제
+  function selectAll() {
+    if (!items.length) return;
+    if (selected.size === items.length) return clearSel();
+    selected = new Set(items.map((x) => x.rel));
+    if (focus < 0) focus = 0;
+    anchor = focus; paint(); updateCountsSel();
+    toast(`${items.length.toLocaleString()}장을 모두 골랐습니다 (Esc 로 해제)`);
+  }
+  function clearSel() {
+    if (!selected.size) return;
+    const before = idxOf([...selected]); selected.clear(); anchor = focus; paint(before); updateCountsSel();
   }
   // ------------------------------------------------------------ LoRA 학습 데이터셋 (출력 이미지\선별\LoRA)
   let trainTimer = null, trainName = "";
@@ -105,6 +184,7 @@ window.GALLERY = (() => {
   async function loraSummary() {
     const box = el("galLoraSum");
     box.classList.toggle("folded", loraFold);
+    box.parentElement.classList.toggle("lsopen", !loraFold);
     if (loraFold) {
       clearTimeout(trainTimer);
       let n = ""; try { const r = await api("/api/lora_set/summary"); n = `${r.total}장`; } catch (e) {}
@@ -208,6 +288,7 @@ window.GALLERY = (() => {
     };
     mk("", "모든 씬", total, picks);
     for (const k of keys) { const x = sceneCounts[k]; mk(k, sceneLabel(k), x.total, x.pick); }
+    if (sceneJump) { sceneJump = false; sceneIntoView(); }
     const cl = el("galCleanScene");
     cl.hidden = false;
     if (scene) {
@@ -221,10 +302,28 @@ window.GALLERY = (() => {
     }
   }
   function setScene(name) { scene = name || ""; }
+  // [ ] : 왼쪽 씬 목록 순서대로 이전·다음 씬(맨 위 '모든 씬' 포함, 양 끝에서는 멈춤). 목록을 눌렀을 때와 똑같이 초점·선택을 비운다
+  let sceneJump = false;
+  // 고른 씬이 씬 목록 밖에 있으면 목록만 스크롤한다(본문 스크롤은 건드리지 않음)
+  function sceneIntoView() {
+    const box = el("galSceneList"), on = box.querySelector(".sitem.on"), sd = box.parentElement;
+    if (on && sd) { const t = on.offsetTop, h = sd.clientHeight; if (t < sd.scrollTop + 34) sd.scrollTop = Math.max(0, t - 34); else if (t + on.offsetHeight > sd.scrollTop + h - 8) sd.scrollTop = t + on.offsetHeight - h + 8; }
+  }
+  function stepScene(d) {
+    const keys = ["", ...sceneNames]; if (sceneCounts.__none__) keys.push("__none__");
+    const i = Math.max(0, keys.indexOf(scene)), n = Math.max(0, Math.min(keys.length - 1, i + d));
+    if (keys[n] === scene) return;
+    scene = keys[n]; focus = -1; selected.clear(); sceneJump = true;
+    // 목록의 표시는 바로 옮기고, 이미지는 키에서 손을 뗀 뒤 한 번만 받아 온다(키를 누르고 있어도 요청이 쌓이지 않게)
+    const list = el("galSceneList").children;
+    for (let k = 0; k < list.length; k++) list[k].classList.toggle("on", k === n);
+    sceneIntoView(); selInfo();
+    clearTimeout(timer); timer = setTimeout(refresh, 140);
+  }
   function tile(it, i) {
     const d = document.createElement("div");
     d.className = tileClass(it, i);
-    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.censor ? '<span class="ipmark crmark">검열</span>' : it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
+    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.censor ? '<span class="ipmark crmark">검열</span>' : it.nukki ? '<span class="ipmark nkmark">누끼</span>' : it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
     d.dataset.i = i;
     return d;
   }
@@ -238,13 +337,23 @@ window.GALLERY = (() => {
     if (sentinel) g.insertBefore(frag, sentinel); else g.appendChild(frag);
     if (sentinel) sentinel.hidden = shown >= items.length;
   }
-  function render() {
+  function render(keep) {
     const g = el("galGrid"); g.innerHTML = ""; nodes = []; shown = 0;
     if (moreObs) moreObs.disconnect();
-    if (!items.length) { sentinel = null; g.innerHTML = '<p class="hint emptygrid">조건에 맞는 이미지가 없습니다.</p>'; return; }
+    if (!items.length) {
+      sentinel = null;
+      const filt = markFilters();
+      g.innerHTML = `<p class="hint emptygrid">${hidMode ? "숨긴 이미지가 없습니다." : "조건에 맞는 이미지가 없습니다."}${filt ? ` 위쪽 필터(분류·모델·캐릭터·검색)가 걸려 있습니다. <button class="ghost small" type="button" data-reset>필터 지우기</button>` : (scene ? " 왼쪽 목록에서 다른 씬이나 '모든 씬' 을 골라 보세요." : " 생성 화면이나 씬 화면에서 이미지를 만들면 여기에 모입니다.")}</p>`;
+      return;
+    }
     sentinel = document.createElement("div"); sentinel.className = "gmore"; g.appendChild(sentinel);
-    showMore(focus >= 0 ? focus + 1 : 0);
-    if (!moreObs) moreObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) showMore(); }, { rootMargin: "800px" });
+    showMore(Math.max(focus >= 0 ? focus + 1 : 0, keep || 0));
+    // 더 그린 뒤에는 표식을 다시 지켜보게 한다: 빠르게 맨 아래까지 내려 표식이 줄곧 화면 근처에 있으면 '들어옴' 알림이 다시 오지 않아 더 불러오기가 멈추던 것을 막는다
+    if (!moreObs) moreObs = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      showMore();
+      if (sentinel && shown < items.length) { moreObs.unobserve(sentinel); moreObs.observe(sentinel); }
+    }, { rootMargin: "800px" });
     moreObs.observe(sentinel);
   }
   // 바뀐 칸만 다시 칠하기 (i 를 안 주면 그려진 칸 전부의 테두리·선택만 갱신)
@@ -268,7 +377,7 @@ window.GALLERY = (() => {
     const before = new Set([focus, ...idxOf([...prevSel])]);
     focus = i; paint([...before, ...idxOf([...selected])]); updateCountsSel();
   }
-  function updateCountsSel() { const t = el("galCounts").textContent.replace(/, 선택 \d+장/, ""); el("galCounts").textContent = selected.size ? t.replace(/\)$/, `, 선택 ${selected.size}장)`) : t; }
+  function updateCountsSel() { const t = el("galCounts").textContent.replace(/, 선택 \d+장/, ""); el("galCounts").textContent = selected.size ? t.replace(/\)$/, `, 선택 ${selected.size}장)`) : t; selInfo(); }
   // ------------------------------------------------------------ 갤러리에서만 숨기기 (파일은 그대로)
   async function hideSel(rels) {
     rels = rels || targets(); if (!rels.length) return toast("먼저 이미지를 고르세요");
@@ -303,35 +412,89 @@ window.GALLERY = (() => {
   }
   // ------------------------------------------------------------ 크게 보기
   // 목록에는 프롬프트를 싣지 않으므로(용량), 크게 보기·인페인트에서 필요할 때 받아 온다
-  async function detail(it) {
-    if (it.prompt !== undefined) return it;
-    try { const d = await api("/api/gallery/detail?rel=" + encodeURIComponent(it.rel)); Object.assign(it, d); } catch (e) { it.prompt = ""; it.negative = ""; }
-    return it;
+  // 받아 온 프롬프트는 rel 별로 기억해 둔다(목록을 새로 받아도 다시 묻지 않게). 같은 이미지를 동시에 두 번 묻지 않는다.
+  const dcache = new Map();
+  function detail(it) {
+    if (it.prompt !== undefined) return Promise.resolve(it);
+    const c = dcache.get(it.rel);
+    if (c && !c.then) { Object.assign(it, c); return Promise.resolve(it); }
+    const p = c || api("/api/gallery/detail?rel=" + encodeURIComponent(it.rel))
+      .then((d) => { dcache.set(it.rel, d); if (dcache.size > 400) dcache.delete(dcache.keys().next().value); return d; },
+        () => { dcache.delete(it.rel); return { prompt: "", negative: "" }; });
+    if (!c) dcache.set(it.rel, p);
+    return p.then((d) => { if (it.prompt === undefined) Object.assign(it, d); return it; });
   }
+  // 크게 보기 원본: 서버가 원본 PNG 를 캐시하지 말라고(no-store) 보내므로 직접 받아 메모리에 둔다.
+  // 지금 장과 앞뒤 장을 미리 받아 두면 넘길 때 바로 바꿔 끼울 수 있다(최근 10장만 보관).
+  const vcache = new Map();
+  function vload(it) {
+    if (!it) return null;
+    let c = vcache.get(it.rel);
+    if (c) { vcache.delete(it.rel); vcache.set(it.rel, c); return c; }
+    c = { url: null };
+    c.ready = fetch("/outputs/" + encodeURI(it.path))
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status))))
+      .then((b) => {
+        c.url = URL.createObjectURL(b);
+        const im = new Image(); im.src = c.url;
+        // 미리 그림으로 풀어 둔다(끝까지 기다리지는 않음)
+        return Promise.race([im.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(() => c.url);
+      })
+      .catch(() => { if (vcache.get(it.rel) === c) vcache.delete(it.rel); return null; });
+    vcache.set(it.rel, c);
+    while (vcache.size > 10) {
+      const [k, v] = vcache.entries().next().value; vcache.delete(k);
+      if (v.url) URL.revokeObjectURL(v.url); else v.ready.then((u) => u && URL.revokeObjectURL(u));
+    }
+    return c;
+  }
+  let vtok = 0, vcurBtns = [];
   function openViewer(i) { viewerIdx = i; el("viewer").hidden = false; showViewer(); }
   function showViewer() {
     const it = items[viewerIdx]; if (!it) { el("viewer").hidden = true; return; }
-    el("viewerImg").src = "/outputs/" + encodeURI(it.path);
+    const img = el("viewerImg"), my = ++vtok, c = vload(it);
+    if (c.url) img.src = c.url;
+    else {
+      img.src = "/thumbs/" + encodeURI(it.path); // 목록에서 이미 받아 둔 썸네일로 바로 바꾸고, 원본이 오면 갈아 끼운다
+      c.ready.then((u) => { if (my === vtok) img.src = u || "/outputs/" + encodeURI(it.path); });
+    }
     el("viewerLora").textContent = it.lora ? "LoRA에서 빼기 (L)" : "LoRA로 저장 (L)";
     el("viewerLora").classList.toggle("on", !!it.lora);
-    el("viewerMeta").innerHTML = `<p><b>${ST[it.status] || "미분류"}</b> · ${viewerIdx + 1}/${items.length}${it.censor ? " · 흰색 검열본" : it.inpaint ? " · 인페인트 결과" : ""}${it.lora ? " · LoRA 데이터셋" : ""}</p>
+    el("viewer").dataset.st = it.status;
+    for (const b of vcurBtns) b.classList.toggle("on", b.dataset.vcur === it.status);
+    el("viewerMeta").innerHTML = `<p class="vhead"><b class="vst">${ST[it.status] || "미분류"}</b><span class="vpos">${(viewerIdx + 1).toLocaleString()} / ${items.length.toLocaleString()}</span><span class="vflags">${it.censor ? "흰색 검열본" : it.nukki ? "누끼(투명 배경)" : it.inpaint ? "인페인트 결과" : ""}${it.lora ? ((it.censor || it.nukki || it.inpaint) ? " · " : "") + "LoRA 데이터셋" : ""}</span></p>
       <p>${esc(CFG.families[it.family]?.label || "")} · ${esc(it.variant)} · ${esc(it.mode)} · ${it.size?.join("×")} · 시드 ${it.seed}</p>
       <p>고정: ${esc(it.fixed || "-")}<br>캐릭터: ${esc((it.characters || []).join(", ") || "-")}<br>씬: ${esc(it.scene ? sceneLabel(it.scene) : "-")}</p>
       <pre id="viewerPrompt">${esc(it.prompt ?? "불러오는 중…")}</pre><p class="hint">${esc(it.path)}</p>`;
     if (it.prompt === undefined) detail(it).then(() => { if (items[viewerIdx] === it) { const p = el("viewerPrompt"); if (p) p.textContent = it.prompt || ""; } });
+    // 다음 장·이전 장을 미리 받아 둔다(원본 + 프롬프트)
+    for (const d of [1, -1, 2]) { const n = items[viewerIdx + d]; if (n) { vload(n); if (d !== 2) detail(n); } }
   }
   function move(d) {
     const before = [focus, ...idxOf([...selected])];
-    if (!el("viewer").hidden) { viewerIdx = Math.max(0, Math.min(items.length - 1, viewerIdx + d)); focus = viewerIdx; showViewer(); showMore(focus + 1); paint([...before, focus]); return; }
+    // 초점이 아직 안 그린 칸으로 갈 때만 더 그린다(예전에는 키를 누를 때마다 240칸씩 더 그려서 금방 수천 칸이 쌓였다)
+    if (!el("viewer").hidden) { viewerIdx = Math.max(0, Math.min(items.length - 1, viewerIdx + d)); focus = viewerIdx; showViewer(); if (focus >= shown) showMore(focus + 1); paint([...before, focus]); return; }
     focus = Math.max(0, Math.min(items.length - 1, (focus < 0 ? 0 : focus + d))); selected = new Set(items[focus] ? [items[focus].rel] : []); anchor = focus;
-    showMore(focus + 1); paint([...before, focus]);
+    if (focus >= shown) showMore(focus + 1); paint([...before, focus]); selInfo();
     const n = nodes[focus]; n && n.scrollIntoView({ block: "nearest" });
   }
+  // ↑↓ : 같은 열의 윗줄·아랫줄로. 한 줄의 칸 수는 화면에 적어 둔 값(--cols)만 읽는다(키를 누를 때 배치를 다시 계산시키지 않게)
+  const NARROW = window.matchMedia("(max-width: 860px)");
+  const colCount = () => (NARROW.matches ? 2 : Math.max(1, Number(el("galGrid").style.getPropertyValue("--cols")) || 4));
+  function moveRow(dir) {
+    if (focus < 0) return move(1);
+    const c = colCount(), last = items.length - 1, t = focus + dir * c;
+    if (t < 0) return;                                                             // 첫 줄에서 ↑: 그대로
+    if (t > last) { if (Math.floor(focus / c) < Math.floor(last / c)) move(last - focus); return; } // 마지막 줄이 덜 찼으면 맨 끝 칸으로
+    move(dir * c);
+  }
+  const menusClosed = () => ["themeSw", "appMenu", "galMoreMenu", "galKeysMenu"].every((id) => !el(id) || el(id).hidden);
   function onKey(e) {
     if (!active() && el("viewer").hidden) return;
     if (blocking()) return;
     const tag = (document.activeElement && document.activeElement.tagName) || "";
     if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyA" && el("viewer").hidden && menusClosed()) { e.preventDefault(); selectAll(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const inViewer = !el("viewer").hidden;
     const rel = () => (inViewer ? [items[viewerIdx]?.rel].filter(Boolean) : null);
@@ -340,14 +503,64 @@ window.GALLERY = (() => {
     if (e.code === "KeyS") { e.preventDefault(); setStatus("pick", rel()); }
     else if (k === "ArrowRight") { e.preventDefault(); move(1); }
     else if (k === "ArrowLeft") { e.preventDefault(); move(-1); }
+    else if (k === "ArrowDown" && !inViewer) { e.preventDefault(); moveRow(1); }
+    else if (k === "ArrowUp" && !inViewer) { e.preventDefault(); moveRow(-1); }
+    else if ((k === "]" || k === "[") && !inViewer) { e.preventDefault(); stepScene(k === "]" ? 1 : -1); }
     else if (k === "1" || k === " ") { e.preventDefault(); const r = rel() || targets(); const it = items[byRel.get(r[0])]; setStatus(it && it.status === "pick" && k === " " ? "none" : "pick", r); }
     else if (k === "2") setStatus("hold", rel());
     else if (k === "3" || e.code === "KeyX") setStatus("reject", rel());
     else if (k === "0") setStatus("none", rel());
     else if (e.code === "KeyL") { e.preventDefault(); loraToggle(rel()); }
     else if (e.code === "KeyH") { e.preventDefault(); hideSel(rel()); }
+    else if (e.code === "KeyB") { e.preventDefault(); nukkiGo(rel() || targets()); }
     else if (k === "Enter" && !inViewer && focus >= 0) openViewer(focus);
     else if (k === "Escape" && inViewer) el("viewer").hidden = true;
+    else if (k === "Escape" && selected.size > 1 && menusClosed()) clearSel();
+  }
+  // ------------------------------------------------------------ 누끼 따기 (배경을 지워 투명 PNG 로 원본 옆에 저장)
+  let nkTimer = null, nkSeen = -1;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function nukkiModel() {
+    let st;
+    try { st = await api("/api/nukki/status"); }
+    catch (e) { throw new Error("누끼 기능은 앱을 한 번 다시 시작한 뒤에 쓸 수 있습니다 (지금 켜진 앱은 이전 버전으로 돌고 있어요)"); }
+    if (st.model_ready) return true;
+    if (st.download.state !== "downloading") {
+      if (!(await askConfirm("누끼 기능은 배경 제거 모델(BiRefNet)을 처음 한 번 이 PC 로 받아야 합니다. 받는 곳: Hugging Face 'Comfy-Org/BiRefNet'(MIT 라이선스), 저장 위치: models\\background_removal. 크기와 진행률은 받는 동안 아래에 표시됩니다. 이미지는 이 PC 안에서만 처리하고 밖으로 보내지 않습니다. 지금 받을까요?"))) return false;
+      await api("/api/nukki/download", {});
+    }
+    for (;;) {
+      await sleep(1000);
+      st = await api("/api/nukki/status");
+      const d = st.download;
+      if (st.model_ready) { toast("누끼 모델 준비 완료"); return true; }
+      if (d.state === "error") { toast("누끼 모델을 받지 못했습니다: " + (d.error || ""), 8000); return false; }
+      const mb = (n) => Math.round((n || 0) / 1048576) + "MB";
+      toast(`누끼 모델 받는 중… ${d.total ? Math.floor((d.part / d.total) * 100) + "% (" + mb(d.part) + " / " + mb(d.total) + ")" : mb(d.part)}`, 1500);
+    }
+  }
+  async function nukkiGo(rels) {
+    rels = (rels || []).filter(Boolean);
+    if (!rels.length) return toast("누끼를 딸 이미지를 고르세요");
+    try {
+      if (!(await nukkiModel())) return;
+      const r = await api("/api/nukki", { rels });
+      nkSeen = -1;
+      toast(`${r.queued}장 누끼 따는 중… 끝나면 원본 옆에 '누끼' 표시 이미지로 올라옵니다`, 3500);
+      nukkiPoll();
+    } catch (e) { toast(e.message, 6000); }
+  }
+  function nukkiPoll() {
+    clearTimeout(nkTimer);
+    nkTimer = setTimeout(async () => {
+      let st;
+      try { st = await api("/api/nukki/status"); } catch (e) { return nukkiPoll(); }
+      const r = st.run, n = r.done + r.failed;
+      if (n !== nkSeen) { nkSeen = n; clearTimeout(timer); timer = setTimeout(refresh, 300); }
+      if (r.busy) { toast(`누끼 따는 중 ${n}/${r.total}`, 1600); return nukkiPoll(); }
+      const last = r.errors.length ? r.errors[r.errors.length - 1].error : "";
+      toast(`누끼 ${r.done}장 완료${r.failed ? ` · 실패 ${r.failed}장 (${last})` : ""}`, r.failed ? 8000 : 3500);
+    }, 1200);
   }
   // ------------------------------------------------------------ 씬 정리 (★선별·보류 남기고 휴지통으로)
   async function cleanScene() {
@@ -444,12 +657,18 @@ window.GALLERY = (() => {
   function bind() {
     for (const id of ["galStatus", "galFamily", "galChar"]) el(id).onchange = refresh;
     const grid = el("galGrid");
-    grid.addEventListener("click", (e) => { const d = e.target.closest(".gitem"); if (d) clickItem(Number(d.dataset.i), e); });
+    grid.addEventListener("click", (e) => { const d = e.target.closest(".gitem"); if (d) clickItem(Number(d.dataset.i), e); else if (e.target.closest("[data-reset]")) resetFilters(); });
     grid.addEventListener("dblclick", (e) => { const d = e.target.closest(".gitem"); if (d) openViewer(Number(d.dataset.i)); });
     el("galSearch").oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 300); };
     for (const b of document.querySelectorAll(".galactions [data-cur]")) b.onclick = () => setStatus(b.dataset.cur);
     for (const b of document.querySelectorAll("[data-vcur]")) b.onclick = () => setStatus(b.dataset.vcur, [items[viewerIdx]?.rel].filter(Boolean));
     el("viewerPrev").onclick = () => move(-1); el("viewerNext").onclick = () => move(1);
+    vcurBtns = [...document.querySelectorAll("[data-vcur]")];
+    // 그림 양옆 넘기기 영역: 눌러도 초점을 가져가지 않게 해서 키보드 흐름(←→·S·Space)이 끊기지 않게 한다
+    for (const [id, d] of [["viewerPrevZone", -1], ["viewerNextZone", 1]]) { const z = el(id); if (!z) continue; z.onmousedown = (e) => e.preventDefault(); z.onclick = () => move(d); }
+    el("galSelClear").onclick = clearSel;
+    el("galSelAll").onclick = selectAll;
+    el("galReset").onclick = resetFilters;
     el("viewerClose").onclick = () => { el("viewer").hidden = true; };
     el("galLoraAdd").onclick = () => {
       const t = targets(); if (!t.length) return toast("먼저 이미지를 고르세요");
@@ -472,6 +691,8 @@ window.GALLERY = (() => {
     el("galHideAll").onclick = hideAll;
     el("galHiddenView").onclick = () => { hidMode = !hidMode; selected.clear(); focus = -1; refresh(); };
     el("galZip").onclick = openZip;
+    el("galNukki").onclick = () => nukkiGo(targets());
+    el("viewerNukki").onclick = () => nukkiGo([items[viewerIdx]?.rel]);
     el("galAuto").onclick = openAuto;
     el("autoGo").onclick = startAuto;
     el("autoClose").onclick = () => { el("autoModal").hidden = true; };

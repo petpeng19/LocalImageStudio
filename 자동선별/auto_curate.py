@@ -454,8 +454,11 @@ def run(args):
         if not sc:
             continue
         by_scene.setdefault(sc, []).append(it)
+    for t in (getattr(args, "ban", None) or []):
+        cfg["공통_금지_태그"] = dict(cfg["공통_금지_태그"] or {})
+        cfg["공통_금지_태그"].setdefault(t, "지시로 뺌(" + t + ")")
     want = set(args.scene or [])
-    groups_in = set(cfg["대상_씬그룹"] or [])
+    groups_in = set(getattr(args, "group", None) or cfg["대상_씬그룹"] or [])
     groups_out = set(cfg["제외_씬그룹"] or [])
     target = int(args.count or cfg["씬마다_선별_장수"])
 
@@ -576,6 +579,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="앱에 표시하지 않고 보고서만 만들기")
     ap.add_argument("--scene", nargs="*", help="이 씬만 (예: --scene 001 014)")
     ap.add_argument("--count", type=int, help="씬마다 고를 장수(설정보다 우선)")
+    ap.add_argument("--group", nargs="*", help="이 씬 그룹만(설정의 대상_씬그룹보다 우선, 이번 실행만)")
+    ap.add_argument("--ban", nargs="*", help="이번 실행에만 더할 금지 태그(예: bad_hands fewer_digits)")
     ap.add_argument("--no-open", action="store_true", help="보고서를 자동으로 열지 않음")
     ap.add_argument("--app-report", action="store_true", help="보고서 이미지를 앱 썸네일 주소로(앱 버튼용)")
     args = ap.parse_args()

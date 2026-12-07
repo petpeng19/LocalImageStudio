@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>로컬 이미지 스튜디오</title>
 <link rel="icon" href="/static/icon.png">
-<script>try { var t = JSON.parse(localStorage.getItem("lis_ui") || "{}").theme || "dark"; if (t === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); } catch (e) {}</script>
-<link rel="stylesheet" href="/static/style.css?v=20261116">
+<script>try { var t = JSON.parse(localStorage.getItem("lis_ui") || "{}").theme || "dark"; if (t === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", typeof t === "string" && /^(dark|light|oled|gray|study|paper|pop)$/.test(t) ? t : "dark"); } catch (e) {}</script>
+<link rel="stylesheet" href="/static/style.css?v=20261207s">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -27,6 +27,9 @@
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.2-4-7.6-9-7.6z"/><path d="M7.5 12.5h.01M9.5 8.2h.01M14.3 7.3h.01M17.3 10.8h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
 </svg>
 
@@ -36,6 +39,7 @@
     <button class="tab on" data-tab="gen"><svg class="ic"><use href="#i-spark"/></svg>생성</button>
     <button class="tab" data-tab="scene"><svg class="ic"><use href="#i-grid"/></svg>씬 <span class="badge" id="sceneBadge"></span></button>
     <button class="tab" data-tab="gallery"><svg class="ic"><use href="#i-star"/></svg>선별 갤러리 <span class="badge" id="pickBadge"></span></button>
+    <button class="tab" data-tab="chat" title="이 PC 의 로컬 LLM 과 대화 — 앱 상황을 알고, 생성·선별·씬 만들기는 계획 카드로 넘깁니다"><svg class="ic"><use href="#i-chat"/></svg>LLM 채팅</button>
   </nav>
   <div class="topright">
     <button class="topjob" id="topJob" title="진행 중인 작업 — 클릭하면 생성 화면으로" hidden><span id="topJobText"></span><span class="mini"><i id="topProg"></i></span></button>
@@ -46,10 +50,20 @@
       <div class="meter" title="커밋(가상 메모리) 사용량 / 한도. 한도에 닿으면 모델 적재가 실패합니다."><label>커밋</label><div class="bar"><i id="mCommit"></i></div><span id="tCommit">-</span></div>
     </div>
     <span class="net" id="netState" title="앱 서버와 내부 엔진 프로세스가 이 PC(127.0.0.1) 밖의 주소에 연결했는지 2초마다 확인합니다">외부 연결: 확인 중</span>
-    <div class="themesw" id="themeSw" role="group" aria-label="화면 테마">
-      <button data-theme="light" title="밝은 테마"><svg class="ic"><use href="#i-sun"/></svg></button>
-      <button data-theme="dark" title="어두운 테마"><svg class="ic"><use href="#i-moon"/></svg></button>
-      <button data-theme="system" title="시스템 설정 따르기"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    <div class="menuwrap themewrap">
+      <button class="iconbtn" id="btnTheme" type="button" title="화면 테마" aria-label="화면 테마" aria-haspopup="menu" aria-expanded="false" aria-controls="themeSw"><svg class="ic"><use href="#i-palette"/></svg></button>
+      <div class="menu thememenu" id="themeSw" role="menu" aria-label="화면 테마" hidden>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="system"><span class="thsw"></span><span class="thnm">시스템 설정 따르기</span><span class="thds"></span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <div class="thgrp">어두운 계열</div>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="dark"><span class="thsw"></span><span class="thnm">어두운 테마</span><span class="thds">기본</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="oled"><span class="thsw"></span><span class="thnm">암실</span><span class="thds">완전한 검정 · 무채색</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="gray"><span class="thsw"></span><span class="thnm">스튜디오 그레이</span><span class="thds">중성 회색</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="study"><span class="thsw"></span><span class="thnm">서재</span><span class="thds">따뜻한 어둠</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <div class="thgrp">밝은 계열</div>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="light"><span class="thsw"></span><span class="thnm">밝은 테마</span><span class="thds">기본</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="paper"><span class="thsw"></span><span class="thnm">한지</span><span class="thds">따뜻한 종이</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme="pop"><span class="thsw"></span><span class="thnm">팝</span><span class="thds">굵은 선 · 노랑</span><svg class="ic thck"><use href="#i-check"/></svg></button>
+      </div>
     </div>
     <button class="iconbtn" id="btnHistToggle" title="오른쪽 패널(캐릭터·참조·조합·히스토리) 보이기/숨기기 — 숨기면 목록이 왼쪽 아래로 갑니다"><svg class="ic"><use href="#i-panel"/></svg></button>
     <div class="menuwrap">
@@ -59,6 +73,9 @@
         <button id="btnFree" title="GPU·RAM 에서 모델을 내립니다">모델 메모리 해제</button>
         <button id="btnImport">NAIS3 백업 가져오기</button>
         <a href="/api/library/export" id="btnExport">라이브러리 내보내기</a>
+        <button id="btnLlm" title="프롬프트 변환에 쓸 로컬 언어 모델을 내 PC 사양에 맞춰 고릅니다">로컬 LLM 추가 다운로드</button>
+        <button id="btnLlmHelp" title="받은 로컬 LLM 에게 한국어 설명 → 태그, 프롬프트 다듬기, NAI 정리를 시킵니다">LLM 도우미</button>
+        <button id="btnNaiAuto" aria-pressed="true" title="프롬프트 칸에 NAI 프롬프트를 붙여 넣으면 1.2::태그:: · {태그} · [태그] · artist: 를 로컬 문법으로 바꿉니다. 원문 그대로 붙여 넣기: Ctrl+Shift+V">NAI 프롬프트 자동 변환: <span class="naist">켜짐</span></button>
         <hr>
         <button id="btnQuit" class="danger" title="앱과 내부 엔진을 종료합니다">앱 종료</button>
       </div>
@@ -256,7 +273,7 @@
         <button class="ghost small" id="groupEdit">그룹 편집</button>
         <button class="ghost small" id="sceneNew">+ 씬</button>
         <span class="sep"></span>
-        <div class="colsw" id="sceneCols" title="한 줄에 보일 카드 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button></div>
+        <div class="colsw" id="sceneCols" title="한 줄에 보일 카드 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="8">8</button></div>
       </div>
       <div class="scenestat" id="sceneStats"></div>
       <div class="panehead sub toolbar">
@@ -265,16 +282,17 @@
           <button class="fchip" data-sf="empty">이미지 없음 <b id="sfEmpty"></b></button>
           <label class="check"><input type="radio" name="sceneSel" value="" id="sceneNone"> 씬 사용 안 함</label>
         </span>
+        <span class="grp acts">
+          <span class="selother" id="sceneSelOther" hidden></span>
+          <button class="ghost small" id="sceneSelAll">모두 선택</button>
+          <button class="ghost small" id="btnSceneBatch">그룹 전체 생성</button>
+          <button class="primary small" id="btnSceneSel" disabled>고른 씬 생성</button>
+        </span>
         <span class="grp opts">
           <label class="check" title="씬에 크기가 지정돼 있으면 그 크기로(모델 배수로 자동 맞춤)"><input type="checkbox" id="useSceneSize" checked> 씬 지정 크기</label>
           <span class="bulk">씬마다 <input type="number" id="sceneBulkCount" min="1" max="50" value="1"> 장 <button class="ghost small" id="sceneBulkSet">일괄 지정</button></span>
           <span class="bulk" title="고른 씬이 있으면 고른 씬만, 없으면 이 그룹의 모든 씬을 바꿉니다">해상도 <select id="sceneBulkSize"><option value="832x1216">세로 832×1216</option><option value="1216x832">가로 1216×832</option><option value="1024x1024">정사각 1024×1024</option><option value="">그룹 기본(지정 해제)</option></select> <button class="ghost small" id="sceneBulkSizeSet">일괄 변경</button></span>
           <span class="bulk" title="이번 생성에 쓸 배경. '그룹·캐릭터 설정대로'면 씬 그룹에 정한 배경, 없으면 캐릭터 편집창에서 고른 배경을 씁니다">배경 <select id="sceneBg"><option value="">그룹·캐릭터 설정대로</option></select></span>
-        </span>
-        <span class="grp acts">
-          <button class="ghost small" id="sceneSelAll">모두 선택</button>
-          <button class="ghost small" id="btnSceneBatch">그룹 전체 생성</button>
-          <button class="primary small" id="btnSceneSel" disabled>고른 씬 생성</button>
         </span>
       </div>
       <p class="hint" id="sceneBatchNote"></p>
@@ -289,6 +307,7 @@
         </aside>
         <div class="galmain">
           <div class="panehead galbar">
+            <button class="iconbtn" id="galLeftToggle" type="button" title="왼쪽 입력 패널 접기/펴기 — 선별 갤러리에서만 적용됩니다" aria-label="왼쪽 입력 패널 접기/펴기"><svg class="ic flipx"><use href="#i-panel"/></svg></button>
             <select id="galStatus">
               <option value="all">전체</option><option value="none">미분류</option><option value="pick">★ 선별</option>
               <option value="hold">보류</option><option value="reject">✕ 제외</option><option value="lora">LoRA 데이터셋</option>
@@ -296,29 +315,15 @@
             <select id="galFamily"><option value="">모든 모델</option></select>
             <select id="galChar" title="캐릭터별로 보기 — '아리'와 '아리(옷X)'처럼 괄호 표기만 다른 캐릭터는 하나로 묶고 {{user}} 는 기준에서 뺍니다"><option value="">모든 캐릭터</option></select>
             <input type="text" id="galSearch" placeholder="프롬프트·캐릭터·씬 검색">
-            <div class="colsw" id="galCols" title="한 줄에 보일 이미지 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="8">8</button></div>
+            <button class="ghost small" id="galReset" type="button" title="분류·모델·캐릭터·검색 필터를 모두 풉니다(고른 씬은 그대로)" hidden>필터 지우기</button>
+            <div class="colsw" id="galCols" title="한 줄에 보일 이미지 수"><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="8">8</button><button data-c="10">10</button><button data-c="12">12</button></div>
           </div>
-          <div class="galcounts" id="galCounts"></div>
-          <div class="lorasum" id="galLoraSum"></div>
-          <div class="galactions toolbar">
-            <span class="grp segbtns" title="고른 이미지(없으면 포커스된 한 장)의 분류">
-              <button data-cur="pick" title="단축키 S / 1 / Space">★ 선별</button>
-              <button data-cur="hold" title="단축키 2">보류</button>
-              <button data-cur="reject" title="단축키 3 / X">✕ 제외</button>
-              <button data-cur="none" title="단축키 0">미분류</button>
-            </span>
-            <span class="grp">
-              <button class="ghost small" id="galHide" title="고른 이미지를 선별 갤러리에서만 숨깁니다. 파일·★선별 표시·LoRA 데이터셋은 그대로 — 단축키 H">숨기기</button>
-              <button class="ghost small" id="galHideAll" title="지금 목록에 보이는 이미지를 모두 갤러리에서 숨깁니다(파일은 그대로)">전체 숨기기</button>
-              <button class="ghost small hidpill" id="galHiddenView" type="button" hidden title="숨긴 이미지 보기 / 돌아가기"></button>
-            </span>
-            <span class="grp">
-              <button class="ghost small lorabtn" id="galLoraAdd" title="LoRA 학습 데이터셋(출력 이미지\선별\LoRA)에 복사 — 단축키 L">LoRA로 저장</button>
-              <button class="ghost small" id="galLoraDel" title="LoRA 폴더의 사본만 휴지통으로(원본은 그대로)">LoRA에서 빼기</button>
-            </span>
+          <div class="galinfo toolbar">
+            <div class="galcounts" id="galCounts"></div>
             <span class="grp acts">
-              <button class="ghost small" id="galAuto" title="미분류 이미지를 태그로 판정해 씬마다 ★선별을 자동으로 고릅니다(파일은 지우지 않음)">자동 선별</button>
               <button class="ghost small dangerbtn" id="galCleanScene" hidden>이 씬 정리</button>
+              <span class="vsep" aria-hidden="true"></span>
+              <button class="ghost small" id="galAuto" title="미분류 이미지를 태그로 판정해 씬마다 ★선별을 자동으로 고릅니다(파일은 지우지 않음)">자동 선별</button>
               <button class="ghost small" id="galZip" title="★선별 이미지를 ZIP 파일 하나로 묶어 내려받기">★ ZIP 내보내기</button>
               <span class="menuwrap">
                 <button class="ghost small" id="galMore" type="button" title="그 밖의 정리 작업">더보기 ▾</button>
@@ -331,15 +336,93 @@
                 <button class="iconbtn keysbtn" id="galKeys" type="button" title="마우스·단축키 안내">?</button>
                 <span class="menu dropmenu keys" id="galKeysMenu" hidden>
                   <b>마우스</b> 클릭: 고르기 · Ctrl/Shift+클릭: 여러 장 · 더블클릭/Enter: 크게 보기(인페인트)<br>
-                  <b>키보드</b> ←→ 이동 · <b>S</b>·1·Space 선별 · 2 보류 · 3/X 제외 · 0 미분류 · <b>L</b> LoRA로 저장/빼기 · <b>H</b> 갤러리에서 숨기기
+                  <b>키보드</b> ←→ 이동 · ↑↓ 줄 이동 · <b>S</b>·1·Space 선별 · 2 보류 · 3/X 제외 · 0 미분류 · <b>L</b> LoRA로 저장/빼기 · <b>H</b> 갤러리에서 숨기기 · <b>B</b> 누끼 따기<br>
+                  <b>씬 넘기기</b> [ 이전 씬 · ] 다음 씬 · <b>Ctrl+A</b> 전체 선택 · <b>Esc</b> 여러 장 선택 해제
                 </span>
               </span>
             </span>
+          </div>
+          <div class="galactions toolbar">
+            <span class="grp segbtns" title="고른 이미지(없으면 포커스된 한 장)의 분류">
+              <button data-cur="pick" data-key="S" title="단축키 S / 1 / Space">★ 선별</button>
+              <button data-cur="hold" data-key="2" title="단축키 2">보류</button>
+              <button data-cur="reject" data-key="3" title="단축키 3 / X">✕ 제외</button>
+              <button data-cur="none" data-key="0" title="단축키 0">미분류</button>
+            </span>
+            <span class="grp">
+              <button class="ghost small" id="galHide" data-key="H" title="고른 이미지를 선별 갤러리에서만 숨깁니다. 파일·★선별 표시·LoRA 데이터셋은 그대로 — 단축키 H">숨기기</button>
+              <button class="ghost small" id="galHideAll" title="지금 목록에 보이는 이미지를 모두 갤러리에서 숨깁니다(파일은 그대로)">전체 숨기기</button>
+              <button class="ghost small hidpill" id="galHiddenView" type="button" hidden title="숨긴 이미지 보기 / 돌아가기"></button>
+            </span>
+            <span class="grp">
+              <button class="ghost small lorabtn" id="galLoraAdd" data-key="L" title="LoRA 학습 데이터셋(출력 이미지\선별\LoRA)에 복사 — 단축키 L">LoRA로 저장</button>
+              <button class="ghost small" id="galLoraDel" title="LoRA 폴더의 사본만 휴지통으로(원본은 그대로)">LoRA에서 빼기</button>
+            </span>
+            <span class="grp">
+              <button class="ghost small" id="galNukki" data-key="B" title="고른 이미지의 배경을 지워 투명 PNG('…_누끼.png')로 원본 옆에 새로 저장합니다. 원본과 선별 상태는 그대로 — 단축키 B">누끼 따기</button>
+            </span>
+            <span class="grp">
+              <button class="ghost small" id="galSelAll" type="button" data-key="Ctrl+A" title="지금 목록(필터·씬·검색 적용)의 이미지를 모두 고릅니다. 다시 누르면 해제 — 단축키 Ctrl+A">전체 선택</button>
+            </span>
+            <span class="grp selinfo" id="galSelInfo" title="고른 장수(여러 장일 때) 또는 지금 초점이 있는 이미지의 순번 / 목록 전체 장수">
+              <b id="galSelN"></b><button class="iconbtn selx" id="galSelClear" type="button" title="선택 해제 (Esc)" aria-label="선택 해제" hidden>✕</button>
+            </span>
+            <div class="lorasum" id="galLoraSum"></div>
           </div>
           <div class="galgrid" id="galGrid"></div>
         </div>
       </div>
     </section>
+
+    <section class="sidepane" id="side-chat" hidden>
+      <div class="chatwrap">
+        <aside class="chatside">
+          <button type="button" class="primary small" id="chatNew">+ 새 대화</button>
+          <input type="search" id="chatFind" placeholder="대화 찾기" aria-label="대화 찾기">
+          <div class="chatlist" id="chatList"></div>
+        </aside>
+        <div class="chatmain">
+          <div class="chathead">
+            <b id="chatTitle">새 대화</b>
+            <span class="chatmodel" id="chatModel"></span>
+            <button type="button" class="ghost tiny" id="chatPower" title="LLM 을 켜거나 끕니다(끄면 VRAM 을 생성에 돌려줌). 모델은 'LLM 도우미' 에서 고른 것">켜기</button>
+            <span class="sep"></span>
+            <label class="check" title="켠 캐릭터·씬 그룹·추가 프롬프트·대기열과 라이브러리 이름(캐릭터·씬 그룹·의상·배경)을 LLM 에게 알려 줍니다"><input type="checkbox" id="chatUseCtx" checked> 앱 상황 알려 주기</label>
+            <button type="button" class="ghost small" id="chatMemBtn" title="장기 기억 칸 열기/닫기">장기 기억 <b id="chatMemN"></b><span class="membusy" id="chatMemBusy" hidden title="대화에서 기억할 것을 뽑는 중">●</span></button>
+          </div>
+          <div class="chatlog" id="chatLog" aria-live="polite"></div>
+          <div class="chatin">
+            <textarea id="chatIn" rows="3" spellcheck="false" aria-label="LLM 에게 보낼 말" placeholder="LLM 에게 말하기 (Enter 보내기 · Shift+Enter 줄바꿈 · Esc 멈추기)&#10;예: 비 오는 골목 장면 프롬프트 만들어줘 · (캐릭터 이름) 기본 의상으로 기본 그룹 각 씬 3장씩 뽑아줘"></textarea>
+            <button type="button" class="primary" id="chatSend">보내기</button>
+            <button type="button" class="ghost" id="chatStop" hidden>멈추기</button>
+          </div>
+          <div class="chatst" id="chatSt" aria-live="polite"></div>
+        </div>
+        <aside class="chatmem" id="chatMem">
+          <div class="chatmemhead"><b>장기 기억</b><button type="button" class="iconbtn" id="chatMemClose" title="닫기" aria-label="장기 기억 칸 닫기">✕</button></div>
+          <label class="check"><input type="checkbox" id="memUse"> 대화에 기억 쓰기</label>
+          <label class="check" title="3번 주고받을 때마다, 그리고 다른 대화로 옮길 때 새로 기억할 것을 LLM 이 뽑아 적습니다(겹치는 것은 건너뜀)"><input type="checkbox" id="memAuto"> 대화에서 자동으로 기억하기</label>
+          <div class="memadd"><input type="text" id="memNew" placeholder="직접 적기 (Enter)" aria-label="기억 직접 적기"><button type="button" class="ghost small" id="memAddBtn">추가</button></div>
+          <button type="button" class="ghost small" id="memNow" title="지금 대화에서 기억할 것을 바로 뽑습니다">이 대화에서 지금 기억 뽑기</button>
+          <div class="memlist" id="memList"></div>
+          <details class="memcustom">
+            <summary>나에 대한 지시 (말투·성격·늘 지킬 것)</summary>
+            <textarea id="memCustom" rows="4" maxlength="2000" spellcheck="false" placeholder="예: 반말로 짧게 답해. 프롬프트는 항상 태그로."></textarea>
+            <button type="button" class="ghost small" id="memCustomSave">저장</button>
+          </details>
+        </aside>
+      </div>
+    </section>
+    <div class="cmdbar" id="cmdBar">
+      <div class="cmdplan" id="cmdPlan" hidden></div>
+      <div class="cmdrow">
+        <span class="cmdico" aria-hidden="true">✨</span>
+        <textarea id="cmdIn" rows="3" autocomplete="off" spellcheck="false" aria-label="LLM 에게 지시 (Enter 보내기, Shift+Enter 줄바꿈)"
+          placeholder="LLM 에게 지시 (Enter 보내기 · Shift+Enter 줄바꿈 · ↑ 이전 지시)&#10;예: (캐릭터 이름) 기본 의상, 누끼 배경, 각 씬별로 10장 뽑아줘&#10;예: 각 씬별로 손가락 이상한 것 빼고 5장씩 선별해줘 · 이런 장면을 씬으로 만들어줘"></textarea>
+        <button type="button" class="primary small" id="cmdGo" title="계획을 만들어 보여 줍니다. 실행은 계획을 확인한 뒤에 합니다">보내기</button>
+      </div>
+      <div class="cmdst" id="cmdSt" aria-live="polite"></div>
+    </div>
   </main>
 
   <!-- ================= 오른쪽: 히스토리 ================= -->
@@ -551,9 +634,39 @@
   </div>
 </div>
 
+<!-- ================= 로컬 LLM 추가 다운로드 (고르기 화면) ================= -->
+<div class="modal" id="llmModal" hidden>
+  <div class="modalbox llmbox">
+    <div class="mhead"><h3>로컬 LLM 추가 다운로드</h3><button class="iconbtn" data-close="llmModal" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <p class="hint">NAI 프롬프트 변환·한국어 설명을 태그로 바꾸는 데 쓸 언어 모델입니다. 모두 무검열 판이고, 받은 뒤에는 이 PC 안에서만 돌아갑니다.
+      내 PC 사양은 자동으로 읽고, 다른 사양으로 바꿔 볼 수도 있습니다. 받은 파일은 <code>models\llm</code> 에 들어갑니다.</p>
+    <p class="llmwarn llmnote" id="llmNote" hidden>받기 기능은 앱을 한 번 다시 켜야 켜집니다. 생성 대기열이 끝난 뒤 ☰ → 앱 종료 → 실행.bat 으로 다시 켜세요. 그 전에도 고르기는 해 둘 수 있습니다.</p>
+    <p class="llmwarn llmnote" id="llmStale" hidden>받기 상태를 잠깐 읽지 못했습니다. 3초마다 다시 시도하는 중입니다(받기는 뒤에서 계속됩니다).</p>
+    <div class="pgrid llmpc" id="llmPc"></div>
+    <div class="llmbar">
+      <div class="seg ipseg" id="llmView" role="group" aria-label="보기"><button type="button" data-v="all">전체</button><button type="button" data-v="fit">내 PC 에 맞는 것</button></div>
+      <div class="seg ipseg" id="llmKind" role="group" aria-label="종류"><button type="button" data-v="all">모든 종류</button><button type="button" data-v="abl" title="원본에서 거부만 지운 판">abliterated</button><button type="button" data-v="ft" title="무검열 데이터로 다시 학습한 판">무검열 파인튜닝</button></div>
+      <span class="llmlegend"><i class="lg-rsv"></i>생성용 <i class="lg-need"></i>LLM</span>
+    </div>
+    <div class="llmlist" id="llmList"></div>
+    <details class="llmhelp"><summary>용어 설명</summary>
+      <p class="hint"><b>abliterated</b>: 원본 모델에서 '거부하는 방향'만 지운 판. 원래 실력을 거의 그대로 유지합니다.<br>
+        <b>무검열 파인튜닝</b>: 무검열 데이터로 다시 학습한 판. 말투·글쓰기 성향이 원본과 달라집니다.<br>
+        <b>Q4_K_M 같은 양자화</b>: 숫자가 작을수록 파일이 작고 빠르지만 품질이 조금 떨어집니다. 보통 Q4_K_M 이면 충분합니다.<br>
+        <b>MoE</b>: 여러 전문가 중 일부만 골라 쓰는 구조라, 크기에 비해 빠르고 VRAM 이 모자라도 RAM 에 나눠 실어 쓸 만합니다.<br>
+        <b>생성 중에도 사용</b>: 이미지 생성 모델과 LLM 이 VRAM 에 함께 들어가 동시에 돌릴 수 있다는 뜻입니다. 파일 크기는 실제 값이고, 필요 VRAM 은 어림값입니다.<br>
+        <b>받기</b>: 저장소 판(revision)을 고정해 받고, 다 받은 뒤 sha256 으로 확인합니다. 취소하거나 끊겨도 받던 부분을 남겨 두어 다시 누르면 이어받습니다.</p>
+    </details>
+    <div class="mfoot"><span class="hint llmsum" id="llmSum"></span><button class="ghost small" id="llmClear">선택 지우기</button><button class="ghost small" id="llmCancelAll" hidden>모두 멈추기</button><button class="primary small" id="llmGo" disabled>받기</button></div>
+  </div>
+</div>
+
 <div class="modal viewer" id="viewer" hidden>
   <div class="viewerbox">
-    <div class="viewerimg"><img id="viewerImg" alt=""></div>
+    <div class="viewerimg"><img id="viewerImg" alt="">
+      <button class="vnav prev" id="viewerPrevZone" type="button" tabindex="-1" title="이전 (←)" aria-label="이전 이미지"><svg class="ic"><use href="#i-chev"/></svg></button>
+      <button class="vnav next" id="viewerNextZone" type="button" tabindex="-1" title="다음 (→)" aria-label="다음 이미지"><svg class="ic"><use href="#i-chev"/></svg></button>
+    </div>
     <div class="viewerinfo">
       <div id="viewerMeta"></div>
       <div class="row btnrow">
@@ -567,6 +680,7 @@
         <button class="ghost small" id="viewerNext">다음 →</button>
         <button class="ghost small" id="viewerReload">이 설정 불러오기</button>
         <button class="ghost small lorabtn" id="viewerLora" title="LoRA 학습 데이터셋에 복사/빼기 (L)">LoRA로 저장 (L)</button>
+        <button class="ghost small" id="viewerNukki" title="배경을 지워 투명 PNG 로 원본 옆에 저장 (B)">누끼 (B)</button>
         <button class="ghost small" id="viewerCensor" title="칠한 곳을 흰색으로 덮어 검열본 저장">흰색 검열</button>
         <button class="primary small" id="viewerInpaint" title="칠한 부분만 다시 그리기">인페인트</button>
         <button class="ghost small" id="viewerClose">닫기 (Esc)</button>
@@ -624,6 +738,51 @@
   </div>
 </div>
 
+<div class="modal" id="llmHelpModal" hidden>
+  <div class="modalbox lhbox" role="dialog" aria-labelledby="lhTitle">
+    <div class="mhead"><h3 id="lhTitle">LLM 도우미</h3><button class="iconbtn" data-close="llmHelpModal" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <p class="llmwarn llmnote" id="lhOld" hidden>LLM 실행 기능은 앱을 한 번 다시 켜야 켜집니다. 생성 대기열이 끝난 뒤 ☰ → 앱 종료 → 실행.bat 으로 다시 켜세요.</p>
+    <div class="lhrt" id="lhRt" hidden></div>
+    <div class="lhbar" id="lhBar">
+      <label class="lhmodel">모델 <select id="lhModel"></select></label>
+      <span class="lhstate" id="lhState"></span>
+      <button type="button" class="ghost small" id="lhPower"></button>
+      <label class="lhidle" title="쓰지 않으면 꺼서 그래픽카드 메모리를 이미지 생성에 돌려줍니다">자동 끄기 <select id="lhIdle"><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="60">1시간</option><option value="0">안 끔</option></select></label>
+    </div>
+    <div class="lhrow">
+      <div class="seg ipseg" id="lhTask" role="group" aria-label="할 일"><button type="button" data-v="ko2tag" title="한국어(또는 아무 말) 설명을 프롬프트로">설명 → 프롬프트</button><button type="button" data-v="refine" title="오타·중복·순서 정리, 없는 태그를 실제 태그로">다듬기</button><button type="button" data-v="nai" title="NAI 품질 태그·문법을 로컬용으로 정리">NAI 정리</button><button type="button" data-v="free" title="원하는 대로 지시">자유 지시</button></div>
+      <div class="seg ipseg" id="lhStyle" role="group" aria-label="결과 형식"><button type="button" data-v="tags" title="Anima 처럼 단부루 태그를 쓰는 모델">태그</button><button type="button" data-v="nl" title="Krea 2·Qwen-Image 처럼 문장을 잘 읽는 모델">영어 문장</button></div>
+    </div>
+    <label class="sub" for="lhIn" id="lhInLbl">설명</label>
+    <textarea id="lhIn" rows="4" spellcheck="false"></textarea>
+    <input type="text" id="lhInstr" class="wide" hidden placeholder="지시 (예: 배경을 밤 바닷가로 바꾸고 표정은 웃게)">
+    <div class="row btnrow lhgo">
+      <button type="button" class="primary small" id="lhSend">보내기 <kbd>Ctrl+Enter</kbd></button>
+      <button type="button" class="ghost small" id="lhPull" title="넣을 칸에 지금 적힌 내용을 위로 가져옵니다">칸 내용 가져오기</button>
+      <span class="hint lhinfo" id="lhInfo" aria-live="polite"></span>
+    </div>
+    <label class="sub" for="lhOut">결과 <span class="hint">(고쳐서 넣어도 됩니다)</span></label>
+    <textarea id="lhOut" rows="4" spellcheck="false"></textarea>
+    <p class="hint lhunk" id="lhUnk" hidden></p>
+    <div class="row btnrow lhput">
+      <label class="lhtarget">넣을 칸 <select id="lhTarget"></select></label>
+      <button type="button" class="primary small" id="lhReplace" title="칸 내용을 결과로 바꿉니다(Ctrl+Z 로 되돌림)">칸에 바꿔 넣기</button>
+      <button type="button" class="ghost small" id="lhAppend" title="칸 끝에 쉼표로 이어 붙입니다">칸 뒤에 붙이기</button>
+      <button type="button" class="ghost small" id="lhCopy">복사</button>
+    </div>
+    <details class="llmhelp"><summary>도움말</summary>
+      <ul>
+        <li>모델은 ☰ → <b>로컬 LLM 추가 다운로드</b> 에서 받은 것 중에서 고릅니다. 처음 보낼 때 모델을 그래픽카드에 올리느라 수십 초 걸릴 수 있습니다.</li>
+        <li>프롬프트 칸을 누르면 칸 바로 아래 오른쪽에 <b>✨</b> 단추가 나옵니다. 누르면 그 칸을 '넣을 칸' 으로 정해 이 창을 엽니다.</li>
+        <li>이미지 생성과 같이 쓰면 그래픽카드 메모리를 나눠 씁니다. 모자라면 LLM 일부가 CPU 로 가서 느려집니다. 다 쓰면 <b>끄기</b> 를 누르거나 자동 끄기를 쓰세요.</li>
+        <li>지시와 결과는 이 PC 밖으로 나가지 않습니다. 실행 프로그램은 llama.cpp(MIT) 이고, 127.0.0.1 에서만 열립니다.</li>
+        <li>결과 아래 '목록에 없는 태그' 는 단부루 태그 목록에 없는 것입니다. 일부러 쓴 문장·이름이면 그대로 두어도 됩니다.</li>
+      </ul>
+      <label class="check sw"><input type="checkbox" id="lhFloat" checked> 프롬프트 칸 옆에 ✨ 단추 보이기</label>
+    </details>
+  </div>
+</div>
+
 <div class="modal" id="inpaintModal" hidden>
   <div class="ipbox">
     <div class="ipstage" id="ipStage">
@@ -639,6 +798,7 @@
         <button type="button" class="ghost small" id="ipInvert" title="칠한 곳과 안 칠한 곳 바꾸기">반전</button>
       </div>
       <div class="slider labeled"><label for="ipSize">브러시 크기</label><input type="range" id="ipSize" min="4" max="300" value="56"><output id="ipSizeVal">56</output></div>
+      <div class="slider labeled" title="클수록 붓이 커서를 천천히 따라와 선이 부드러워집니다. 0이면 끔"><label for="ipStab">손떨림 보정</label><input type="range" id="ipStab" min="0" max="10" step="1" value="4"><output id="ipStabVal">4</output></div>
       <div class="slider labeled iponly"><label for="ipFeather">가장자리 흐림</label><input type="range" id="ipFeather" min="0" max="48" value="8"><output id="ipFeatherVal">8</output></div>
       <label class="check sw"><input type="checkbox" id="ipShowMask" checked> 칠한 곳 표시</label>
       <p class="hint iponly">칠한 곳만 다시 그리고 나머지는 원본 그대로 둡니다. 휠·[ ]: 크기 · 오른쪽 버튼 드래그 또는 E: 지우개 · Ctrl+Z: 되돌리기</p>
@@ -666,13 +826,18 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="/static/lib.js?v=20261116"></script>
-<script src="/static/gallery.js"></script>
-<script src="/static/inpaint.js"></script>
+<script src="/static/lib.js?v=20261206b"></script>
+<script src="/static/gallery.js?v=20261207m"></script>
+<script src="/static/inpaint.js?v=20261207a"></script>
 <script src="/static/loras.js"></script>
-<script src="/static/autocomplete.js"></script>
-<script src="/static/ui.js"></script>
-<script src="/static/app.js"></script>
+<script src="/static/autocomplete.js?v=20261207b"></script>
+<script src="/static/ui.js?v=20261207n"></script>
+<script src="/static/app.js?v=20261206b"></script>
 <script src="/static/presets.js"></script>
+<script src="/static/nai.js?v=20261207b"></script>
+<script src="/static/llm.js?v=20261207q"></script>
+<script src="/static/llmhelp.js?v=20261207e"></script>
+<script src="/static/llmcmd.js?v=20261207e"></script>
+<script src="/static/llmchat.js?v=20261207e"></script>
 </body>
 </html>

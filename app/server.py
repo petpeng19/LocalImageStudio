@@ -25,6 +25,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import library  # noqa: E402
 import auto_curate_api  # noqa: E402  선별 갤러리 '자동 선별' 버튼
 import loras  # noqa: E402
+import nukki  # noqa: E402  선별 갤러리 '누끼 따기'
+import llm  # noqa: E402  ☰ → 로컬 LLM 추가 다운로드
+import llm_run  # noqa: E402  LLM 도우미(llama-server 켜기·지시)
+import llm_plan  # noqa: E402  LLM 명령줄(지시 → 할 일 계획)
+import llm_chat  # noqa: E402  LLM 채팅 탭(대화 저장·장기 기억)
 import trainer  # noqa: E402
 library.lora_set_restore()  # 마지막으로 고른 LoRA 데이터셋 폴더
 import winutil  # noqa: E402
@@ -148,8 +153,20 @@ def thumb_for(rel):
         return dst
     dst.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(src) as im:
-        im = im.convert("RGB")
-        im.thumbnail((384, 384))
+        if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+            # 투명 배경(누끼)은 그대로 RGB 로 바꾸면 지워진 배경이 다시 보이므로 체크무늬 위에 얹는다
+            im = im.convert("RGBA")
+            im.thumbnail((384, 384))
+            bg = Image.new("RGB", im.size, (236, 236, 236))
+            tile = Image.new("RGB", (12, 12), (200, 200, 200))
+            for y in range(0, im.size[1], 24):
+                for x in range(0, im.size[0], 24):
+                    bg.paste(tile, (x, y)); bg.paste(tile, (x + 12, y + 12))
+            bg.paste(im, mask=im.getchannel("A"))
+            im = bg
+        else:
+            im = im.convert("RGB")
+            im.thumbnail((384, 384))
         im.save(dst, "JPEG", quality=82)
     return dst
 
@@ -248,7 +265,7 @@ def gallery_items(qs):
                           "negative": eff.get("negative_effective") or p.get("negative") or ""} if full else {}),
                       "steps": eff.get("steps"), "cfg": eff.get("cfg"), "sampler": eff.get("sampler"),
                       "scheduler": eff.get("scheduler"), "inpaint": bool(p.get("mode") == "inpaint"), "lora": in_lora,
-                      "censor": bool(p.get("censor_of")), "char": ck})
+                      "censor": bool(p.get("censor_of")), "nukki": bool(p.get("nukki_of")), "char": ck})
     scenes = sorted(k for k in scene_counts if k != "__none__")
     chars = sorted(char_counts, key=lambda k: (k == "캐릭터 없음", k))
     return {"items": items, "counts": counts, "scenes": scenes, "scene_counts": scene_counts,
@@ -433,6 +450,63 @@ class Handler(BaseHTTPRequestHandler):
         raw = self._body()
         return json.loads(raw.decode("utf-8")) if raw else {}
 
+    def _llm_talk(self):
+        """LLM 채팅 한 번. 머리글을 먼저 보내고 {"state"} → {"d": 글조각}… → {"done"} 또는 {"error"} 를 한 줄씩 보낸다.
+        화면이 연결을 끊으면(멈추기) 생성도 멈춘다."""
+        b = self._jbody()
+        if not isinstance(b, dict):
+            return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+        R = STATE["llm_run"]
+        try:
+            J = STATE["jobs"]
+            with J.lock:
+                qn, running = len(J.queue), bool(J.current)
+            jobs = f"{'생성 중, ' if running else ''}대기 {qn:,}장" if (qn or running) else "비어 있음"
+            mem = llm_chat.memory_get()
+            msgs, dropped = llm_chat.build_messages(b.get("msgs"), library.load(), b.get("ctx"), jobs, mem,
+                                                    use_ctx=b.get("use_ctx", True) is not False,
+                                                    ctx_size=llm_run.CTX)
+        except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+            return self._json({"error": str(e)}, 400)
+
+        class Gone(Exception):
+            pass
+
+        def emit(o):
+            try:
+                self.wfile.write((json.dumps(o, ensure_ascii=False) + "\n").encode("utf-8"))
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError) as e:
+                raise Gone() from e
+
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.close_connection = True
+        g = None
+        try:
+            if b.get("id") and b.get("quant"):
+                R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)
+            if R.status()["state"] == "starting":
+                emit({"state": "starting"})
+            R.wait_ready()
+            emit({"state": "ready", "dropped": dropped, "memory": sum(1 for i in mem["items"] if i.get("on", True)) if mem["use"] else 0})
+            t = b.get("temperature")
+            g = R.stream(msgs, temperature=min(1.2, max(0.0, float(t))) if isinstance(t, (int, float)) else 0.5)
+            for piece in g:
+                emit({"done": True, **piece} if isinstance(piece, dict) else {"d": piece})
+        except Gone:
+            pass
+        except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+            try:
+                emit({"error": str(e)})
+            except Gone:
+                pass
+        finally:
+            if g is not None:
+                g.close()
+
     def _local_only(self):
         host = (self.headers.get("Host") or "").split(":")[0]
         if host not in ("127.0.0.1", "localhost"):
@@ -483,6 +557,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(library.load())
             if path == "/api/lora_set/summary":
                 return self._json(library.lora_summary())
+            if path == "/api/nukki/status":
+                return self._json(STATE["nukki"].status())
+            if path == "/api/llm/status":
+                st = STATE["llm"].status()
+                st["run"] = STATE["llm_run"].status()
+                return self._json(st)
+            if path == "/api/llm/chats":   # LLM 채팅 탭: 대화 목록, ?id= 이면 그 대화 전체
+                cid = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("id") or [""])[0]
+                try:
+                    if cid:
+                        return self._json(llm_chat.chat_get(cid))
+                    return self._json({"chats": llm_chat.chat_list(), "notice": llm_chat.pop_notice()})
+                except LookupError as e:
+                    return self._json({"error": str(e)}, 404)
+                except RuntimeError as e:
+                    return self._json({"error": str(e)}, 503)
+            if path == "/api/llm/memory":
+                try:
+                    return self._json({**llm_chat.memory_get(), "notice": llm_chat.pop_notice()})
+                except RuntimeError as e:
+                    return self._json({"error": str(e)}, 503)
             if path == "/api/train/status":
                 return self._json(trainer.status())
             if path == "/api/loras":
@@ -588,6 +683,96 @@ class Handler(BaseHTTPRequestHandler):
                 info = store_upload(p.read_bytes(), p.name)
                 info["source_path"] = str(p)
                 return self._json(info)
+            if path == "/api/nukki/download":
+                return self._json(STATE["nukki"].start_download())
+            if path in ("/api/llm/download", "/api/llm/cancel", "/api/llm/remove"):
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                L = STATE["llm"]
+                try:
+                    if path == "/api/llm/download":
+                        return self._json(L.start(b.get("items") or []))
+                    if path == "/api/llm/cancel":
+                        return self._json(L.cancel(str(b["id"]) if b.get("id") else None, str(b["quant"]) if b.get("quant") else None))
+                    return self._json(L.remove(str(b.get("id") or ""), str(b.get("quant") or "")))
+                except (LookupError, RuntimeError, OSError) as e:
+                    return self._json({"error": str(e)}, 400)
+            if path in ("/api/llm/run", "/api/llm/chat", "/api/llm/plan"):
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                R = STATE["llm_run"]
+                try:
+                    if path == "/api/llm/run":
+                        act = b.get("action")
+                        if act == "start":
+                            return self._json(R.start(str(b.get("id") or ""), str(b.get("quant") or ""), b.get("build") or None))
+                        if act == "stop":
+                            return self._json(R.stop("껐습니다"))
+                        if act == "idle":
+                            return self._json(R.set_idle(b.get("minutes", 10)))
+                        return self._json({"error": "없는 동작입니다"}, 400)
+                    if path == "/api/llm/plan":   # 명령줄: 계획만 돌려주고 실행은 화면이 확인을 받은 뒤 한다
+                        msgs = llm_plan.build_messages(b.get("text"), library.load(), b.get("ctx"))
+                        if b.get("id") and b.get("quant"):
+                            R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)
+                        R.wait_ready()
+                        r = R.complete(msgs, max_tokens=1500, temperature=0.2, response_format=llm_plan.RESPONSE_FORMAT)
+                        r["actions"] = llm_plan.parse(r["text"])
+                        return self._json(r)
+                    task, style = str(b.get("task") or ""), ("nl" if b.get("style") == "nl" else "tags")
+                    msgs = llm_run.build_messages(task, b.get("text") or "", b.get("instruction") or "", style)
+                    if b.get("id") and b.get("quant"):
+                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)   # 꺼져 있으면 켠다(같은 모델이면 그대로)
+                    R.wait_ready()
+                    r = R.complete(msgs, max_tokens=1500 if task == "free" else 800,
+                                   temperature=0.6 if task == "free" else 0.3)
+                    r["raw"] = r["text"]
+                    r["text"] = llm_run.clean_output(task, r["text"], style)
+                    return self._json(r)
+                except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            if path in ("/api/llm/chat_save", "/api/llm/chat_meta", "/api/llm/chat_delete", "/api/llm/memory"):
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                try:
+                    if path == "/api/llm/chat_save":
+                        return self._json(llm_chat.chat_save(b.get("chat")))
+                    if path == "/api/llm/chat_meta":
+                        return self._json(llm_chat.chat_meta(str(b.get("id") or ""), b.get("title"), b.get("pin"), b.get("mem_at")))
+                    if path == "/api/llm/chat_delete":
+                        return self._json(llm_chat.chat_delete(str(b.get("id") or "")))
+                    return self._json(llm_chat.memory_op(b))
+                except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            if path == "/api/llm/memorize":   # 대화에서 장기 기억 뽑기(겹치지 않는 것만 저장)
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                R = STATE["llm_run"]
+                try:
+                    msgs = llm_chat.memorize_messages(b.get("msgs"), llm_chat.memory_get())
+                    if b.get("id") and b.get("quant"):
+                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)
+                    R.wait_ready()
+                    r = R.complete(msgs, max_tokens=500, temperature=0.2, response_format=llm_chat.MEM_FORMAT)
+                    found = llm_chat.parse_memory(r["text"])
+                    added = llm_chat.memory_add_auto(found, str(b.get("chat") or "")[:40])
+                    return self._json({"found": found, "added": added, "sec": r["sec"]})
+                except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            if path == "/api/llm/talk":   # LLM 채팅: 답을 한 줄짜리 JSON 조각으로 흘려보낸다
+                return self._llm_talk()
+            if path == "/api/nukki":
+                b = self._jbody()
+                try:
+                    return self._json(STATE["nukki"].submit(b.get("rels") or []))
+                except LookupError as e:
+                    return self._json({"error": str(e), "need_model": True}, 409)
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
             if path == "/api/censor":
                 b = self._jbody()
                 try:
@@ -787,8 +972,8 @@ class Handler(BaseHTTPRequestHandler):
                 keep_seed = bool(b.get("keep_seed")) and b.get("seed") not in (None, "")
                 n_of = lambda x: max(1, min(50, each)) if each else max(1, int(x.get("count") or 1))
                 total = sum(n_of(x) for x in scenes)
-                if total > 300:
-                    return self._json({"error": f"한 번에 {total}장은 너무 많습니다(최대 300장)"}, 400)
+                if total > 5000:  # 실수로 지나치게 많이 넣는 것만 막는다(300장 넘으면 화면에서 한 번 더 묻는다)
+                    return self._json({"error": f"한 번에 {total}장은 너무 많습니다(최대 5000장)"}, 400)
                 jobs = []
                 for sc in scenes:
                     for i in range(n_of(sc)):
@@ -985,6 +1170,11 @@ def shutdown():
         trainer.stop()
     except Exception:
         pass
+    try:
+        if STATE.get("llm_run"):
+            STATE["llm_run"].stop()
+    except Exception:
+        pass
     time.sleep(0.5)
     try:
         STATE["comfy"].stop()
@@ -1052,6 +1242,9 @@ def main():
     jm = JobManager(comfy)
     jm_holder["jm"] = jm
     STATE["jobs"] = jm
+    STATE["nukki"] = nukki.Nukki(jm, library)
+    STATE["llm"] = llm.LLMDownloads()
+    STATE["llm_run"] = llm_run.LLMRunner(STATE["llm"])
     class LISServer(ThreadingHTTPServer):
         # Windows 의 SO_REUSEADDR 는 다른 프로그램 포트를 함께 점유할 수 있어 끈다
         allow_reuse_address = os.name != "nt"

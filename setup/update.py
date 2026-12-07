@@ -21,8 +21,12 @@ from pathlib import Path
 
 # 설치본에 없어야 하는(=절대 덮어쓰지 않는) 사용자 데이터·내려받은 파일 폴더
 PROTECTED_TOP = {"data", "출력 이미지", "models", "venv", "comfyui", "trainer", "tools", "logs", "lock",
-                 "diag", "테스트 입력", "R2업로드", "_갱신_백업"}
+                 "diag", "테스트 입력", "R2업로드", "_갱신_백업", "llm_runtime"}
 PROTECTED_FILES = {"setup_state.json"}
+# 패치 묶음에만 있는 안내 파일: 설치 폴더로 복사하지 않는다
+PATCH_INFO = "patch.json"
+SKIP_ROOT = {PATCH_INFO, "패치_읽어주세요.txt"}
+FULL_URL = "https://github.com/petpeng19/LocalImageStudio"
 # 사용자가 직접 고쳐 쓰는 설정: 기존 폴더에 있으면 그대로 둔다
 KEEP_IF_EXISTS = {"자동선별/설정.yaml"}
 SKIP_PARTS = {"__pycache__"}
@@ -61,6 +65,8 @@ def package_files(src: Path):
         if any(part in SKIP_PARTS for part in rel.parts) or p.suffix == ".pyc":
             continue
         r = rel.as_posix()
+        if r in SKIP_ROOT:
+            continue
         if rel.parts[0] in PROTECTED_TOP or r in PROTECTED_FILES:
             raise UpdateError(f"설치본에 사용자 데이터 폴더가 들어 있어요({r}). 설치본이 손상됐을 수 있어 멈춥니다.")
         out.append(r)
@@ -221,10 +227,22 @@ def main():
     if app_running():
         raise UpdateError("로컬 이미지 스튜디오가 켜져 있어요. 앱(검은 창)을 닫은 뒤 다시 실행해 주세요.")
 
+    # 패치 묶음(바뀐 파일만 든 것)은 정해진 이전 버전에만 쓴다. 더 옛날 버전은 전체 설치본으로 갱신해야 파일이 맞는다
+    pinfo = src / PATCH_INFO
+    if pinfo.exists():
+        p = json.loads(pinfo.read_text(encoding="utf-8"))
+        cur = read_version(dst)
+        if cur != p.get("to") and cur not in (p.get("from") or []):
+            raise UpdateError(
+                f"이 패치는 {', '.join(p.get('from') or [])} 버전에서 {p.get('to')} 로 바꾸는 패치예요. "
+                f"지금 설치는 {cur or '그보다 이전 버전'}이라 이 패치로는 갱신할 수 없어요.\n"
+                f"       {FULL_URL} 에서 Code → Download ZIP 으로 전체 설치본을 받아 압축을 풀고, "
+                "그 안의 '이전 버전 갱신.bat' 을 실행하세요(데이터는 그대로 둬요).")
+
     old_v, new_v = read_version(dst) or "이전 버전", read_version(src) or "?"
     log(f"갱신할 폴더: {dst}")
     log(f"버전: {old_v} → {new_v}")
-    log("건드리지 않는 것: data(라이브러리·기록·선별), 출력 이미지, models, venv, comfyui 엔진, LoRA 학습 결과")
+    log("건드리지 않는 것: data(라이브러리·기록·선별·LLM 대화), 출력 이미지, models, venv, comfyui 엔진, LoRA 학습 결과, LLM 실행 프로그램")
 
     bak = None
     if src == dst:

@@ -29,7 +29,7 @@ function askDialog(message, withInput, def) {
 }
 const askText = (msg, def) => askDialog(msg, true, def);
 const askConfirm = (msg) => askDialog(msg, false);
-function toast(t, ms = 2600) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), ms); }
+function toast(t, ms = 2600) { const el = $("toast"); el.textContent = t; el.classList.toggle("inview", !$("viewer").hidden && $("inpaintModal").hidden); el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), ms); }
 function gb(b) { return b == null ? "-" : (b / 1024 ** 3).toFixed(1); }
 async function api(path, body) {
   const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-LIS-Token": TOKEN }, body: JSON.stringify(body) };
@@ -252,7 +252,15 @@ function bind() {
   $("btnGenerate").onclick = () => generate(false);
   $("btnPriority").onclick = () => generate(true);
   $("btnCancel").onclick = async () => { const id = $("btnCancel").dataset.id; if (!id) return; const r = await api("/api/cancel", { id }); toast(r.message); };
-  $("btnCancelAll").onclick = async () => { const r = await api("/api/cancel_all", {}); toast(r.message); };
+  $("btnCancelAll").onclick = async () => {
+    // 몇 시간짜리 대기열을 한 번의 잘못 누름으로 잃지 않게, 10개 이상이면 한 번 묻는다
+    const n = lastStatus ? lastStatus.jobs.queue.length : 0;
+    if (n >= 10 && !(await askConfirm(`대기 중인 작업 ${n.toLocaleString()}개를 모두 취소할까요? 지금 생성 중인 장도 멈춥니다. 이미 만든 이미지는 그대로 남습니다.`))) return;
+    const r = await api("/api/cancel_all", {});
+    // 취소한 대기 작업은 결과를 기다리지 않는다(하나씩 취소할 때와 같게). 수천 건을 한꺼번에 취소해도 작업마다 결과·히스토리를 다시 받아 오느라 화면이 굳지 않는다
+    const curId = $("btnCancel").dataset.id; watching.clear(); if (curId) watching.add(curId);
+    toast(r.message);
+  };
   $("btnFree").onclick = async () => { try { const r = await api("/api/free", {}); toast(r.message); } catch (e) { toast(e.message); } };
   $("btnQuit").onclick = async () => { if (!(await askConfirm("앱과 내부 엔진을 종료할까요?"))) return; await api("/api/shutdown", {}); document.body.innerHTML = "<p style='padding:40px'>종료했습니다. 다시 쓰려면 바탕화면의 '로컬 이미지 스튜디오' 를 실행하세요.</p>"; };
   $("btnProfile").onclick = async () => { try { const r = await api("/api/restart_engine", { profile: $("profile").value }); toast(r.message, 4000); } catch (e) { toast(e.message, 5000); } };
@@ -333,6 +341,21 @@ function baseBody() {
     ref_strength: S.family === "anima" ? Number($("refStr").value) : null, ref_end: S.family === "anima" ? Number($("refEnd").value) : null,
     loras: LORAUI.request() };
 }
+// 일괄 생성 확인 창에 붙이는 요약(변형·캐릭터·고정 프롬프트·LoRA): 몇 시간짜리 묶음을 엉뚱한 설정으로 돌리는 일을 줄인다
+function batchSummary() {
+  let chars = [], fx = "", lor = [], vl = "";
+  try {
+    const L = LIBUI.lib(), s = LIBUI.sel();
+    chars = (s.character_ids || []).map((id) => (L.characters.find((c) => c.id === id) || {}).name).filter(Boolean);
+    fx = (L.fixed.find((f) => f.id === s.fixed_id) || {}).name || "";
+    lor = LORAUI.request() || [];
+    vl = (variantCfg().label || "").split(" — ")[0];
+  } catch (e) {}
+  return `\n· 모델: ${fam().label}${vl ? " " + vl : ""}`
+    + `\n· 캐릭터: ${chars.length ? chars.join(", ") : "없음 — 켠 캐릭터가 없습니다"}`
+    + `\n· 고정 프롬프트: ${fx || "사용 안 함"}`
+    + `\n· LoRA: ${lor.length ? lor.map((x) => String(x.file).split(/[\\/]/).pop().replace(/\.safetensors$/i, "")).join(", ") : "없음"}`;
+}
 async function generateScenes(group, sceneIds) {
   // group: 그룹 전체 / sceneIds: 고른 씬들(그룹 상관없이). 카드의 매수만큼, 시드는 장마다 무작위
   const L = LIBUI.lib();
@@ -341,7 +364,8 @@ async function generateScenes(group, sceneIds) {
     : L.scenes.filter((x) => x.group_id === group.id);
   const total = list.reduce((a, x) => a + Math.max(1, x.count || 1), 0);
   const what = group ? `'${group.name}' 의 씬 ${list.length}개` : `고른 씬 ${list.length}개(${list.slice(0, 4).map((x) => x.name).join(", ")}${list.length > 4 ? " 등" : ""})`;
-  if (!(await askConfirm(`${what}를 ${fam().label} 로 총 ${total}장 생성합니다. 대기열에 넣을까요?`))) return;
+  collect();
+  if (!(await askConfirm(`${what}를 ${fam().label} 로 총 ${total}장 생성합니다. 대기열에 넣을까요?${batchSummary()}`))) return;
   const body = baseBody(); body.use_scene_size = $("useSceneSize").checked;
   if (group) body.group_id = group.id; else body.scene_ids = list.map((x) => x.id);
   try {
@@ -373,6 +397,8 @@ async function generate(priority) {
     if (cr.scene_ids.length > 1) {
       // 씬을 여러 개 골랐으면 씬마다 '개수' 만큼. 시드를 고정했으면 모든 씬에 같은 시드(씬끼리 비교용)
       body.scene_ids = cr.scene_ids; body.count_each = body.count; body.keep_seed = !c.randomSeed; body.use_scene_size = $("useSceneSize").checked;
+      const n = cr.scene_ids.length * Math.max(1, Math.min(50, body.count));
+      if (n > 300 && !(await askConfirm(`씬 ${cr.scene_ids.length}개 × ${body.count}장 = 총 ${n}장을 대기열에 넣습니다. 계속할까요?${batchSummary()}`))) return;
       const r = await api("/api/generate_scenes", body);
       r.jobs.forEach((j) => watching.add(j.id));
       return toast(`${pre}씬 ${r.scenes}개 × ${body.count}장 = ${r.jobs.length}장을 대기열에 넣었습니다${body.keep_seed ? ` (시드 ${c.seed} 고정)` : ""}`, 4500);
@@ -390,7 +416,18 @@ function setMeter(id, used, total, tid) {
   const p = Math.min(100, used / total * 100); el.style.width = p + "%";
   el.className = p > 92 ? "hot" : p > 80 ? "warm" : ""; $(tid).textContent = `${gb(used)} / ${gb(total)} GB`;
 }
+let pollBusy = false, pollN = 0;
+// 대기열이 수백 건이면 상태 응답만 수 MB 라서 받을 때마다 화면이 잠깐 멈춘다.
+// 선별 갤러리를 보는 동안에는 3초(2,000건이 넘으면 5초)에 한 번만 받는다 — 생성·씬 화면은 그대로 1초
+function pollTick() {
+  const n = lastStatus ? lastStatus.jobs.queue.length : 0;
+  const every = n > 300 && document.body.dataset.view === "gallery" ? (n > 2000 ? 5 : 3) : 1;
+  if (++pollN % every) return;
+  poll();
+}
 async function poll() {
+  if (pollBusy) return; // 앞의 응답을 아직 처리 중이면 겹쳐 받지 않는다
+  pollBusy = true;
   try {
     const s = await api("/api/status"); lastStatus = s;
     const e = s.engine;
@@ -420,14 +457,16 @@ async function poll() {
     }
     renderBatch(s.jobs.batch, !!j || s.jobs.queue.length > 0);
     renderQueue(s.jobs.queue);
+    $("btnCancelAll").disabled = !j && !s.jobs.queue.length;
+    const queued = watching.size ? new Set(s.jobs.queue.map((q) => q.id)) : null; // 수천 건일 때 작업마다 대기열을 처음부터 훑지 않게
     for (const id of Array.from(watching)) {
-      if ((j && j.id === id) || s.jobs.queue.find((q) => q.id === id)) continue;
+      if ((j && j.id === id) || queued.has(id)) continue;
       watching.delete(id);
       const job = await api("/api/job/" + id); showJob(job); loadHistory();
     }
   } catch (e) {
     $("engineDot").className = "dot error"; $("engineText").textContent = "앱 서버에 연결할 수 없음(종료되었을 수 있음)";
-  }
+  } finally { pollBusy = false; }
 }
 // 대기열: 항목마다 ⤒ 맨 앞으로 · ↑ · ↓ · ✕ 취소. 내용이 그대로면 다시 그리지 않는다(버튼 누르는 중 깜빡임 방지)
 let queueSig = "";
@@ -436,15 +475,21 @@ function queueLabel(q) {
   const what = ci.scene_name || ci.scene || (ci.characters && ci.characters.length ? ci.characters.join("·") : "") || (p.prompt || "").slice(0, 40);
   return `${CFG.families[p.family] ? CFG.families[p.family].label : p.family} · ${modeLabel(p)}${what ? " · " + what : ""} · 시드 ${p.seed}`;
 }
+const QUEUE_SHOW = 200;
+let queueAll = false;
 function renderQueue(list) {
-  const sig = list.map((q) => q.id + (q.priority ? "!" : "")).join(",");
-  const ql = $("queueList");
-  if (sig === queueSig && ql.children.length === list.length) return; queueSig = sig;
-  ql.innerHTML = list.map((q, i) => `<li data-id="${q.id}"><span class="qi">${i + 1}</span><span class="qt" title="${esc(queueLabel(q))}">${q.priority ? '<b class="qprio">우선</b>' : ""}${esc(queueLabel(q))}</span>
-    <span class="qb"><button class="iconbtn" data-a="front" title="맨 앞으로"${i === 0 ? " disabled" : ""}>⤒</button><button class="iconbtn" data-a="up" title="한 칸 앞으로"${i === 0 ? " disabled" : ""}>↑</button><button class="iconbtn" data-a="down" title="한 칸 뒤로"${i === list.length - 1 ? " disabled" : ""}>↓</button><button class="iconbtn qx" data-a="cancel" title="이 작업 취소">✕</button></span></li>`).join("");
+  const ql = $("queueList"); ql.dataset.n = list.length;
+  // 수천 건을 한 장 끝날 때마다 다시 그리면 화면이 멈칫하므로 앞의 200개만 그린다. 나머지는 '모두 보기' 로 펼친다
+  const vis = queueAll ? list : list.slice(0, QUEUE_SHOW), more = list.length > QUEUE_SHOW;
+  const sig = list.length + (queueAll ? "a:" : ":") + vis.map((q) => q.id + (q.priority ? "!" : "")).join(",");
+  if (sig === queueSig && ql.children.length === vis.length + (more ? 1 : 0)) return; queueSig = sig;
+  ql.innerHTML = vis.map((q, i) => `<li data-id="${q.id}"><span class="qi">${i + 1}</span><span class="qt" title="${esc(queueLabel(q))}">${q.priority ? '<b class="qprio">우선</b>' : ""}${esc(queueLabel(q))}</span>
+    <span class="qb"><button class="iconbtn" data-a="front" title="맨 앞으로"${i === 0 ? " disabled" : ""}>⤒</button><button class="iconbtn" data-a="up" title="한 칸 앞으로"${i === 0 ? " disabled" : ""}>↑</button><button class="iconbtn" data-a="down" title="한 칸 뒤로"${i === list.length - 1 ? " disabled" : ""}>↓</button><button class="iconbtn qx" data-a="cancel" title="이 작업 취소">✕</button></span></li>`).join("")
+    + (more ? `<li class="qmore"><span class="qt">${queueAll ? `전체 ${list.length.toLocaleString()}개를 펼쳤습니다` : `… 뒤의 ${(list.length - vis.length).toLocaleString()}개는 줄였습니다 (전체 ${list.length.toLocaleString()}개)`}</span><button class="ghost small" data-a="${queueAll ? "less" : "all"}">${queueAll ? `앞의 ${QUEUE_SHOW}개만 보기` : "모두 보기"}</button></li>` : "");
 }
 async function queueAction(e) {
   const b = e.target.closest("button[data-a]"); if (!b) return;
+  if (b.dataset.a === "all" || b.dataset.a === "less") { queueAll = b.dataset.a === "all"; queueSig = ""; if (lastStatus) renderQueue(lastStatus.jobs.queue); return; }
   const id = b.closest("li").dataset.id, a = b.dataset.a;
   b.disabled = true;
   try {
@@ -565,6 +610,6 @@ async function init() {
   const top = document.querySelector(".top");
   const setTop = () => document.documentElement.style.setProperty("--toph", (top ? top.offsetHeight : 56) + "px");
   setTop(); if (top && window.ResizeObserver) new ResizeObserver(setTop).observe(top);
-  bind(); await LIBUI.init(); LIBUI.ready = true; LORAUI.init(); $("queueList").addEventListener("click", queueAction); GALLERY.init(); if (window.UI) UI.init(); renderAll(); loadHistory(); poll(); setInterval(poll, 1000);
+  bind(); await LIBUI.init(); LIBUI.ready = true; LORAUI.init(); $("queueList").addEventListener("click", queueAction); GALLERY.init(); if (window.UI) UI.init(); renderAll(); loadHistory(); poll(); setInterval(pollTick, 1000);
 }
 init().catch((e) => { document.body.insertAdjacentHTML("afterbegin", `<p style="color:#ff7b7b;padding:12px">초기화 실패: ${esc(e.message)}</p>`); });

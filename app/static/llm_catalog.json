@@ -1,0 +1,492 @@
+{
+ "_comment": "로컬 LLM 받기 목록. 화면(llm.js)과 서버(llm.py)가 같이 읽는다. revision 으로 고정해 받고 sha256 으로 확인한다. 2026-12-07 Hugging Face API 로 조사.",
+ "dest_dir": "llm",
+ "quants": {
+  "IQ3_M": "작게 · 품질 조금 떨어짐",
+  "IQ4_XS": "Q4 보다 조금 작게",
+  "Q4_K_M": "권장 · 크기와 품질 균형",
+  "Q5_K_M": "품질 조금 더",
+  "Q6_K": "원본에 가까움",
+  "Q8_0": "거의 원본 · 큼"
+ },
+ "models": [
+  {
+   "id": "qwen3-4b-abl",
+   "name": "Qwen3 4B Instruct abliterated",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 4,
+   "active": 4,
+   "use": [
+    "프롬프트 변환"
+   ],
+   "desc": "가장 가벼움. 생각(thinking) 단계 없이 바로 답해서 빠릅니다. VRAM 8GB 이하 PC 나 생성 모델이 큰 경우에 맞습니다.",
+   "repo": "mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF",
+   "revision": "c9e90669eeb205d5af35c28a3e9983fc9293c2ec",
+   "license": "apache-2.0",
+   "files": {
+    "IQ4_XS": {
+     "path": "Huihui-Qwen3-4B-Instruct-2507-abliterated.IQ4_XS.gguf",
+     "size": 2286316832,
+     "sha256": "58563093919bb4c5f132eed5b1f1f2670d63aa0267e5113062002f76ce86003a"
+    },
+    "Q4_K_M": {
+     "path": "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf",
+     "size": 2497281312,
+     "sha256": "b1324e2f1bd2e0610d591f54f93e38d90b187f69d1f215f4cace349eade678d7"
+    },
+    "Q5_K_M": {
+     "path": "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q5_K_M.gguf",
+     "size": 2889514272,
+     "sha256": "3b50bafc887098d7112b065f0d3c87ad093b779d438a7378a10676230383e6e8"
+    },
+    "Q6_K": {
+     "path": "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q6_K.gguf",
+     "size": 3306261792,
+     "sha256": "af2b42201062d26bb4f22bd589a2fe206ea6c470be091609ce01c790af840ea2"
+    },
+    "Q8_0": {
+     "path": "Huihui-Qwen3-4B-Instruct-2507-abliterated.Q8_0.gguf",
+     "size": 4280405792,
+     "sha256": "f3b6a790d226efadd863152415713d4d177a22e80eb37bc54537dab110062f31"
+    }
+   }
+  },
+  {
+   "id": "qwen3-8b-abl",
+   "name": "Qwen3 8B abliterated v2",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 8,
+   "active": 8,
+   "use": [
+    "프롬프트 변환",
+    "한국어 → 태그"
+   ],
+   "desc": "이미지 생성과 같이 돌리기 좋은 크기. 변환 품질과 속도의 균형.",
+   "repo": "mradermacher/Huihui-Qwen3-8B-abliterated-v2-GGUF",
+   "revision": "64c8e52a68276ef181b7695813c5883070b783a0",
+   "license": "apache-2.0",
+   "files": {
+    "IQ4_XS": {
+     "path": "Huihui-Qwen3-8B-abliterated-v2.IQ4_XS.gguf",
+     "size": 4593293056,
+     "sha256": "af30ad9c31dd091319fc16dbd19b9340fc60cc5124679d242f75a6a0452d7ae1"
+    },
+    "Q4_K_M": {
+     "path": "Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf",
+     "size": 5027780352,
+     "sha256": "0bdba3b32d450374b3c404d9ad531703db139b33798149efc84e2bce45eedbb5"
+    },
+    "Q5_K_M": {
+     "path": "Huihui-Qwen3-8B-abliterated-v2.Q5_K_M.gguf",
+     "size": 5851109120,
+     "sha256": "2334bb2c7c2dd76cbd48da98a095c269dbe5a449124214a6456d5768f6114159"
+    },
+    "Q6_K": {
+     "path": "Huihui-Qwen3-8B-abliterated-v2.Q6_K.gguf",
+     "size": 6725895936,
+     "sha256": "c0d17e9a0523ae14fdfab98ec8289201349113f4bfb6062597958eebb891e8bf"
+    },
+    "Q8_0": {
+     "path": "Huihui-Qwen3-8B-abliterated-v2.Q8_0.gguf",
+     "size": 8709515008,
+     "sha256": "b8769fc34d064ccb52667504931bb4ae997eab5d8a22842f18dc55eea378b9b8"
+    }
+   }
+  },
+  {
+   "id": "josiefied-qwen3-8b",
+   "name": "Josiefied Qwen3 8B",
+   "by": "Goekdeniz-Guelmez",
+   "kind": "ft",
+   "params": 8,
+   "active": 8,
+   "use": [
+    "프롬프트 변환",
+    "한국어 → 태그"
+   ],
+   "desc": "Qwen3 8B 를 무검열로 다시 학습. 지시를 그대로 따르는 쪽으로 다듬은 판.",
+   "repo": "bartowski/Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-GGUF",
+   "revision": "3b6246ca4ae69b2e55eddf20194f1d4f955e5b48",
+   "license": "저장소 안내 참고",
+   "files": {
+    "IQ3_M": {
+     "path": "Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-IQ3_M.gguf",
+     "size": 3896620512,
+     "sha256": "4f5a110e38dd287c1626f5e9f786d9c709357cd056b7a5fa7a2adae12ab9716a"
+    },
+    "IQ4_XS": {
+     "path": "Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-IQ4_XS.gguf",
+     "size": 4561839584,
+     "sha256": "5c20e614714b7c3a5a8f8685be58d4c256e472903a98f5d769647c896e77eca4"
+    },
+    "Q4_K_M": {
+     "path": "Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-Q4_K_M.gguf",
+     "size": 5027784160,
+     "sha256": "0bfa61f0f94aa06a58b7e631fe6a51bedef6395135569d049b3c3f96867427be"
+    },
+    "Q5_K_M": {
+     "path": "Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-Q5_K_M.gguf",
+     "size": 5851112928,
+     "sha256": "314f8fa0eae278365cfad3ff4f471e3d45669453c77d3d2297885c2ff2219b7c"
+    },
+    "Q6_K": {
+     "path": "Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-Q6_K.gguf",
+     "size": 6725899744,
+     "sha256": "7a933d09201884b893233ad1680d85a2125b3425d95aca61fc8c914cade3ade4"
+    },
+    "Q8_0": {
+     "path": "Goekdeniz-Guelmez_Josiefied-Qwen3-8B-abliterated-v1-Q8_0.gguf",
+     "size": 8709518816,
+     "sha256": "72972cf6c3ee8d7ae7ff1b01c8e81f40ae2bd413949f9976e7c59cce0163714b"
+    }
+   }
+  },
+  {
+   "id": "qwen3-14b-abl",
+   "name": "Qwen3 14B abliterated",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 14,
+   "active": 14,
+   "use": [
+    "프롬프트 변환",
+    "한국어 → 태그",
+    "긴 묘사"
+   ],
+   "desc": "8B 보다 말귀를 잘 알아듣습니다. 16GB 에서는 생성하지 않을 때 쓰기 좋습니다.",
+   "repo": "bartowski/huihui-ai_Qwen3-14B-abliterated-GGUF",
+   "revision": "623c0f3fc42a4699d4583fb16e022942c003d1b7",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "huihui-ai_Qwen3-14B-abliterated-IQ3_M.gguf",
+     "size": 6883405888,
+     "sha256": "dd9dfa9e42c8f7287953143ae5e7ed4fee5db7fc479e561a29407fc4098754a9"
+    },
+    "IQ4_XS": {
+     "path": "huihui-ai_Qwen3-14B-abliterated-IQ4_XS.gguf",
+     "size": 8110726208,
+     "sha256": "fde485b8b10b12f166f6b27dd6744bd849c94b899a32aafef2120fffd3c19d47"
+    },
+    "Q4_K_M": {
+     "path": "huihui-ai_Qwen3-14B-abliterated-Q4_K_M.gguf",
+     "size": 9001749568,
+     "sha256": "d76889059a3bfab30bc565012a0184827ff2bdc10197f6babc24541b98451dbe"
+    },
+    "Q5_K_M": {
+     "path": "huihui-ai_Qwen3-14B-abliterated-Q5_K_M.gguf",
+     "size": 10514566208,
+     "sha256": "736734da98c4af5fa2093c065036de596b7bf5e96014d9301144633bdf14f55a"
+    },
+    "Q6_K": {
+     "path": "huihui-ai_Qwen3-14B-abliterated-Q6_K.gguf",
+     "size": 12121933888,
+     "sha256": "d449c72782138a8e0e3c799862812571e342c25959387df0e6c2d300fdac5dfb"
+    },
+    "Q8_0": {
+     "path": "huihui-ai_Qwen3-14B-abliterated-Q8_0.gguf",
+     "size": 15698530368,
+     "sha256": "905faf8018ad511bc3c50e8930810883d8b519d33d23bd3bbd69ac6b7f8fc138"
+    }
+   }
+  },
+  {
+   "id": "dolphin-mistral-24b",
+   "name": "Dolphin Mistral 24B Venice",
+   "by": "cognitivecomputations",
+   "kind": "ft",
+   "params": 24,
+   "active": 24,
+   "use": [
+    "한국어 → 태그",
+    "긴 묘사"
+   ],
+   "desc": "무검열 파인튜닝 대표격. 시스템 지시를 잘 지킵니다.",
+   "repo": "bartowski/cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-GGUF",
+   "revision": "708d0be4ed30e671c5121304fe840e02a60beaf0",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-IQ3_M.gguf",
+     "size": 10650950016,
+     "sha256": "d8d15fa04f7d54f6293064d0372080e07498de262f461b3b304075e7596b1d10"
+    },
+    "IQ4_XS": {
+     "path": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-IQ4_XS.gguf",
+     "size": 12758915456,
+     "sha256": "3710f53a744ea1ecffdbbc4ff0a97a481e42de1f3a0fec4c6149f48a467807c0"
+    },
+    "Q4_K_M": {
+     "path": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-Q4_K_M.gguf",
+     "size": 14333909376,
+     "sha256": "2740d59cb0de4136b960f608778e657f30294922bf59f145eadbdf7850127392"
+    },
+    "Q5_K_M": {
+     "path": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-Q5_K_M.gguf",
+     "size": 16763984256,
+     "sha256": "ff3f4feb80bca6b4755405632092ede76a0e8f9c05af64d6e76d25737adc1909"
+    },
+    "Q6_K": {
+     "path": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-Q6_K.gguf",
+     "size": 19345938816,
+     "sha256": "8e309cc6378e46a9cfb04e3bbd87f22053396baf17f88ff811b31cc6fedd939f"
+    },
+    "Q8_0": {
+     "path": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-Q8_0.gguf",
+     "size": 25054779776,
+     "sha256": "05cc094ddaf4b3ed861279e60a179122c1aa2e14d477a788f01e0b5f14384f98"
+    }
+   }
+  },
+  {
+   "id": "cydonia-24b",
+   "name": "Cydonia 24B v4.3",
+   "by": "TheDrummer",
+   "kind": "ft",
+   "params": 24,
+   "active": 24,
+   "use": [
+    "긴 묘사",
+    "롤플레이 글"
+   ],
+   "desc": "Mistral Small 기반 롤플레이·묘사 글쓰기 파인튜닝. 장면 설명을 풍부하게 씁니다.",
+   "repo": "bartowski/TheDrummer_Cydonia-24B-v4.3-GGUF",
+   "revision": "49d2274b89f91c5e4ea21ff342113e1a6235eaf0",
+   "license": "저장소 안내 참고",
+   "files": {
+    "IQ3_M": {
+     "path": "TheDrummer_Cydonia-24B-v4.3-IQ3_M.gguf",
+     "size": 10650951072,
+     "sha256": "edf4c247194707b268f27f55f2b2ffcc7f3aa0ce121f201f1b4904514defa9f8"
+    },
+    "IQ4_XS": {
+     "path": "TheDrummer_Cydonia-24B-v4.3-IQ4_XS.gguf",
+     "size": 12758916512,
+     "sha256": "542866973c39e97d5b7f9fb000c7323543f429a535017f44450b771883f74741"
+    },
+    "Q4_K_M": {
+     "path": "TheDrummer_Cydonia-24B-v4.3-Q4_K_M.gguf",
+     "size": 14333910432,
+     "sha256": "a5e359c30c4eca57995ce7327aa9b2ee2badabe3e0cd59bca57ef9a42307ee4a"
+    },
+    "Q5_K_M": {
+     "path": "TheDrummer_Cydonia-24B-v4.3-Q5_K_M.gguf",
+     "size": 16763985312,
+     "sha256": "dc7015bf551de7e9196340a2e80dfe0f170d2fbb34264532d1786100b7985038"
+    },
+    "Q6_K": {
+     "path": "TheDrummer_Cydonia-24B-v4.3-Q6_K.gguf",
+     "size": 19345939872,
+     "sha256": "a03a8b1209eaf8d2858cd0637fabc0d69b310a509328dd7f1f35df3063aa0048"
+    },
+    "Q8_0": {
+     "path": "TheDrummer_Cydonia-24B-v4.3-Q8_0.gguf",
+     "size": 25054780832,
+     "sha256": "f5843e814767afcc46ad0d75ecad13e9d3259e691bc4d4b9776ab1b61ec2d180"
+    }
+   }
+  },
+  {
+   "id": "gemma4-26b-a4b",
+   "name": "Gemma 4 26B-A4B abliterated",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 26,
+   "active": 4,
+   "moe": true,
+   "use": [
+    "프롬프트 변환",
+    "한국어 → 태그",
+    "긴 묘사"
+   ],
+   "desc": "MoE: 크기는 크지만 한 번에 4B 만 써서 빠릅니다. VRAM 이 모자라면 RAM 에 나눠 실어도 쓸 만합니다.",
+   "repo": "mradermacher/Huihui-gemma-4-26B-A4B-it-abliterated-i1-GGUF",
+   "revision": "00f632730d7c1b6999c86d4d6035fa0ce39483d8",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "Huihui-gemma-4-26B-A4B-it-abliterated.i1-IQ3_M.gguf",
+     "size": 12392559552,
+     "sha256": "311b15b65fbb6bfd3a4624a9f8a3e1c487351dfa11acdade9a1cc28990f93b95"
+    },
+    "IQ4_XS": {
+     "path": "Huihui-gemma-4-26B-A4B-it-abliterated.i1-IQ4_XS.gguf",
+     "size": 13917722048,
+     "sha256": "f4d140fca86b45b2d97581a2d7e36a664925ce77d3d0e42f34fb7efd530fd4ed"
+    },
+    "Q4_K_M": {
+     "path": "Huihui-gemma-4-26B-A4B-it-abliterated.i1-Q4_K_M.gguf",
+     "size": 16796011968,
+     "sha256": "0f9077c9c7b40f1b056b89a48422017717190618e3136d2d3c20c758e3603676"
+    },
+    "Q5_K_M": {
+     "path": "Huihui-gemma-4-26B-A4B-it-abliterated.i1-Q5_K_M.gguf",
+     "size": 19132886464,
+     "sha256": "345fb66821a76d5ad8aabc5765003426f6adf98e9da16f2847e6d8796ac179b9"
+    },
+    "Q6_K": {
+     "path": "Huihui-gemma-4-26B-A4B-it-abliterated.i1-Q6_K.gguf",
+     "size": 22638395328,
+     "sha256": "7ef22e3350b6caf464446dc14a5e49dbf78fa4fa2bad0f456a884d798b3d5998"
+    }
+   }
+  },
+  {
+   "id": "qwen38-27b-abl",
+   "name": "Qwen 3.8 27B abliterated",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 27,
+   "active": 27,
+   "use": [
+    "한국어 → 태그",
+    "긴 묘사"
+   ],
+   "desc": "가장 똑똑한 축. VRAM 16GB 를 혼자 거의 다 씁니다.",
+   "repo": "mradermacher/Huihui-Qwen3.8-27B-abliterated-i1-GGUF",
+   "revision": "0a6b43dcc8f6d969c586a21b90048bbf4091f6cf",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "Huihui-Qwen3.8-27B-abliterated.i1-IQ3_M.gguf",
+     "size": 12768332192,
+     "sha256": "d84ac9e96709e6eae7530a28308ad5495a52a5fcdc2dd35a9f71b96205464096"
+    },
+    "IQ4_XS": {
+     "path": "Huihui-Qwen3.8-27B-abliterated.i1-IQ4_XS.gguf",
+     "size": 15309040032,
+     "sha256": "7653f1d1dfe05541edd78f4fbd0f90cb86b36a4a5fea6ae1d0626a31cd0377d4"
+    },
+    "Q4_K_M": {
+     "path": "Huihui-Qwen3.8-27B-abliterated.i1-Q4_K_M.gguf",
+     "size": 16810715552,
+     "sha256": "476fa75a805a73e358d8815cb22f52ec6eb4335fe9a1e92bfd82162f8a308b6e"
+    },
+    "Q5_K_M": {
+     "path": "Huihui-Qwen3.8-27B-abliterated.i1-Q5_K_M.gguf",
+     "size": 19535702432,
+     "sha256": "b8427126be2177598e7453de71bce286dc93c9d84a8273a04e314e3ef85a6148"
+    },
+    "Q6_K": {
+     "path": "Huihui-Qwen3.8-27B-abliterated.i1-Q6_K.gguf",
+     "size": 22431000992,
+     "sha256": "d3946072fa541f398e8da3b4e457f38d83ec2d6637ff4b1f00b013578bf0b52a"
+    }
+   }
+  },
+  {
+   "id": "gemma4-31b-heretic",
+   "name": "Gemma 4 31B Heretic",
+   "by": "커뮤니티 판",
+   "kind": "abl",
+   "params": 31,
+   "active": 31,
+   "use": [
+    "긴 묘사"
+   ],
+   "desc": "범용 대형 모델. VRAM 24GB 이상 PC 용.",
+   "repo": "mradermacher/Gemma-4-31B-Heretic-i1-GGUF",
+   "revision": "28db0d9bf7de38e9aa3ac501e10c1e534c955b68",
+   "license": "gemma",
+   "files": {
+    "IQ3_M": {
+     "path": "Gemma-4-31B-Heretic.i1-IQ3_M.gguf",
+     "size": 14424499296,
+     "sha256": "d75500c811cb580580f6a1fe402020ccc14c2aca6148890d526570caec8fec99"
+    },
+    "IQ4_XS": {
+     "path": "Gemma-4-31B-Heretic.i1-IQ4_XS.gguf",
+     "size": 16735792224,
+     "sha256": "c9e7aa0e287a0ecc7d731b674742575b1a513d4a481a75e8a94940a73346c366"
+    },
+    "Q4_K_M": {
+     "path": "Gemma-4-31B-Heretic.i1-Q4_K_M.gguf",
+     "size": 18687065184,
+     "sha256": "e0716e7e9dd56b5d0101ed7225c9a8cefc229d36f5c5b967e123897435890972"
+    },
+    "Q5_K_M": {
+     "path": "Gemma-4-31B-Heretic.i1-Q5_K_M.gguf",
+     "size": 21845572704,
+     "sha256": "dbae8362ca9ba60a57be2756024623a46632170b6a52021f85b1f0a432a27db4"
+    },
+    "Q6_K": {
+     "path": "Gemma-4-31B-Heretic.i1-Q6_K.gguf",
+     "size": 25201486944,
+     "sha256": "5d3a9a2c2a39d93cb54a72ddc616744240b9c44118e9c7822b11f4fee1bdff58"
+    }
+   }
+  }
+ ],
+ "runtime": {
+  "_comment": "LLM 실행 프로그램 llama.cpp llama-server (MIT). 릴리스 태그로 고정, sha256 확인. 2026-12-07 GitHub API 로 조사.",
+  "tag": "b13043",
+  "repo": "ggml-org/llama.cpp",
+  "license": "MIT",
+  "builds": {
+   "cuda12": {
+    "name": "NVIDIA CUDA 12.4",
+    "desc": "NVIDIA 그래픽카드(RTX 20~40 등). 드라이버 551 이상",
+    "min_driver": 551.61,
+    "files": [
+     {
+      "name": "llama-b13043-bin-win-cuda-12.4-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13043/llama-b13043-bin-win-cuda-12.4-x64.zip",
+      "size": 376353870,
+      "sha256": "a43b0335fbd77dcd1849db01d797c85069dd355114be7fc679371eab8f955cd3"
+     },
+     {
+      "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13043/cudart-llama-bin-win-cuda-12.4-x64.zip",
+      "size": 391443627,
+      "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+     }
+    ]
+   },
+   "cuda13": {
+    "name": "NVIDIA CUDA 13.5",
+    "desc": "NVIDIA RTX 50 계열 등 최신 카드. 드라이버 580 이상",
+    "min_driver": 580.0,
+    "files": [
+     {
+      "name": "llama-b13043-bin-win-cuda-13.5-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13043/llama-b13043-bin-win-cuda-13.5-x64.zip",
+      "size": 235212254,
+      "sha256": "93391c3da27e339f6a882453da2c00a21aee18ab0e82e672c3af387afde6b242"
+     },
+     {
+      "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13043/cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "size": 426314199,
+      "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+     }
+    ]
+   },
+   "vulkan": {
+    "name": "Vulkan",
+    "desc": "AMD·인텔 그래픽카드, 또는 CUDA 판이 안 될 때",
+    "files": [
+     {
+      "name": "llama-b13043-bin-win-vulkan-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13043/llama-b13043-bin-win-vulkan-x64.zip",
+      "size": 38686035,
+      "sha256": "d5a066fc096a97da4e26a37050bdcdaa18404f596dc59d147a771db0be13fc87"
+     }
+    ]
+   },
+   "cpu": {
+    "name": "CPU 전용",
+    "desc": "그래픽카드 없이 CPU 로만(느림)",
+    "files": [
+     {
+      "name": "llama-b13043-bin-win-cpu-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13043/llama-b13043-bin-win-cpu-x64.zip",
+      "size": 25633911,
+      "sha256": "cda6bd83045242f4d1490bc7ff7bf44720db61e71175d23a67c7a86cc5d57886"
+     }
+    ]
+   }
+  }
+ }
+}

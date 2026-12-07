@@ -38,7 +38,21 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_opener = urllib.request.build_opener(_NoRedirect)
+def _ssl_context():
+    """Windows 인증서 저장소 + certifi 묶음을 함께 믿는다.
+    Windows 는 루트 인증서를 처음 쓸 때 받아 오므로(파이썬은 그걸 못 함), 아직 안 받은 루트로 서명된
+    서버(예: GitHub 릴리스 파일 서버)에서 CERTIFICATE_VERIFY_FAILED 가 날 수 있다. certifi 가 없으면 기본만."""
+    import ssl
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(cafile=certifi.where())
+    except Exception:
+        pass
+    return ctx
+
+
+_opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=_ssl_context()))
 
 
 def hf_token():

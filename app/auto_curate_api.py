@@ -71,6 +71,13 @@ def start(body):
     cnt = body.get("count")
     if cnt:
         args += ["--count", str(max(1, min(50, int(cnt))))]
+    grp = [str(g) for g in (body.get("groups") or []) if str(g).strip()][:50]
+    if grp:
+        args += ["--group", *grp]
+    ban = [str(t).strip().replace(" ", "_") for t in (body.get("ban") or [])]
+    ban = [t for t in ban if re.fullmatch(r"[\w()'\-:.]{1,60}", t)][:30]
+    if ban:
+        args += ["--ban", *ban]
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
