@@ -9,6 +9,7 @@ LLM 은 계획만 쓴다. 이름 맞추기(캐릭터·배경·그룹·모델·�
 import json
 import re
 
+import llm_learn
 import llm_terms
 
 TYPES = ("generate", "curate", "make_scene", "edit_scene", "make_group", "cleanup", "mark", "hide", "nukki", "lora_add",
@@ -571,13 +572,18 @@ def build_messages(text, lib, ctx, history=None, notes=None):
              + ("NOW: " + " · ".join(cur) + "\n" if cur else ""))
     notes = [str(n) for n in (notes or []) if str(n or "").strip()]
     hist = _history(history, text)
-    terms = llm_terms.lines(_term_text(text, history), llm_terms.from_notes(notes))
+    hits = llm_terms.find(_term_text(text, history), llm_terms.from_notes(notes), llm_terms.lib_names(lib))
+    terms = [f"{k} = {v}" for k, v in hits]
+    examples = llm_learn.example_lines(text, lib, llm_terms.tags_of(hits))
     user = ""
     if notes:
         user += "USER NOTES (the user's own words and preferences):\n" + "\n".join("- " + _cut(n, 200) for n in notes[:20]) + "\n\n"
     if hist:
         user += ("RECENT CHAT (background only — use it to understand words like 그거/아까 그 씬/그 프롬프트; "
                  "do NOT redo older requests):\n" + "\n".join(hist) + "\n\n")
+    if examples:
+        user += ("USER'S SIMILAR SCENES (scenes this user already made — when you write a prompt, follow their tag style and wording; "
+                 "take a tag from them only if the instruction asks for that thing):\n" + "\n".join("- " + e for e in examples) + "\n\n")
     if terms:
         user += "TERMS (Korean word = Danbooru tags to use):\n" + "\n".join(terms) + "\n\n"
     nums = ko_numbers(text)
@@ -1065,9 +1071,15 @@ def normalize(acts, text, history=None, lib=None):
     return out
 
 
-def terms_used(text, history=None, notes=None):
+def examples_used(text, lib, history=None, notes=None):
+    """이번 지시에 참고로 보여 준 사용자 씬 이름(build_messages 와 같은 기준)."""
+    hits = llm_terms.find(_term_text(text, history), llm_terms.from_notes([str(n) for n in (notes or [])]), llm_terms.lib_names(lib))
+    return [nm for nm, _, _ in llm_learn.examples(text, lib, llm_terms.tags_of(hits))]
+
+
+def terms_used(text, history=None, notes=None, lib=None):
     """이번 지시에 쓴 낱말 풀이(build_messages 와 같은 기준)."""
-    return llm_terms.lines(_term_text(text, history), llm_terms.from_notes([str(n) for n in (notes or [])]))
+    return llm_terms.lines(_term_text(text, history), llm_terms.from_notes([str(n) for n in (notes or [])]), llm_terms.lib_names(lib))
 
 
 def _term_text(text, history):

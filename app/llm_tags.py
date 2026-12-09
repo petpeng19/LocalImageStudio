@@ -15,6 +15,8 @@
   - 맞는 후보가 없으면 지우지 않고 남긴다(카드의 '목록에 없는 태그' 경고가 알려 준다).
   - 사용자가 지시문·장기 기억에 직접 쓴 말은 글자 그대로, 라이브러리에서 이미 쓰는 말은 꼴만 고친다.
   - 고치지 않은 조각은 글자 하나 바꾸지 않는다(가중치 괄호, 구분자, 줄바꿈, 겹친 태그 모두).
+후보를 고르게 할 때 단부루 위키의 짧은 설명(data/tags/tag_desc.json, 있으면)을 같이 보여 주고, 사용자가 생성 기록에서
+자주 쓰던 태그(usage_fn, llm_learn.usage)를 비슷한 후보 가운데 먼저 내놓는다.
 """
 import csv
 import json
@@ -25,6 +27,9 @@ import threading
 from lis_paths import DATA_DIR
 
 CSV_FILE = DATA_DIR / "tags" / "danbooru.csv"
+DESC_FILE = DATA_DIR / "tags" / "tag_desc.json"   # 일반 태그 → 위키 첫 문장(영어, 150자 안). 없으면 설명 없이 묻는다
+DESC_LEN = 110           # 후보 하나에 붙이는 설명 길이
+usage_fn = None          # () → {태그: 쓴 프롬프트 수}. 서버가 llm_learn.usage 를 넣는다
 MIN_COUNT = 100          # 고쳐 쓰거나 후보로 내놓을 일반 태그의 최소 사용 수
 MAX_ASK = 16             # 한 번에 LLM 에게 묻는 말 수
 MAX_CAND = 8             # 말 하나에 내놓는 후보 수
@@ -32,6 +37,28 @@ MAX_LEN = 4000           # 이보다 긴 프롬프트는 손대지 않는다
 
 _lock = threading.Lock()
 _db = None
+_desc = None
+
+
+def desc():
+    """태그 → 짧은 설명(없으면 빈 사전). 한 번만 읽는다."""
+    global _desc
+    with _lock:
+        if _desc is None:
+            try:
+                d = json.loads(DESC_FILE.read_text(encoding="utf-8")) if DESC_FILE.exists() else {}
+                _desc = {str(k): str(v) for k, v in d.items()} if isinstance(d, dict) else {}
+            except (OSError, ValueError, UnicodeError):
+                _desc = {}
+        return _desc
+
+
+def _use():
+    try:
+        u = usage_fn() if usage_fn else {}
+        return u if isinstance(u, dict) else {}
+    except Exception:   # noqa: BLE001 — 기록을 못 읽어도 태그 맞추기는 그대로
+        return {}
 
 # 앞에 붙어도 뜻이 거의 안 바뀌는 군말(떼면 목록에 있는 태그가 되는 경우에만 뗀다). on·in·at·by 는 자리를 말하므로 바로 떼지 않는다
 _LEAD = ("in front of", "inside of", "inside", "next to", "near")
@@ -283,7 +310,8 @@ class _DB:
             got |= s
         if not need <= got:                                   # 다 덮을 수 없으면 골라도 못 받는다 — 아예 묻지 않는다
             return out
-        ranked = sorted(cover, key=lambda c: (-len(cover[c]), -self.count(c)))
+        use = _use()                                          # 덮는 낱말 수가 같으면 사용자가 쓰던 태그 → 많이 쓰이는 태그 순
+        ranked = sorted(cover, key=lambda c: (-len(cover[c]), -(use.get(c, 0) >= 2), -self.count(c)))
         room = max(2, limit - len(out))
         pick, have = ranked[:room], set()                     # 큰 것부터. 자리가 모자라도 낱말마다 적어도 하나는 들어가게
         for c in pick:
@@ -453,18 +481,24 @@ For each phrase, pick the candidates that together say the SAME thing as the phr
 - A candidate that only shares a word but means something else is wrong (e.g. "wave" the sea vs "waving" a hand). Use the prompt and what the user asked to decide.
 - Never pick a candidate that adds something the phrase does not say.
 - If no candidates keep the meaning, pick nothing: the phrase will be kept as it is. Picking nothing is better than a wrong tag.
+- Lines starting with "-" under a phrase explain what a candidate tag means on Danbooru. Use them to tell similar tags apart.
 Reply with JSON only."""
 
 
 def _ask(ask, shown, instruction):
     """ask: [{"tag", "cands", "where": 보여 준 프롬프트 번호}] → (messages, response_format, keys)"""
     props, lines, keys = {}, [], []
+    D = desc()
     for n, u in enumerate(ask):
         k = "p%d" % (n + 1)
         keys.append(k)
         props[k] = {"type": "array", "items": {"type": "string", "enum": u["cands"]}, "maxItems": 3}
         lines.append('%s "%s"%s → candidates: %s' % (k, u["tag"], (" (prompt %d)" % (u["where"] + 1)) if len(shown) > 1 else "",
                                                      " | ".join(u["cands"])))
+        for c in u["cands"]:                     # 뜻이 갈리는 후보를 고를 수 있게 위키의 첫 문장을 붙인다
+            dd = D.get(c)
+            if dd:
+                lines.append("    - %s: %s" % (c, dd if len(dd) <= DESC_LEN else dd[:DESC_LEN].rsplit(" ", 1)[0] + "…"))
     schema = {"type": "object", "properties": props, "required": keys}
     text = "\n".join(("PROMPT %d: %s" % (i + 1, p[:500])) if len(shown) > 1 else ("PROMPT: %s" % p[:900]) for i, p in enumerate(shown))
     user = text + "\n" + (("WHAT THE USER ASKED (Korean): %s\n" % str(instruction)[:400]) if instruction else "") \

@@ -1,0 +1,5163 @@
+# 한국어 낱말 → 단부루 태그 풀이 (llm_terms.py 가 읽는다).
+# 꼴: 낱말<TAB>태그[<TAB>~]   '~' = 어간(뒤에 무엇이 와도 맞음), 없으면 뒤에 조사·띄어쓰기·끝만 올 수 있음.
+# 태그는 data/tags/danbooru.csv 에서 사용 수 100 이상인 것만. 모든 캐릭터는 성인이다.
+# ---- 구도·빛·장소·날씨·자연 (989)
+카우보이샷	cowboy shot
+허벅지까지	cowboy shot
+하반신	lower body
+바스트샷	upper body
+가슴 위까지	upper body
+초상화	portrait
+얼굴 클로즈업	portrait, close-up
+풀샷	full body
+머리부터 발끝까지	full body
+와이드샷	wide shot
+원경	wide shot, scenery
+멀리서 본	very wide shot
+정면	straight-on, facing viewer
+정면 시점	straight-on
+정면을 보	facing viewer	~
+카메라 응시	looking at viewer
+카메라를 보	looking at viewer	~
+이쪽을 보	looking at viewer	~
+눈을 마주	eye contact	~
+올려다보	looking up	~
+하늘을 보	looking up	~
+내려다보	looking down	~
+뒤돌아보	looking back	~
+뒤를 돌아보	looking back	~
+옆을 보	looking to the side	~
+먼 곳을 보	looking afar	~
+먼 산을 보	looking afar	~
+딴 데를 보	looking to the side	~
+부감	from above
+조감	from above
+조감도	from above, scenery
+버드아이뷰	from above
+항공 사진	from above, scenery
+앙각	from below
+위에서 아래로	from above
+아래에서 위로	from below
+기울어진 앵글	dutch angle
+사선 구도	dutch angle
+대칭 구도	symmetry
+좌우 대칭	symmetry
+측면	from side
+옆얼굴	profile
+반측면	three quarter view
+뒤통수	from behind
+피사계 심도	depth of field
+아웃포커스	depth of field, blurry background
+배경 흐림	blurry background
+흐린 배경	blurry background
+배경이 흐릿	blurry background	~
+전경 흐림	blurry foreground
+보케	bokeh
+모션 블러	motion blur
+잔상	afterimage
+속도선	speed lines
+집중선	emphasis lines
+어안 렌즈	fisheye
+파노라마	panorama
+렌즈 플레어	lens flare
+색수차	chromatic aberration
+필름 그레인	film grain
+비네팅	vignetting
+레터박스	letterboxed
+분할 화면	split screen
+여러 각도	multiple views
+멀티 뷰	multiple views
+레퍼런스 시트	reference sheet
+설정화	reference sheet
+캐릭터 시트	reference sheet
+네컷 만화	4koma
+만화 칸	comic
+인셋	inset
+프레임 밖	out of frame
+머리 잘린	head out of frame
+얼굴이 잘린	head out of frame
+수면 반사	reflective water, reflection
+물에 비친	reflection, reflective water
+반사	reflection
+실루엣	silhouette
+원근감	perspective
+소실점	vanishing point
+배경만	scenery, no humans
+인물 없음	no humans
+인물 없는	no humans
+사람 없는	no humans
+아무도 없는	no humans
+풍경	scenery
+경치	scenery
+풍경화	scenery, landscape
+군중	crowd
+인파	crowd
+사람들 사이	crowd
+여백	negative space
+은은한 조명	dim lighting
+어둑한	dim lighting
+희미한 조명	dim lighting
+언더라이트	underlighting
+소프트 포커스	soft focus
+먼지	dust
+채도 낮은	muted color
+톤 다운	muted color
+역광	backlighting
+측광	sidelighting
+림라이트	backlighting
+스포트라이트	spotlight
+무대 조명	stage lights
+그림자	shadow
+나뭇잎 그림자	dappled sunlight
+코모레비	dappled sunlight
+나무 사이 햇살	dappled sunlight
+빛줄기	light rays
+빛내림	light rays
+틴들 현상	light rays
+갓레이	light rays
+햇살	sunlight
+햇빛	sunlight
+햇볕	sunlight
+태양	sun
+달빛	moonlight
+촛불	candlelight, candle
+네온사인	neon lights
+네온	neon lights
+어둠	darkness
+어두운 방	dark, indoors
+어두운 배경	dark background
+캄캄한	dark
+고대비	high contrast
+저채도	muted color
+흑백	monochrome, greyscale
+그레이스케일	greyscale
+세피아	sepia
+모노크롬	monochrome
+볼류메트릭 라이트	light rays
+블룸	bloom
+빛 번짐	bloom
+빛 입자	light particles
+빛가루	light particles
+먼지 입자	dust
+반짝이	sparkle	~
+반짝반짝	sparkle
+빛나는	glowing
+발광	glowing
+야광	glowing
+그림자 진 얼굴	shaded face
+얼굴에 그림자	shaded face
+물그림자	caustics
+커스틱	caustics
+흰 배경	white background
+하얀 배경	white background
+흰색 배경	white background
+검은 배경	black background
+까만 배경	black background
+검정 배경	black background
+회색 배경	grey background
+파란 배경	blue background
+하늘색 배경	blue background
+분홍 배경	pink background
+핑크 배경	pink background
+빨간 배경	red background
+붉은 배경	red background
+노란 배경	yellow background
+초록 배경	green background
+녹색 배경	green background
+보라 배경	purple background
+보라색 배경	purple background
+주황 배경	orange background
+갈색 배경	brown background
+그라데이션 배경	gradient background
+투명 배경	transparent background
+심플 배경	simple background
+단순한 배경	simple background
+단색 배경	simple background
+추상적 배경	abstract background
+추상 배경	abstract background
+무늬 배경	patterned background
+줄무늬 배경	striped background
+체크무늬 배경	plaid background
+도트 배경	polka dot background
+물방울무늬 배경	polka dot background
+별 배경	starry sky background
+하트 배경	heart background
+꽃 배경	floral background
+따뜻한 색감	orange theme
+웜톤	orange theme
+차가운 색감	blue theme
+쿨톤	blue theme
+파스텔	pastel colors
+파스텔톤	pastel colors
+알록달록	colorful
+컬러풀	colorful
+화려한 색	colorful
+무지개	rainbow
+무지개색	rainbow
+푸른 톤	blue theme
+파란 톤	blue theme
+붉은 톤	red theme
+빨간 톤	red theme
+주황 톤	orange theme
+노란 톤	yellow theme
+초록 톤	green theme
+보라 톤	purple theme
+분홍 톤	pink theme
+핑크 톤	pink theme
+갈색 톤	brown theme
+흑백에 빨강	spot color, red theme
+부분 컬러	spot color
+부분 채색	spot color
+제한된 팔레트	limited palette
+색 반전	inverted colors
+반전 색	inverted colors
+공포	horror (theme)
+호러	horror (theme)
+사이버펑크	cyberpunk
+스팀펑크	steampunk
+판타지	fantasy
+공상과학	science fiction
+에스에프	science fiction
+포스트 아포칼립스	post-apocalypse
+아포칼립스	post-apocalypse
+종말 이후	post-apocalypse
+레트로	retro artstyle
+복고풍	retro artstyle
+90년대 스타일	1990s (style)
+90년대풍	1990s (style)
+80년대 스타일	1980s (style)
+80년대풍	1980s (style)
+고딕 건축	gothic architecture
+동양풍 건물	east asian architecture
+중국식 건물	east asian architecture
+서양식 건물	european architecture
+유럽풍	european architecture
+아르누보	art nouveau
+외곽선	outline
+이젤	easel
+벽화	graffiti
+그래피티	graffiti
+우키요에	ukiyo-e
+수묵화	ink wash painting
+수채화	watercolor (medium)	~
+유화	oil painting (medium)
+유화풍	oil painting (medium)
+아크릴화	acrylic paint (medium)
+색연필	colored pencil (medium)
+연필 스케치	sketch, graphite (medium)
+연필화	graphite (medium)
+스케치	sketch
+러프 스케치	sketch
+밑그림	sketch
+선화	lineart
+라인아트	lineart
+마커	marker (medium)
+크레용	crayon (medium)
+크레파스	crayon (medium)
+파스텔화	pastel (medium)
+펜화	traditional media, monochrome
+잉크화	traditional media, monochrome
+픽셀아트	pixel art	~
+도트 그림	pixel art
+도트풍	pixel art
+3D 렌더	3d
+쓰리디	3d
+셀 셰이딩	anime coloring
+애니 채색	anime coloring
+애니풍	anime coloring
+플랫 컬러	flat color
+평면 채색	flat color
+하프톤	halftone
+스크린톤	screentones
+실사풍	realistic
+사실적	realistic
+리얼한	realistic
+포토리얼	photorealistic
+사진 같은	photorealistic
+극사실	photorealistic
+전통 매체	traditional media
+아날로그 그림	traditional media
+낙서	graffiti
+잡지 표지	magazine cover
+앨범 커버	album cover
+표지	cover
+포스터	poster (medium)
+엽서	postcard
+벽지	wallpaper (object)
+게임 CG	game cg
+비주얼 노벨	game cg
+애니 캡처	anime screenshot
+애니 스크린샷	anime screenshot
+콜라주	collage
+흰 테두리	white border
+테두리	border
+흰 외곽선	white outline
+하늘	sky
+파란 하늘	blue sky
+푸른 하늘	blue sky
+맑은 하늘	blue sky, clear sky
+구름	cloud
+구름 낀	cloudy sky
+흐린 하늘	cloudy sky, overcast
+흐린 날	overcast
+먹구름	dark clouds, overcast
+뭉게구름	cumulonimbus cloud
+적란운	cumulonimbus cloud
+구름 위	above clouds
+구름 위에서	above clouds
+구름바다	above clouds
+운해	above clouds
+노을	sunset
+석양	sunset
+해질녘	sunset, evening
+노을 진	sunset
+붉은 노을	sunset, orange sky
+저녁 노을	sunset, evening
+주황 하늘	orange sky
+붉은 하늘	red sky
+분홍 하늘	pink sky
+보라 하늘	purple sky
+황혼	twilight
+땅거미	twilight
+저녁	evening
+일출	sunrise
+해돋이	sunrise
+해뜰녘	sunrise
+새벽	dawn
+동틀 녘	dawn
+아침	morning
+아침 햇살	morning, sunlight
+오후	day
+한낮	day
+대낮	day
+낮에	day
+한밤	night
+한밤중	night
+심야	night
+자정	night
+밤하늘	night sky
+밤중	night
+깊은 밤	night
+보름달	full moon
+초승달	crescent moon
+반달	half moon
+붉은 달	red moon
+큰 달	full moon, huge moon
+달밤	night, moon
+달이 뜬	moon, night
+별빛	starry sky
+별이 빛나는	starry sky
+별하늘	starry sky
+밤하늘의 별	starry sky
+은하수	milky way
+별똥별	shooting star
+유성	shooting star
+유성우	shooting star, meteor shower
+성운	nebula
+오로라	aurora
+우주	space
+우주 공간	space, starry sky
+행성	planet
+지구	earth (planet)
+일식	eclipse
+월식	eclipse, red moon
+빗속	rain
+비 오는	rain
+비가 오는	rain
+비가 내리	rain	~
+비 내리는	rain
+빗줄기	rain
+소나기	rain
+폭우	rain
+가랑비	rain
+빗방울	rain, water drop
+이슬비	rain
+비에 젖은	wet, rain
+눈 오는	snowing
+눈이 오는	snowing
+눈이 내리	snowing	~
+눈 내리는	snowing
+함박눈	snowing
+눈발	snowing
+눈송이	snowflakes
+눈보라	blizzard
+설경	snow, winter
+눈 덮인	snow
+눈밭	snow, field
+설원	snow, field
+눈사람	snowman
+고드름	icicle
+서리	frost
+번개	lightning
+천둥	lightning, storm
+뇌우	storm, lightning
+폭풍	storm
+폭풍우	storm, rain
+태풍	storm, wind
+안개	fog
+짙은 안개	fog
+물안개	fog, water
+바람	wind
+바람 부는	wind
+바람에 날리	wind	~
+강풍	wind
+흩날리는 꽃잎	falling petals
+꽃잎이 흩날	falling petals	~
+꽃보라	falling petals
+낙엽	falling leaves
+떨어지는 잎	falling leaves
+단풍	autumn leaves
+단풍잎	autumn leaves, maple leaf
+화창한	blue sky, sunlight
+맑은 날	blue sky, day
+무더운	summer
+더운 날	summer
+봄날	spring (season)
+봄철	spring (season)
+봄바람	spring (season), wind
+여름	summer
+한여름	summer
+여름날	summer
+가을	autumn
+늦가을	autumn
+가을날	autumn
+겨울	winter
+한겨울	winter
+겨울날	winter
+크리스마스	christmas
+크리스마스 트리	christmas tree
+할로윈	halloween
+핼러윈	halloween
+불꽃놀이	fireworks
+폭죽	fireworks
+축제	festival
+여름 축제	summer festival
+마츠리	summer festival
+새해	new year
+설날	new year
+신년	new year
+발렌타인	valentine
+밸런타인	valentine
+꽃놀이	hanami
+벚꽃놀이	hanami, cherry blossoms
+등불	lantern
+제등	paper lantern
+연등	paper lantern
+풍등	sky lantern
+초롱	paper lantern
+실내	indoors
+실외	outdoors
+야외	outdoors
+침실	bedroom
+거실	living room
+욕실	bathroom
+욕조	bathtub
+화장실	restroom
+공중화장실	restroom
+샤워실	shower (place)
+탈의실	changing room
+라커룸	locker room
+복도	hallway
+계단	stairs
+나선 계단	spiral staircase
+엘리베이터	elevator
+에스컬레이터	escalator
+창고	storage room
+옷장	wardrobe
+붙박이장	closet
+서재	bookshelf, desk
+도서관	library
+도서실	library
+서점	bookstore
+보건실	infirmary
+양호실	infirmary
+체육관	gym
+헬스장	gym
+수영장	pool
+실내 수영장	pool, indoors
+미술실	classroom, easel
+과학실	laboratory
+실험실	laboratory
+연구소	laboratory
+학교	school
+학교 복도	school, hallway
+교문	school, gate
+운동장	school, outdoors
+기숙사	bedroom
+회의실	office, table
+편의점	convenience store
+카페	cafe
+커피숍	cafe
+찻집	cafe
+식당	restaurant
+레스토랑	restaurant
+패밀리 레스토랑	restaurant
+술집	bar (place)
+칵테일 바	bar (place)
+이자카야	izakaya
+가게	shop
+상점	shop
+빵집	bakery
+꽃집	flower shop
+슈퍼마켓	supermarket
+쇼핑몰	mall
+백화점	mall
+시장	market
+노점	market stall
+포장마차	food stand
+병원	hospital
+병실	hospital bed, hospital
+병원 침대	hospital bed
+교회	church
+성당	church
+대성당	cathedral
+예배당	church
+일본 신사	shrine
+신사 경내	shrine
+도리이	torii
+사찰	temple
+궁전	palace
+왕궁	palace
+성안	castle
+고성	castle
+성채	castle
+왕좌	throne
+옥좌	throne
+알현실	throne room
+던전	dungeon
+지하 감옥	dungeon
+감옥	prison
+감옥 안	prison cell
+감방	prison cell
+철창	prison cell
+폐허	ruins
+유적	ruins
+폐건물	abandoned, building
+폐가	abandoned, house
+버려진	abandoned
+시계탑	clock tower
+등대	lighthouse
+풍차	windmill
+무대	stage
+콘서트	concert
+공연장	stage, concert
+극장	theater
+영화관	movie theater
+노래방	karaoke box
+오락실	arcade
+게임센터	arcade
+카지노	casino
+호텔	hotel
+호텔 방	hotel room
+러브호텔	love hotel
+료칸	ryokan
+아파트	apartment
+주택	house
+일본식 방	tatami, shouji
+다다미	tatami
+다다미방	tatami, shouji
+장지문	shouji
+미닫이문	sliding doors
+코타츠	kotatsu
+툇마루	veranda
+벽난로	fireplace
+샹들리에	chandelier
+창가	window
+창문	window
+창밖	window, scenery
+창문 너머	window
+커튼	curtains
+블라인드	window blinds
+책장	bookshelf
+책꽂이	bookshelf
+소파	couch
+쿠션	cushion
+카펫	carpet
+러그	rug
+마룻바닥	wooden floor
+나무 바닥	wooden floor
+타일 바닥	tile floor
+벽돌 벽	brick wall
+벽돌	brick wall
+콘크리트	concrete
+조명등	ceiling light
+천장	ceiling
+무도회장	ballroom
+연회장	ballroom
+대연회장	ballroom
+사우나	sauna
+목욕탕	bathhouse
+대중목욕탕	bathhouse
+노천탕	onsen, outdoors
+노천온천	onsen, outdoors
+지하철 안	train interior
+전철 안	train interior
+기차 안	train interior
+열차 안	train interior
+버스 안	bus interior
+차 안	car interior
+자동차 안	car interior
+비행기 안	airplane interior
+우주선 안	spacecraft interior
+조종석	cockpit
+엘리베이터 안	elevator
+길거리	street
+거리에서	street
+밤거리	night, street
+번화가	street, crowd, city
+상점가	shopping district
+도시	city
+시내	city
+도심	city
+대도시	city
+도시 풍경	cityscape
+도시 전경	cityscape
+야경	night, cityscape, city lights
+도시 불빛	city lights
+스카이라인	skyline
+지평선	horizon
+수평선	horizon
+뒷골목	alley
+골목길	alley
+고속도로	highway
+횡단보도	crosswalk
+교차로	road, crosswalk
+신호등	traffic light
+가로등	lamppost
+전봇대	utility pole
+전선	power lines
+자판기	vending machine
+주차장	parking lot
+주유소	gas station
+공사장	construction site
+공장	factory
+빌딩	building
+건물	building
+고층 빌딩	skyscraper
+마천루	skyscraper
+타워	tower
+철탑	transmission tower
+옥탑	rooftop
+지붕	rooftop
+지붕 위	rooftop
+굴뚝	chimney
+발코니	balcony
+베란다	balcony
+테라스	balcony
+정원	garden
+일본 정원	garden, east asian architecture
+안뜰	garden
+마당	garden
+분수	fountain
+광장	town, crowd
+공원	park
+놀이터	playground
+놀이공원	amusement park
+관람차	ferris wheel
+회전목마	carousel
+롤러코스터	roller coaster
+수족관	aquarium
+동물원	zoo
+박물관	museum
+미술관	museum, painting (object)
+기차역	train station
+지하철역	train station, subway station
+역 앞	train station
+승강장	train station, railroad tracks
+철길	railroad tracks
+선로	railroad tracks
+철도 건널목	railroad crossing
+건널목	railroad crossing
+버스 정류장	bus stop
+공항	airport
+활주로	runway
+항구	harbor
+부두	pier
+선착장	pier
+잔교	pier
+시골	rural
+농촌	rural
+농장	farm
+논밭	rice paddy, field
+논두렁	rice paddy
+마을	village
+시골 마을	village, rural
+산책로	path
+오솔길	path
+흙길	dirt road
+비포장도로	dirt road
+돌계단	stone stairs
+돌길	stone walkway
+돌담	stone wall
+울타리	fence
+철조망	barbed wire
+담장	fence
+출입구	doorway
+문간	doorway
+대문	gate
+철문	gate
+아치	arch
+돌다리	bridge
+현수교	suspension bridge
+나무다리	bridge
+구름다리	pedestrian bridge
+흔들다리	suspension bridge
+터널	tunnel
+지하도	tunnel
+하수도	sewer
+묘지	graveyard
+공동묘지	graveyard
+무덤	grave
+비석	tombstone
+캠핑	camping
+캠핑장	camping
+텐트	tent
+모닥불	campfire
+캠프파이어	campfire
+오두막	cabin
+통나무집	cabin
+헛간	barn
+온실	greenhouse
+신사 계단	shrine, stairs
+자연	nature
+숲속	forest
+숲길	forest, path
+삼림	forest
+산림	forest
+밀림	jungle
+정글	jungle
+대나무 숲	bamboo forest
+대숲	bamboo forest
+나무	tree
+큰 나무	tree
+나무 아래	under tree
+나무 그늘	under tree, shade
+그늘	shade
+나무 위	in tree
+나뭇가지	branch
+나뭇잎	leaf
+잎사귀	leaf
+벚꽃	cherry blossoms
+벚나무	cherry blossoms, tree
+벚꽃잎	cherry blossoms, petals
+매화	plum blossoms
+등나무	wisteria
+등꽃	wisteria
+단풍나무	maple tree
+은행나무	ginkgo tree
+은행잎	ginkgo leaf
+소나무	pine tree
+야자수	palm tree
+야자나무	palm tree
+대나무	bamboo
+덩굴	vines
+담쟁이	ivy
+이끼	moss
+풀밭	grass, field
+잔디	grass
+잔디밭	grass
+초원	grasslands
+들판	field
+벌판	field
+평원	field
+꽃밭	flower field
+꽃길	flower field, path
+덤불	bush
+수풀	bush, grass
+풀숲	bush, grass
+산속	mountain, forest
+산꼭대기	mountain
+산 정상	mountain
+산맥	mountainous horizon
+먼 산	mountainous horizon
+설산	mountain, snow
+화산	volcano
+언덕	hill
+언덕 위	hill
+절벽	cliff
+낭떠러지	cliff
+바위	rock
+큰 바위	boulder
+동굴	cave
+협곡	canyon
+계곡	valley
+사막	desert
+오아시스	oasis
+모래사장	beach, sand
+백사장	beach, sand
+모래	sand
+바다	ocean
+바다 위	ocean
+해안	shore
+해안가	shore
+해안선	shore
+갯바위	shore, rock
+파도	waves
+물결	ripples
+수중	underwater
+물속	underwater
+바닷속	underwater
+심해	underwater, dark
+산호초	coral reef
+산호	coral
+무인도	island
+외딴섬	island
+호수	lake
+호숫가	lake
+강가	river
+강변	river
+냇가	stream
+시냇물	stream
+개울	stream
+연못	pond
+폭포	waterfall
+늪지	wetland
+빙하	glacier
+빙산	iceberg
+얼음	ice
+웅덩이	puddle
+물웅덩이	puddle
+물보라	splashing
+물방울	water drop
+거품	bubble
+비눗방울	soap bubbles
+화염	fire
+불길	fire
+불꽃	fire
+불티	embers
+불씨	embers
+용암	lava
+크리스탈	crystal
+깃털	feathers
+찻길	road
+군용 탱크	tank
+자욱한 연기	smoke
+연기가 피어오르	smoke	~
+담배 연기	smoke
+마법진	magic circle
+천국	heaven
+천상	heaven
+지옥	hell
+마왕성	castle, dark
+떠 있는 섬	floating island
+하늘섬	floating island
+공중 섬	floating island
+천공의 성	floating castle
+우주 정거장	space station
+미래 도시	science fiction, city
+미래적	science fiction
+전쟁터	battlefield
+전장	battlefield
+폐허 도시	ruins, city, post-apocalypse
+요정의 숲	fantasy, forest
+마법 숲	fantasy, forest
+장미	rose
+장미꽃	rose
+해바라기	sunflower
+튤립	tulip
+백합	lily (flower)
+연꽃	lotus
+수국	hydrangea
+라벤더	lavender (flower)
+민들레	dandelion
+코스모스	cosmos (flower)
+국화	chrysanthemum
+동백꽃	camellia
+동백	camellia
+나팔꽃	morning glory
+제비꽃	violet (flower)
+데이지	daisy
+카네이션	carnation
+양귀비	poppy (flower)
+피안화	spider lily
+석산	spider lily
+꽃무릇	spider lily
+클로버	clover
+네잎클로버	four-leaf clover
+진달래	pink flower
+철쭉	pink flower
+선인장	cactus
+버섯	mushroom
+꽃잎	petals
+들꽃	flower
+야생화	flower, field
+화분	plant, potted plant
+화초	plant
+관엽식물	potted plant
+고양이	cat
+검은 고양이	black cat
+새끼 고양이	kitten
+강아지	dog
+멍멍이	dog
+작은 새	bird
+새들	bird
+참새	sparrow
+비둘기	pigeon
+까마귀	crow
+갈매기	seagull
+부엉이	owl
+올빼미	owl
+독수리	eagle
+백조	swan
+오리	duck
+두루미	crane (animal)
+공작새	peacock
+앵무새	parrot
+펭귄	penguin
+나비	butterfly
+나비들	butterfly
+잠자리	dragonfly
+반딧불	fireflies
+반딧불이	fireflies
+꿀벌	bee
+무당벌레	ladybug
+물고기	fish
+금붕어	goldfish
+잉어	koi
+고래	whale
+돌고래	dolphin
+상어	shark
+해파리	jellyfish
+거북이	turtle
+문어	octopus
+토끼	rabbit
+여우	fox
+늑대	wolf
+사슴	deer
+말을 탄	horseback riding
+승마	horseback riding
+돼지	pig
+다람쥐	squirrel
+햄스터	hamster
+판다	panda
+호랑이	tiger
+사자	lion
+코끼리	elephant
+기린	giraffe
+원숭이	monkey
+도마뱀	lizard
+개구리	frog
+드래곤	dragon
+유니콘	unicorn
+불사조	phoenix
+피닉스	phoenix
+고슴도치	hedgehog
+너구리	raccoon
+수달	otter
+물개	seal (animal)
+북극곰	polar bear
+박쥐	bat (animal)
+자동차	car
+승용차	car
+스포츠카	sports car
+트럭	truck
+버스	bus
+기차	train
+열차	train
+전철	train
+지하철	subway
+증기기관차	locomotive
+자전거	bicycle
+자전거 타는	riding bicycle
+오토바이	motorcycle
+바이크	motorcycle
+스쿠터	scooter
+보트	boat
+작은 배	boat
+나룻배	boat
+요트	sailboat
+범선	sailing ship
+해적선	pirate ship
+선박	ship
+군함	warship
+잠수함	submarine
+비행기	airplane
+여객기	airplane
+헬리콥터	helicopter
+전투기	fighter jet
+열기구	hot air balloon
+비행선	airship
+우주선	spacecraft
+로켓	rocket
+택시	taxi
+경찰차	police car
+구급차	ambulance
+트랙터	tractor
+마차	carriage
+노면전차	streetcar
+스케이트보드	skateboard
+썰매	sled
+카누	canoe
+곤돌라	gondola
+운전	driving
+운전하는	driving
+# ---- 외형·표정·종족 (954)
+빨간 머리	red hair
+붉은 머리	red hair
+빨강머리	red hair
+빨간색 머리	red hair
+붉은색 머리	red hair
+새빨간 머리	red hair
+적발	red hair
+홍발	red hair
+적갈색 머리	red hair, brown hair
+와인색 머리	red hair
+진홍색 머리	red hair
+분홍 머리	pink hair
+분홍색 머리	pink hair
+핑크 머리	pink hair
+핑크색 머리	pink hair
+연분홍 머리	pink hair
+핑발	pink hair
+금발	blonde hair
+노란 머리	blonde hair
+노랑머리	blonde hair
+노란색 머리	blonde hair
+금색 머리	blonde hair
+블론드	blonde hair
+백금발	blonde hair
+황금빛 머리	blonde hair
+갈색 머리	brown hair
+갈발	brown hair
+밤색 머리	brown hair
+브라운 머리	brown hair
+연갈색 머리	brown hair
+고동색 머리	brown hair
+검은 머리	black hair
+검은색 머리	black hair
+검정 머리	black hair
+까만 머리	black hair
+흑발	black hair
+흑단 머리	black hair
+칠흑 머리	black hair
+파란 머리	blue hair
+푸른 머리	blue hair
+파랑머리	blue hair
+파란색 머리	blue hair
+청발	blue hair
+하늘색 머리	blue hair
+남색 머리	blue hair
+군청색 머리	blue hair
+초록 머리	green hair
+초록색 머리	green hair
+녹색 머리	green hair
+녹발	green hair
+연두색 머리	green hair
+보라 머리	purple hair
+보라색 머리	purple hair
+보랏빛 머리	purple hair
+자주색 머리	purple hair
+연보라 머리	purple hair
+라벤더 머리	purple hair
+흰 머리	white hair
+하얀 머리	white hair
+흰색 머리	white hair
+새하얀 머리	white hair
+백발	white hair
+은발	grey hair
+은색 머리	grey hair
+은빛 머리	grey hair
+회색 머리	grey hair
+회발	grey hair
+잿빛 머리	grey hair
+주황 머리	orange hair
+주황색 머리	orange hair
+오렌지 머리	orange hair
+오렌지색 머리	orange hair
+청록 머리	aqua hair
+청록색 머리	aqua hair
+민트 머리	aqua hair
+민트색 머리	aqua hair
+투톤 머리	two-tone hair
+투톤 헤어	two-tone hair
+그라데이션 머리	gradient hair
+옴브레 머리	gradient hair
+브릿지	streaked hair
+브리지	streaked hair
+이너컬러	colored inner hair
+반반 머리	split-color hair
+멀티컬러 머리	multicolored hair
+무지개 머리	rainbow hair
+끝부분 염색	colored tips
+긴 머리	long hair
+긴머리	long hair
+장발	long hair
+롱헤어	long hair
+아주 긴 머리	very long hair
+엄청 긴 머리	very long hair
+초장발	very long hair
+허리까지 오는 머리	very long hair
+바닥까지 오는 머리	absurdly long hair
+중단발	medium hair
+중간 길이 머리	medium hair
+미디엄 헤어	medium hair
+어깨까지 오는 머리	medium hair
+짧은 머리	short hair
+짧은머리	short hair
+숏컷	short hair
+숏헤어	short hair
+쇼트커트	short hair
+단발	short hair
+단발머리	short hair, bob cut
+칼단발	bob cut
+보브컷	bob cut
+단발 보브	bob cut
+아주 짧은 머리	very short hair
+베리숏	very short hair
+픽시컷	pixie cut
+투블럭	undercut
+투블록	undercut
+버즈컷	buzz cut
+히메컷	hime cut
+공주컷	hime cut
+울프컷	wolf cut
+곱슬머리	curly hair
+곱슬	curly hair
+반곱슬	wavy hair
+웨이브 머리	wavy hair
+웨이브 헤어	wavy hair
+물결 머리	wavy hair
+생머리	straight hair
+스트레이트 머리	straight hair
+부스스한 머리	messy hair
+헝클어진 머리	messy hair
+산발	messy hair
+까치집 머리	messy hair
+풀어헤친 머리	hair down
+머리 푼	hair down
+풀어 내린 머리	hair down
+젖은 머리	wet hair
+흩날리는 머리	floating hair
+바람에 날리는 머리	floating hair
+드릴머리	drill hair
+세로롤	drill hair
+드릴 트윈테일	twin drills
+바보털	ahoge
+아호게	ahoge
+더듬이 머리	antenna hair
+하트 바보털	heart ahoge
+부풀린 머리	big hair
+아프로	afro
+아프로 머리	afro
+드레드	dreadlocks
+레게 머리	dreadlocks
+일자 앞머리	blunt bangs
+일자 뱅	blunt bangs
+뱅헤어	blunt bangs
+처피뱅	short bangs
+짧은 앞머리	short bangs
+긴 앞머리	long bangs
+비대칭 앞머리	asymmetrical bangs
+옆으로 넘긴 앞머리	swept bangs
+넘긴 앞머리	swept bangs
+가르마	parted bangs
+가르마 앞머리	parted bangs
+땋은 앞머리	braided bangs
+옆머리	sidelocks
+이마 깐	forehead
+깐 이마	forehead
+넓은 이마	forehead
+올백	hair slicked back
+올백 머리	hair slicked back
+귀 뒤로 넘긴 머리	hair behind ear
+한쪽 눈 가린 머리	hair over one eye
+한쪽 눈을 가린	hair over one eye
+눈 가린 앞머리	hair over eyes
+앞머리로 눈 가린	hair over eyes
+포니테일	ponytail
+말총머리	ponytail
+하나로 묶은 머리	ponytail
+꽁지머리	short ponytail
+짧은 포니테일	short ponytail
+하이 포니테일	high ponytail
+로우 포니테일	low ponytail
+낮게 묶은 머리	low ponytail
+사이드 포니테일	side ponytail
+옆으로 묶은 머리	side ponytail
+트윈테일	twintails
+양갈래	twintails
+양갈래 머리	twintails
+쌍갈래	twintails
+로우 트윈테일	low twintails
+낮은 양갈래	low twintails
+짧은 트윈테일	short twintails
+투사이드업	two side up
+사이드업	one side up
+땋은 머리	braid
+땋은머리	braid
+브레이드	braid
+디스코 머리	braid
+한 갈래 땋은 머리	single braid
+외가닥 땋은 머리	single braid
+양갈래 땋은 머리	twin braids
+양갈래 땋기	twin braids
+옆으로 땋은 머리	side braid
+사이드 브레이드	side braid
+왕관 땋기	crown braid
+크라운 브레이드	crown braid
+똥머리	hair bun
+번 헤어	hair bun
+양쪽 똥머리	double bun
+더블 번	double bun
+경단 머리	double bun
+오당고	double bun
+만두 머리	double bun
+올림머리	updo
+업스타일	updo
+반묶음	half updo
+하프업	half updo
+머리 묶	tying hair	~
+머리를 묶	tying hair	~
+머리 넘기	adjusting hair	~
+머리를 넘기	adjusting hair	~
+머리 빗	brushing hair	~
+머리를 빗	brushing hair	~
+머리 말리	drying hair	~
+머리를 말리	drying hair	~
+머리 감	washing hair	~
+머리를 감	washing hair	~
+파란 눈	blue eyes
+푸른 눈	blue eyes
+파란색 눈	blue eyes
+파란 눈동자	blue eyes
+푸른 눈동자	blue eyes
+벽안	blue eyes
+청안	blue eyes
+빨간 눈	red eyes
+붉은 눈	red eyes
+빨간색 눈	red eyes
+빨간 눈동자	red eyes
+붉은 눈동자	red eyes
+적안	red eyes
+진홍색 눈	red eyes
+초록 눈	green eyes
+초록색 눈	green eyes
+녹색 눈	green eyes
+초록 눈동자	green eyes
+녹색 눈동자	green eyes
+녹안	green eyes
+에메랄드 눈	green eyes
+갈색 눈	brown eyes
+갈색 눈동자	brown eyes
+밤색 눈	brown eyes
+검은 눈	black eyes
+검은색 눈	black eyes
+검은 눈동자	black eyes
+까만 눈동자	black eyes
+흑안	black eyes
+노란 눈	yellow eyes
+노란색 눈	yellow eyes
+노란 눈동자	yellow eyes
+금색 눈	yellow eyes
+금색 눈동자	yellow eyes
+황금색 눈	yellow eyes
+금안	yellow eyes
+호박색 눈	yellow eyes
+보라 눈	purple eyes
+보라색 눈	purple eyes
+보라색 눈동자	purple eyes
+보랏빛 눈	purple eyes
+자주색 눈	purple eyes
+분홍 눈	pink eyes
+분홍색 눈	pink eyes
+핑크 눈	pink eyes
+분홍색 눈동자	pink eyes
+주황 눈	orange eyes
+주황색 눈	orange eyes
+오렌지색 눈	orange eyes
+회색 눈	grey eyes
+회색 눈동자	grey eyes
+은색 눈	grey eyes
+은색 눈동자	grey eyes
+은안	grey eyes
+청록 눈	aqua eyes
+청록색 눈	aqua eyes
+민트색 눈	aqua eyes
+오드아이	heterochromia
+홍채이색	heterochromia
+짝눈	heterochromia
+양쪽 눈 색이 다른	heterochromia
+검은 흰자	black sclera
+흰자가 검은	black sclera
+하트 눈	heart-shaped pupils
+하트 동공	heart-shaped pupils
+눈이 하트	heart-shaped pupils
+별 눈	star-shaped pupils
+별 동공	star-shaped pupils
+십자 동공	cross-shaped pupils
+꽃 동공	flower-shaped pupils
+문양 동공	symbol-shaped pupils
+세로 동공	slit pupils
+뱀눈	slit pupils
+고양이 눈	slit pupils
+고리 눈	ringed eyes
+빛나는 눈	glowing eyes
+눈이 빛나는	glowing eyes
+한쪽 눈이 빛나는	glowing eye
+하이라이트 없는 눈	empty eyes
+죽은 눈	empty eyes
+동태눈	empty eyes
+텅 빈 눈	empty eyes
+넋 나간	empty eyes
+동공 없는	no pupils
+눈동자 없는	no pupils
+작은 동공	constricted pupils
+동공 수축	constricted pupils
+동공 확장	dilated pupils
+반짝이는 눈	sparkling eyes
+초롱초롱한 눈	sparkling eyes
+충혈된 눈	bloodshot eyes
+다크서클	bags under eyes
+처진 눈	tareme
+처진눈	tareme
+순한 눈매	tareme
+올라간 눈	tsurime
+째진 눈	tsurime
+고양이 눈매	tsurime
+날카로운 눈매	tsurime
+치켜 올라간 눈	tsurime
+반쯤 감긴 눈	half-closed eyes
+반눈	half-closed eyes
+졸린 눈	half-closed eyes
+실눈	squinting
+가늘게 뜬 눈	narrowed eyes
+눈을 가늘게	narrowed eyes	~
+크게 뜬 눈	wide-eyed
+눈을 크게 뜬	wide-eyed
+눈 감	closed eyes	~
+눈을 감	closed eyes	~
+감은 눈	closed eyes
+한쪽 눈 감	one eye closed	~
+눈웃음	smile, closed eyes
+긴 속눈썹	long eyelashes
+속눈썹	eyelashes
+두꺼운 눈썹	thick eyebrows
+짙은 눈썹	thick eyebrows
+짧은 눈썹	short eyebrows
+마로마유	short eyebrows
+안대	eyepatch
+세 번째 눈	third eye
+제3의 눈	third eye
+외눈	one-eyed
+외눈박이	cyclops
+눈 뒤집	rolling eyes	~
+흰자 보이	rolling eyes	~
+뱅글뱅글 눈	@ @
+빙글빙글 눈	@ @
+거유	large breasts
+큰 가슴	large breasts
+가슴이 큰	large breasts
+가슴 큰	large breasts
+풍만한 가슴	large breasts
+폭유	huge breasts
+아주 큰 가슴	huge breasts
+초거유	gigantic breasts
+미유	medium breasts
+적당한 가슴	medium breasts
+보통 가슴	medium breasts
+빈유	small breasts
+작은 가슴	small breasts
+납작한 가슴	flat chest
+평평한 가슴	flat chest
+처진 가슴	sagging breasts
+밑가슴	underboob
+옆가슴	sideboob
+큰 유륜	large areolae
+함몰 유두	inverted nipples
+부푼 유두	puffy nipples
+글래머	curvy
+글래머러스	curvy
+육덕	curvy, plump
+육감적	curvy
+풍만	curvy	~
+볼륨감 있는 몸매	curvy
+S라인	curvy
+근육질	muscular
+근육녀	muscular female
+근육 여자	muscular female
+근육질 여성	muscular female
+복근	abs
+식스팩	abs
+탄탄한 몸	toned
+탄탄한 몸매	toned
+잔근육	toned
+슬렌더	skinny
+마른 몸	skinny
+마른 체형	skinny
+깡마른	skinny
+늘씬한	long legs, skinny
+통통한	plump
+통통	plump	~
+포동포동	plump
+뚱뚱	fat	~
+넓은 골반	wide hips
+큰 골반	wide hips
+골반이 넓은	wide hips
+엄청 큰 엉덩이	huge ass
+거대 엉덩이	huge ass
+빵댕이	ass
+두꺼운 허벅지	thick thighs
+굵은 허벅지	thick thighs
+꿀벅지	thick thighs
+잘록한 허리	narrow waist
+개미허리	narrow waist
+가는 허리	narrow waist
+긴 다리	long legs
+각선미	long legs
+키 큰	tall
+키가 큰	tall
+장신	tall
+장신 여성	tall female
+키 작은	petite
+키가 작은	petite
+아담한	petite
+성숙한	mature female
+성숙한 여성	mature female
+거인 여성	giantess
+여자 거인	giantess
+거대 여성	giantess
+소인	minigirl
+임신	pregnant
+임신한	pregnant
+임산부	pregnant
+보테바라	pregnant
+겨털	armpit hair
+겨드랑이 털	armpit hair
+체모	body hair
+갈색 피부	dark skin
+까무잡잡	dark skin	~
+가무잡잡	dark skin	~
+검은 피부	dark skin
+어두운 피부	dark skin
+구릿빛 피부	tan
+갈색 피부 여성	dark-skinned female
+흑갈색 피부	very dark skin
+태닝	tan
+선탠	tan
+검게 탄	tan
+그을린 피부	tan
+태닝 자국	tanlines
+탄 자국	tanlines
+탄라인	tanlines
+비키니 자국	tanlines
+수영복 자국	tanlines
+하얀 피부	pale skin
+흰 피부	pale skin
+뽀얀 피부	pale skin
+창백한 피부	pale skin
+백옥 피부	pale skin
+새하얀 피부	pale skin
+창백한 얼굴	turn pale
+질린 얼굴	turn pale
+파란 피부	blue skin
+푸른 피부	blue skin
+초록 피부	green skin
+녹색 피부	green skin
+빨간 피부	red skin
+붉은 피부	red skin
+회색 피부	grey skin
+보라색 피부	purple skin
+윤기 나는 피부	shiny skin
+반짝이는 피부	shiny skin
+번들거리	shiny skin	~
+오일 바른	oiled
+비늘	scales
+눈물점	mole under eye
+눈밑 점	mole under eye
+입가 점	mole under mouth
+입술 점	mole under mouth
+가슴 점	mole on breast
+주근깨	freckles
+송곳니	fang
+덧니	fang
+뾰족한 송곳니	fangs
+상어 이빨	sharp teeth
+뾰족한 이빨	sharp teeth
+날카로운 이빨	sharp teeth
+톱니 이빨	sharp teeth
+두꺼운 입술	thick lips
+도톰한 입술	thick lips
+긴 혀	long tongue
+갈라진 혀	forked tongue
+고양이 입	:3
+세모 입	triangle mouth
+물결 입	wavy mouth
+뾰족귀	pointy ears
+뾰족 귀	pointy ears
+뾰족한 귀	pointy ears
+엘프 귀	pointy ears
+긴 귀	long pointy ears
+미소	smile
+미소 짓	smile	~
+미소를 짓	smile	~
+웃음	smile
+웃는 얼굴	smile
+방긋	smile
+생긋	smile
+싱긋	smile
+빙그레	smile
+흐뭇	smile	~
+활짝 웃	smile, open mouth	~
+환하게 웃	smile, open mouth	~
+씨익	grin
+이를 드러내고 웃	grin	~
+비웃	smirk	~
+비웃음	smirk
+썩소	smirk
+냉소	smirk
+히죽	smirk	~
+깔깔	laughing
+폭소	laughing
+박장대소	laughing
+크게 웃	laughing	~
+킥킥	giggling
+키득	giggling	~
+우쭐	smug	~
+의기양양	smug
+득의양양	smug
+거만한	smug
+도야가오	smug
+잘난 척	smug
+사악한 미소	evil smile
+음흉한 미소	evil smile
+악당 미소	evil smile
+광기 어린 미소	crazy smile
+광기	crazy eyes
+미친 눈	crazy eyes
+얀데레	yandere
+츤데레	tsundere
+쿨데레	kuudere
+유혹하는 미소	seductive smile
+유혹적인	seductive smile
+요염	seductive smile	~
+매혹적인	seductive smile
+섹시한 표정	seductive smile
+야한 표정	naughty face
+음란한 표정	naughty face
+음탕한 표정	naughty face
+녹아내린 표정	torogao
+트로가오	torogao
+황홀	ecstasy	~
+행복한	happy
+행복해	happy	~
+기쁜	happy
+기뻐	happy	~
+즐거운	happy
+신난	excited
+들뜬	excited
+기쁨의 눈물	happy tears
+슬픈	sad
+슬퍼	sad	~
+슬픔	sad
+울상	sad, frown
+시무룩	sad	~
+풀 죽은	sad
+우울	depressed	~
+절망	despair
+눈물	tears
+눈물방울	tears
+눈물 흘리	tears	~
+눈물을 흘리	tears	~
+눈물범벅	tears, crying
+눈물 콧물	tears, snot
+콧물	snot
+울음	crying
+울고 있	crying	~
+울면서	crying
+울어	crying	~
+엉엉	crying
+오열	crying, streaming tears
+펑펑 울	crying, streaming tears	~
+흐느끼	crying, sobbing	~
+흐느낌	sobbing
+울먹	tearing up	~
+글썽	tearing up	~
+눈물이 맺힌	tearing up
+눈물 맺힌	tearing up
+화가 난	angry
+화남	angry
+분노	angry
+격노	angry
+빡친	angry
+열받	angry	~
+짜증	annoyed	~
+귀찮	annoyed	~
+불만스러	annoyed	~
+노려보	glaring	~
+째려보	glaring	~
+흘겨보	glaring	~
+찡그	frown	~
+찌푸	frown	~
+인상 쓰	frown	~
+인상을 쓰	frown	~
+토라	pout	~
+삐친	pout
+뾰로통	pout	~
+입술 내밀	pout	~
+입술을 내밀	pout	~
+볼 부풀	puffy cheeks	~
+볼을 부풀	puffy cheeks	~
+혐오	disgust	~
+역겨	disgust	~
+질색	disgust	~
+경멸	disdain	~
+질투	jealous	~
+놀란	surprised
+놀라는	surprised
+놀란 표정	surprised
+깜짝 놀	surprised	~
+경악	surprised, wide-eyed	~
+충격받	surprised	~
+겁먹	scared	~
+겁에 질	scared	~
+무서워	scared	~
+두려워	scared	~
+공포에 질	scared	~
+떨고 있	trembling	~
+부들부들	trembling
+벌벌	trembling
+수줍	shy	~
+쑥스러	embarrassed	~
+민망	embarrassed	~
+당황	flustered	~
+허둥지둥	flustered
+긴장	nervous	~
+초조	nervous	~
+조마조마	nervous
+불안한	worried
+식은땀	nervous sweating
+무표정	expressionless
+포커페이스	expressionless
+차가운 표정	expressionless
+덤덤한	expressionless
+진지한	serious
+진지하게	serious
+심각한	serious
+결연	determined	~
+단호한	determined
+멍한	blank stare
+멍하니	blank stare
+멍때리	blank stare	~
+어리둥절	confused
+의아	confused	~
+갸웃	head tilt	~
+고개를 갸웃	head tilt	~
+생각에 잠긴	thinking
+골똘	thinking	~
+지루	bored	~
+심심	bored	~
+지친	exhausted
+녹초	exhausted
+기진맥진	exhausted
+피곤	exhausted	~
+졸음	sleepy
+비몽사몽	sleepy
+나른	sleepy	~
+취한	drunk
+술 취한	drunk
+만취	drunk
+최면	hypnosis
+세뇌	mind control
+고통스러	pain	~
+괴로워	pain	~
+비명	screaming
+소리 지르	shouting	~
+소리를 지르	shouting	~
+외치	shouting	~
+고함	shouting
+한숨	sigh
+재채기	sneezing
+입 벌	open mouth	~
+입을 벌	open mouth	~
+입 다문	closed mouth
+입을 다문	closed mouth
+혀 내밀	tongue out	~
+혀를 내밀	tongue out	~
+입맛 다시	licking lips	~
+입술 핥	licking lips	~
+입술을 핥	licking lips	~
+이를 악물	clenched teeth	~
+이 악물	clenched teeth	~
+뽀뽀 입	puckered lips
+홍조	blush
+얼굴 붉	blush	~
+얼굴을 붉	blush	~
+얼굴이 붉	blush	~
+볼 빨개	blush	~
+볼이 빨개	blush	~
+볼이 붉	blush	~
+얼굴 빨개	blush	~
+얼굴이 빨개	blush	~
+상기된	blush
+새빨개	full-face blush	~
+얼굴이 새빨	full-face blush	~
+귀까지 빨개	full-face blush	~
+땀 흘리	sweat	~
+땀을 흘리	sweat	~
+땀에 젖	sweat, wet	~
+땀방울	sweat
+구슬땀	sweat
+땀범벅	very sweaty
+땀투성이	very sweaty
+침 흘리	drooling	~
+침을 흘리	drooling	~
+군침	drooling
+침 범벅	saliva
+타액	saliva
+침 줄	saliva trail
+코피	nosebleed
+헐떡	heavy breathing	~
+거친 숨	heavy breathing
+숨 가쁜	heavy breathing
+숨을 몰아쉬	heavy breathing	~
+흥분	blush, heavy breathing	~
+발정	in heat	~
+눈 비비	rubbing eyes	~
+눈을 비비	rubbing eyes	~
+동물 귀	animal ears
+동물귀	animal ears
+짐승 귀	animal ears
+케모미미	animal ears
+고양이 꼬리	cat tail
+고양이 소녀	cat girl
+캣걸	cat girl
+묘인	cat girl
+고양이 수인	cat girl
+여우 귀	fox ears
+여우귀	fox ears
+여우 꼬리	fox tail
+여우 소녀	fox girl
+여우 수인	fox girl
+구미호	kitsune, fox girl, multiple tails
+키츠네	kitsune
+꼬리 여러 개	multiple tails
+아홉 꼬리	multiple tails
+개 귀	dog ears
+강아지 귀	dog ears
+개 꼬리	dog tail
+강아지 꼬리	dog tail
+개 소녀	dog girl
+강아지 소녀	dog girl
+견인	dog girl
+늑대 귀	wolf ears
+늑대 꼬리	wolf tail
+늑대 소녀	wolf girl
+늑대 수인	wolf girl
+늑대인간	werewolf
+토끼 귀	rabbit ears
+토끼귀	rabbit ears
+토끼 꼬리	rabbit tail
+토끼 소녀	rabbit girl
+토끼 수인	rabbit girl
+소 뿔	cow horns
+젖소 소녀	cow girl
+곰 귀	bear ears
+너구리 귀	raccoon ears
+너구리 꼬리	raccoon tail
+타누키	tanuki
+쥐 귀	mouse ears
+쥐 꼬리	mouse tail
+다람쥐 꼬리	squirrel tail
+사자 귀	lion ears
+호랑이 귀	tiger ears
+호랑이 꼬리	tiger tail
+호랑이 소녀	tiger girl
+양 뿔	sheep horns
+사슴 뿔	antlers
+사슴 귀	deer ears
+말 꼬리	horse tail
+원숭이 꼬리	monkey tail
+가짜 동물 귀	fake animal ears
+동물귀 머리띠	fake animal ears
+고양이 귀 머리띠	fake animal ears, cat ears
+토끼 귀 머리띠	fake animal ears, rabbit ears
+수인	animal ears
+퍼리	furry
+케모노	furry
+꼬리	tail
+꼬리 흔들	tail wagging	~
+꼬리를 흔들	tail wagging	~
+뿔 달린	horns
+뿔이 난	horns
+악마 뿔	demon horns
+용 뿔	dragon horns
+드래곤 뿔	dragon horns
+외뿔	single horn
+유니콘 뿔	single horn
+날개	wings
+날개 달린	wings
+천사 날개	angel wings
+악마 날개	demon wings
+박쥐 날개	bat wings
+깃털 날개	feathered wings
+나비 날개	butterfly wings
+요정 날개	fairy wings
+용 날개	dragon wings
+드래곤 날개	dragon wings
+검은 날개	black wings
+흰 날개	white wings
+하얀 날개	white wings
+작은 날개	mini wings
+머리 날개	head wings
+한쪽 날개	single wing
+기계 날개	mechanical wings
+얼음 날개	ice wings
+빛의 날개	energy wings
+헤일로	halo
+천사 고리	halo
+천사링	halo
+악마 꼬리	demon tail
+용 꼬리	dragon tail
+드래곤 꼬리	dragon tail
+도마뱀 꼬리	lizard tail
+상어 꼬리	fish tail
+엘프	elf, pointy ears
+하이엘프	elf, pointy ears
+다크엘프	dark elf, dark skin, pointy ears
+악마	demon
+악마 소녀	demon girl
+마족	demon
+소악마	demon girl
+천사	angel
+타천사	fallen angel
+뱀파이어	vampire
+흡혈귀	vampire
+로봇	robot
+로봇 소녀	robot girl
+안드로이드	android
+사이보그	cyborg
+기계 팔	mechanical arms
+의수	prosthetic arm
+의족	prosthetic leg
+로봇 관절	robot joints
+구체관절	doll joints
+메카무스메	mecha musume
+인어	mermaid
+인어 공주	mermaid
+하피	harpy
+라미아	lamia
+아라크네	arachne
+켄타우로스	centaur
+슬라임 소녀	slime girl
+드래곤 소녀	dragon girl
+용 소녀	dragon girl
+용인	dragon girl
+용족	dragon girl
+요정	fairy
+유령	ghost
+귀신	ghost
+좀비	zombie
+언데드	undead
+해골	skeleton
+강시	jiangshi
+유키온나	yuki onna
+설녀	yuki onna
+오니	oni
+도깨비	oni
+고블린	goblin
+오크	orc
+몬스터걸	monster girl
+몬스터 소녀	monster girl
+몬무스	monster girl
+상어 소녀	shark girl
+거미 소녀	spider girl
+벌 소녀	bee girl
+곤충 소녀	arthropod girl
+식물 소녀	plant girl
+드라이어드	dryad
+외계인	alien
+화장	makeup
+화장한	makeup
+진한 화장	makeup
+메이크업	makeup
+립스틱	lipstick
+빨간 립스틱	lipstick, red lips
+붉은 입술	red lips
+빨간 입술	red lips
+검은 립스틱	black lips
+아이섀도	eyeshadow
+아이섀도우	eyeshadow
+아이라인	eyeliner
+아이라이너	eyeliner
+마스카라	mascara
+볼터치	blush stickers
+페이스 페인트	facepaint
+페이스페인팅	facepaint
+매니큐어	nail polish
+네일	nail polish
+네일아트	nail art
+빨간 매니큐어	red nails
+검은 매니큐어	black nails
+손톱	fingernails
+긴 손톱	long fingernails
+날카로운 손톱	sharp fingernails
+페디큐어	toenail polish
+문신	tattoo
+타투	tattoo
+문신한	tattoo
+하트 문신	heart tattoo
+팔 문신	arm tattoo
+등 문신	back tattoo
+어깨 문신	shoulder tattoo
+얼굴 문신	facial tattoo
+다리 문신	leg tattoo
+가슴 문신	chest tattoo
+목 문신	neck tattoo
+이레즈미	irezumi
+부족 문신	tribal tattoo
+몸에 낙서	body writing
+바를 정	tally, body writing
+피어싱	piercing
+귀 피어싱	ear piercing
+배꼽 피어싱	navel piercing
+혀 피어싱	tongue piercing
+유두 피어싱	nipple piercing
+젖꼭지 피어싱	nipple piercing
+코 피어싱	nose piercing
+입술 피어싱	lip piercing
+눈썹 피어싱	eyebrow piercing
+귀걸이	earrings
+흉터	scar
+얼굴 흉터	scar on face
+눈 흉터	scar across eye
+눈 위 흉터	scar across eye
+가슴 흉터	scar on chest
+배 흉터	scar on stomach
+반창고	bandaid
+코 반창고	bandaid on nose
+볼 반창고	bandaid on face
+붕대	bandages
+상처	injury
+상처투성이	injury
+멍자국	bruise
+멍든	bruise
+화상 자국	burn scar
+키스마크	hickey
+고양이 귀	cat ears
+흰 셔츠	white shirt
+하얀 셔츠	white shirt
+숏스택	shortstack
+통조림	canned food
+깡통	can
+과자	snack
+시계	clock
+빵	bread
+책	book
+칼	knife
+활	bow (weapon)
+와인색	wine
+# ---- 옷·장신구·소품 (1414)
+셔츠	shirt
+와이셔츠	collared shirt, white shirt
+드레스셔츠	dress shirt
+블라우스	blouse
+티셔츠	t-shirt
+반팔	short sleeves
+반팔티	t-shirt, short sleeves
+긴팔	long sleeves
+민소매	sleeveless
+나시	tank top, sleeveless
+탱크톱	tank top
+크롭티	crop top, midriff
+크롭탑	crop top, midriff
+배꼽티	crop top, midriff
+튜브톱	tube top
+홀터넥	halterneck
+오프숄더	off-shoulder shirt, bare shoulders
+어깨 드러낸	bare shoulders
+터틀넥	turtleneck
+목폴라	turtleneck
+폴라티	turtleneck
+스웨터	sweater
+니트	sweater
+리브 니트	ribbed sweater
+버진킬러 스웨터	virgin killer sweater
+가디건	cardigan
+카디건	cardigan
+후드티	hoodie
+후디	hoodie
+후드집업	hoodie, open hoodie
+맨투맨	sweater
+조끼	vest
+베스트	vest
+스웨터 조끼	sweater vest
+캐미솔	camisole
+코르셋	corset
+언더버스트	underbust
+뷔스티에	bustier
+폴로셔츠	polo shirt
+하와이안 셔츠	hawaiian shirt
+체크 셔츠	plaid shirt
+네이비 칼라	sailor collar
+세일러 칼라	sailor collar
+바지	pants
+긴바지	pants
+청바지	jeans, denim
+반바지	shorts
+청반바지	denim shorts
+핫팬츠	short shorts
+돌핀팬츠	dolphin shorts
+레깅스	leggings
+요가바지	yoga pants
+트레이닝 바지	track pants
+추리닝 바지	track pants
+정장 바지	pants, formal clothes
+치마	skirt
+스커트	skirt
+미니스커트	miniskirt
+미니 치마	miniskirt
+짧은 치마	miniskirt
+롱스커트	long skirt
+긴 치마	long skirt
+플리츠스커트	pleated skirt
+주름치마	pleated skirt
+펜슬스커트	pencil skirt
+타이트스커트	pencil skirt
+마이크로 미니스커트	microskirt
+멜빵	suspenders
+멜빵바지	overalls
+오버롤	overalls
+멜빵치마	suspender skirt
+블루머	bloomers
+부루마	buruma
+스패츠	bike shorts
+바이크 쇼츠	bike shorts
+하카마	hakama skirt
+원피스	dress
+드레스	dress
+웨딩드레스	wedding dress
+이브닝드레스	evening gown
+파티 드레스	dress, formal clothes
+선드레스	sundress
+여름 원피스	sundress
+니트 원피스	sweater dress
+스웨터 원피스	sweater dress
+에이프런 드레스	pinafore dress
+피나포어	pinafore dress
+점퍼스커트	pinafore dress
+점프수트	jumpsuit
+레오타드	leotard
+바디수트	bodysuit
+플러그수트	plugsuit
+바디스타킹	bodystocking
+캣슈트	latex bodysuit
+고스 드레스	goth fashion
+프릴 드레스	frilled dress
+레이스 드레스	lace dress
+코트	coat
+트렌치코트	trench coat
+롱코트	long coat
+더플코트	duffel coat
+모피 코트	fur coat
+털코트	fur coat
+패딩	winter coat, down jacket
+롱패딩	winter coat
+재킷	jacket
+자켓	jacket
+가죽 재킷	leather jacket
+가죽 자켓	leather jacket
+라이더 재킷	leather jacket
+청재킷	denim jacket
+청자켓	denim jacket
+블레이저	blazer
+야구 점퍼	letterman jacket
+과잠	letterman jacket
+스타디움 점퍼	letterman jacket
+트랙 재킷	track jacket
+항공 점퍼	bomber jacket
+봄버 재킷	bomber jacket
+점퍼	jacket
+망토	cape
+케이프	capelet
+로브	robe
+판초	poncho
+목도리	scarf
+머플러	scarf
+스카프	scarf
+네커치프	neckerchief
+반다나	bandana
+우비	raincoat
+비옷	raincoat
+레인코트	raincoat
+어깨에 걸친 재킷	jacket on shoulders
+어깨에 걸친	jacket on shoulders
+정장	suit, formal clothes
+수트	suit
+양복	suit
+비즈니스 정장	business suit
+여성 정장	skirt suit
+스커트 정장	skirt suit
+턱시도	tuxedo
+넥타이	necktie
+나비넥타이	bowtie
+보타이	bowtie
+리본 타이	neck ribbon
+목 리본	neck ribbon
+넥 리본	neck ribbon
+셔츠 칼라	collared shirt
+오피스룩	office lady
+오피스 레이디	office lady
+군복	military uniform
+경찰복	police uniform
+경찰 제복	police uniform
+여경	police, policewoman
+소방관	firefighter
+승무원	flight attendant
+스튜어디스	flight attendant
+교복	school uniform
+세일러복	serafuku
+세라복	serafuku
+세일러 교복	serafuku
+블레이저 교복	school uniform, blazer
+학생복	school uniform
+가쿠란	gakuran
+학교 수영복	school swimsuit
+스쿨미즈	school swimsuit
+체육복	gym uniform
+운동복	sportswear
+트레이닝복	track suit
+추리닝	track suit
+츄리닝	track suit
+져지	track jacket
+저지	track jacket
+테니스복	tennis uniform
+치어리더	cheerleader
+치어리더 복	cheerleader
+요가복	sportswear, yoga pants
+스포츠 브라	sports bra
+경영 수영복	competition swimsuit
+경기용 수영복	competition swimsuit
+야구복	baseball uniform
+축구 유니폼	soccer uniform
+농구 유니폼	basketball uniform
+도복	dougi
+태권도복	dougi
+유도복	judo
+레슬링복	wrestling outfit
+래시가드	rash guard
+잠수복	wetsuit
+웻슈트	wetsuit
+잠옷	pajamas
+파자마	pajamas
+네글리제	negligee
+나이트가운	nightgown
+슬립	chemise
+목욕가운	bathrobe
+배스로브	bathrobe
+샤워가운	bathrobe
+가운	robe
+기모노 잠옷	yukata
+수면안대	sleep mask
+동물 잠옷	animal costume
+키구루미	kigurumi
+팬티	panties
+여자 팬티	panties
+끈팬티	string panties
+티팬티	thong
+지스트링	g-string
+사이드타이 팬티	side-tie panties
+레이스 팬티	lace panties
+줄무늬 팬티	striped panties
+흰 팬티	white panties
+검은 팬티	black panties
+보이숏	boyshort panties
+브라	bra
+브래지어	bra
+레이스 브라	lace bra
+프론트훅 브라	front-hook bra
+가슴 붕대	sarashi, chest sarashi
+사라시	sarashi
+훈도시	fundoshi
+니플 패치	pasties
+젖꼭지 패치	pasties
+가터 스트랩	garter straps
+가터	garter straps
+속치마	petticoat
+페티코트	petticoat
+슬립 속옷	chemise
+캐미	camisole
+베이비돌	babydoll
+테디	teddy (lingerie)
+트렁크	male underwear, boxers
+사각팬티	boxers
+삼각팬티	briefs
+복서	boxers
+원피스 수영복	one-piece swimsuit
+마이크로비키니	micro bikini
+끈 비키니	string bikini
+슬링샷 수영복	slingshot swimsuit
+프론트타이 비키니	front-tie bikini top
+사이드타이 비키니	side-tie bikini bottom
+하이레그	highleg
+비키니 아머	bikini armor
+수영모	swim cap
+수경	goggles
+물안경	goggles
+비키니 상의	bikini top only
+비키니 하의	bikini bottom only
+래쉬가드	rash guard
+신발	shoes
+운동화	sneakers
+스니커즈	sneakers
+스니커	sneakers
+구두	shoes, loafers
+로퍼	loafers
+하이힐	high heels
+펌프스	pumps
+킬힐	high heels, stiletto heels
+스틸레토	stiletto heels
+웨지힐	wedge heels
+플랫폼 슈즈	platform heels
+통굽	platform heels
+부츠	boots
+롱부츠	thigh boots
+사이하이 부츠	thigh boots
+니하이 부츠	knee boots
+앵클부츠	ankle boots
+워커	combat boots
+군화	combat boots
+하이힐 부츠	high heel boots
+샌들	sandals
+슬리퍼	slippers
+실내화	uwabaki
+우와바키	uwabaki
+쪼리	flip-flops
+조리	zouri
+게다	geta
+나막신	geta
+메리제인	mary janes
+장화	rubber boots
+레인부츠	rubber boots
+발레슈즈	ballet slippers
+토슈즈	ballet slippers
+신발 벗은	unworn shoes
+신발 한 짝	single shoe
+양말	socks
+발목양말	ankle socks
+무릎양말	kneehighs
+니하이	kneehighs
+루즈삭스	loose socks
+스타킹	pantyhose
+검은 스타킹	black pantyhose
+검스	black pantyhose
+흰 스타킹	white pantyhose
+흰스	white pantyhose
+살색 스타킹	brown pantyhose
+살스	brown pantyhose
+망사 스타킹	fishnet pantyhose
+그물 스타킹	fishnet pantyhose
+찢어진 스타킹	torn pantyhose
+밴드 스타킹	thighhighs
+허벅지 스타킹	thighhighs
+검은 니삭스	black thighhighs
+흰 니삭스	white thighhighs
+줄무늬 양말	striped socks
+줄무늬 니삭스	striped thighhighs
+레그워머	leg warmers
+토시	arm warmers
+팔토시	arm warmers
+타비	tabi
+버선	tabi
+모자	hat
+야구모자	baseball cap
+캡모자	baseball cap
+볼캡	baseball cap
+비니	beanie
+털모자	beanie
+베레모	beret
+밀짚모자	straw hat
+마녀 모자	witch hat
+산타 모자	santa hat
+실크햇	top hat
+중산모	bowler hat
+페도라	fedora
+중절모	fedora
+버킷햇	bucket hat
+벙거지	bucket hat
+선바이저	visor cap
+썬캡	visor cap
+헬멧	helmet
+왕관	crown
+작은 왕관	mini crown
+티아라	tiara
+간호사 모자	nurse cap
+경찰 모자	police hat
+군모	military hat
+해적 모자	pirate hat
+카우보이 모자	cowboy hat
+챙모자	sun hat
+챙 넓은 모자	sun hat
+선햇	sun hat
+후드	hood
+후드 쓴	hood up
+요리사 모자	chef hat
+셰프 모자	chef hat
+학사모	mortarboard
+사관모	peaked cap
+피크드 캡	peaked cap
+고양이 모자	animal hat
+동물 모자	animal hat
+귀마개	earmuffs
+보닛	bonnet
+삿갓	rice hat
+머리띠	hairband
+헤어밴드	hairband
+리본	ribbon
+머리 리본	hair ribbon
+헤어 리본	hair ribbon
+머리 나비리본	hair bow
+나비리본	bow
+헤어핀	hairclip
+머리핀	hairclip
+실핀	hairpin
+똑딱핀	hairclip
+머리 장식	hair ornament
+헤어 액세서리	hair ornament
+머리끈	hair tie
+고무줄	hair tie
+곱창밴드	scrunchie
+슈슈	scrunchie
+비녀	hair stick
+칸자시	kanzashi
+머리꽃	hair flower
+꽃 머리장식	hair flower
+화관	head wreath
+꽃관	flower wreath
+베일	veil
+면사포	bridal veil
+메이드 머리띠	maid headdress
+메이드 헤드드레스	maid headdress
+헤드드레스	headdress
+토끼귀 머리띠	fake animal ears, rabbit ears
+고양이귀 머리띠	fake animal ears, cat ears
+가짜 동물귀	fake animal ears
+뿔 머리띠	fake horns
+머리 위 고글	goggles on head
+고글	goggles
+선글라스 머리에	eyewear on head
+헤어 클립	hairclip
+X자 핀	x hair ornament
+별 핀	star hair ornament
+하트 핀	heart hair ornament
+목걸이	necklace
+펜던트	pendant
+초커	choker
+리본 초커	ribbon choker
+귀고리	earrings
+반지	ring
+결혼반지	wedding ring
+팔찌	bracelet
+발찌	anklet
+브로치	brooch
+손목시계	wristwatch
+진주 목걸이	pearl necklace
+십자가 목걸이	cross necklace
+보석	gem
+가슴 보석	jewelry
+장신구	jewelry
+액세서리	jewelry
+완장	armband
+팔찌 장식	armlet
+팔뚝 띠	armlet
+허벅지 띠	thigh strap
+허벅지 끈	thigh strap
+레그 가터	bridal garter
+목방울	neck bell
+방울 목걸이	neck bell
+목걸이 방울	neck bell
+개목걸이	collar
+가죽 목걸이	collar
+스파이크 목걸이	spiked collar
+배지	badge
+명찰	name tag
+이름표	name tag
+사원증	lanyard, id card
+목걸이 사원증	lanyard
+안경	glasses
+선글라스	sunglasses
+썬글라스	sunglasses
+둥근 안경	round eyewear
+동그란 안경	round eyewear
+반무테 안경	semi-rimless eyewear
+반무테	semi-rimless eyewear
+뿔테 안경	black-framed eyewear
+검은 뿔테	black-framed eyewear
+무테 안경	rimless eyewear
+빨간 안경	red-framed eyewear
+모노클	monocle
+외알 안경	monocle
+의료용 안대	medical eyepatch
+안경 벗는	removing eyewear
+안경 고쳐 쓰는	adjusting eyewear
+안경 올리는	adjusting eyewear
+장갑	gloves
+흰 장갑	white gloves
+검은 장갑	black gloves
+긴 장갑	elbow gloves
+오페라 장갑	elbow gloves
+팔꿈치 장갑	elbow gloves
+손가락 없는 장갑	fingerless gloves
+핑거리스 장갑	fingerless gloves
+반장갑	fingerless gloves
+벙어리장갑	mittens
+가죽 장갑	leather gloves
+고무장갑	rubber gloves
+라텍스 장갑	latex gloves
+한쪽 장갑	single glove
+분리형 소매	detached sleeves
+분리 소매	detached sleeves
+떨어진 소매	detached sleeves
+퍼프소매	puffy sleeves
+넓은 소매	wide sleeves
+긴 소매	long sleeves
+손 덮는 소매	sleeves past wrists
+소매가 긴	sleeves past wrists
+손가락 덮는 소매	sleeves past fingers
+소매 걷은	sleeves rolled up
+소매 걷어	sleeves rolled up
+소매를 걷	sleeves rolled up	~
+옆트임	side slit
+슬릿	side slit
+가슴 트임	cleavage cutout
+가슴 구멍	cleavage cutout
+키홀	keyhole
+배 트임	navel cutout
+등 파인	backless outfit
+등 트임	backless outfit
+백리스	backless outfit
+옆가슴 트임	sideboob
+브이넥	v-neck
+깊이 파인	plunging neckline
+깊게 파인	plunging neckline
+노출 많은	revealing clothes
+야한 옷	revealing clothes
+헐렁한	oversized clothes
+오버사이즈	oversized clothes
+큰 옷	oversized clothes
+남친 셔츠	oversized shirt
+남친룩	oversized shirt
+꽉 끼는	tight clothes
+딱 붙는	skin tight
+몸에 붙는	skin tight
+쫄쫄이	skin tight
+타이트한	tight clothes
+레이어드	layered clothes
+두꺼운 옷	winter clothes
+겨울옷	winter clothes
+여름옷	summer
+캐주얼	casual
+사복	casual
+평상복	casual
+프릴	frills
+레이스	lace
+망사	see-through clothes, mesh
+메쉬	mesh
+가죽	leather
+라텍스	latex
+에나멜	shiny clothes
+반짝이는 옷	shiny clothes
+털 장식	fur trim
+퍼 트림	fur trim
+물방울무늬	polka dot
+땡땡이	polka dot
+꽃무늬	floral print
+하트무늬	heart print
+호피무늬	leopard print
+지브라 무늬	zebra print
+젖소 무늬	cow print
+별무늬	star print
+체크 치마	plaid skirt
+젖은 셔츠	wet shirt
+젖은 옷	wet clothes
+찢어진 옷	torn clothes
+찢어진	torn clothes
+찢긴	torn clothes
+너덜너덜	torn clothes
+찢어진 셔츠	torn shirt
+찢어진 치마	torn skirt
+찢어진 바지	torn pants
+찢어진 청바지	torn jeans
+단추 푼	unbuttoned, open shirt
+단추 풀린	unbuttoned, open shirt
+단추를 푼	unbuttoned, open shirt
+단추 몇 개 푼	partially unbuttoned
+셔츠 풀어헤친	open shirt
+풀어헤친	open clothes
+앞섶 풀린	open clothes
+앞이 열린	open clothes
+옷깃 벌어진	open collar
+열린 재킷	open jacket
+재킷 열린	open jacket
+지퍼 내린	unzipped
+지퍼 연	unzipped
+지퍼 열린	unzipped
+흘러내린 어깨	off shoulder
+어깨끈 흘러내린	strap slip
+끈이 흘러내린	strap slip
+어깨끈 내린	strap slip
+옷이 흘러내린	off shoulder, clothes pull
+벗는 중	undressing
+옷 벗는	undressing
+옷을 벗는	undressing
+벗고 있는	undressing
+옷 벗기	undressing
+반쯤 벗은	partially undressed
+반쯤 벗겨진	partially undressed
+벗다 만	partially undressed
+갈아입는	changing clothes
+옷 갈아입	changing clothes	~
+갈아입	changing clothes	~
+옷 내린	clothes pull
+옷 당기	clothes pull	~
+셔츠 내린	shirt pull
+바지 내린	pants pull
+바지를 내린	pants pull
+팬티 내린	panty pull
+팬티를 내린	panty pull
+팬티 내리	panty pull	~
+팬티 벗는	panty pull, undressing
+팬티 옆으로	panties aside
+팬티 젖힌	panties aside
+옆으로 젖힌	clothing aside
+수영복 젖힌	swimsuit aside
+수영복 옆으로	swimsuit aside
+수영복 벗는	one-piece swimsuit pull
+브라 올린	bra lift
+브라 들어 올린	bra lift
+브라 벗는	bra pull, undressing
+브라 내린	bra pull
+치마 걷	skirt lift	~
+치마를 걷	skirt lift	~
+치마 들추	skirt lift	~
+드레스 들어 올린	dress lift
+기모노 벗은	kimono pull
+기모노 흘러내린	off shoulder, kimono
+흐트러진 옷	disheveled
+흐트러진	disheveled
+더러워진 옷	dirty clothes
+속옷 차림	underwear only
+속옷만	underwear only
+속옷 바람	underwear only
+브라만	bra, no shirt
+상의 탈의	topless
+수건만 두른	naked towel
+수건 두른	towel, naked towel
+타월만	naked towel
+알몸 셔츠	naked shirt
+셔츠만 입은	naked shirt
+알몸 코트	naked coat
+알몸 리본	naked ribbon
+리본으로 감싼	naked ribbon
+붕대만	naked bandage
+알몸 붕대	naked bandage
+신발 벗는	removing shoes
+스타킹 벗는	pantyhose pull
+스타킹 내린	pantyhose pull
+장갑 벗는	removing glove
+장갑 끼는	adjusting gloves
+느슨한 넥타이	loose necktie
+넥타이 풀린	loose necktie
+옷 정리	adjusting clothes
+옷매무새	adjusting clothes
+코스프레	cosplay
+메이드복	maid
+메이드 옷	maid
+메이드 앞치마	maid apron
+웨이트리스	waitress
+웨이터	waiter
+바텐더	bartender
+집사	butler
+집사복	butler
+요리사	chef
+셰프	chef
+간호복	nurse
+간호사복	nurse
+의사 가운	lab coat
+흰 가운	lab coat
+실험 가운	lab coat
+실험복	lab coat
+수녀	nun
+수녀복	nun
+무녀	miko
+무녀복	miko
+신부	bride
+신부복	wedding dress
+마녀	witch
+마녀 옷	witch
+마법소녀	magical girl
+닌자	ninja
+쿠노이치	ninja
+사무라이	samurai
+해적	pirate
+산타	santa costume
+산타복	santa costume
+산타 옷	santa costume
+레이스퀸	race queen
+아이돌	idol
+아이돌 의상	idol clothes
+무대 의상	idol clothes
+경찰	police
+여경 제복	police uniform, policewoman
+군인	soldier
+비서	office lady
+교사	teacher
+여교사	teacher
+선생님	teacher
+갑옷	armor
+판금 갑옷	plate armor
+경갑	armor
+기사 갑옷	armor, knight
+견갑	pauldrons
+건틀릿	gauntlets
+흉갑	breastplate
+바니수트	playboy bunny
+바니 슈트	playboy bunny
+역바니	reverse bunnysuit
+리버스 바니	reverse bunnysuit
+악마 코스프레	demon costume
+천사 코스프레	angel
+호박 코스튬	halloween costume
+할로윈 코스튬	halloween costume
+드레스 갑옷	armored dress
+전투복	military uniform
+우주복	spacesuit
+작업복	jumpsuit
+점프슈트	jumpsuit
+죄수복	prison clothes
+환자복	hospital gown
+댄서	dancer
+벨리댄서	harem outfit, dancer
+벨리댄스	belly dancing
+하렘 의상	harem outfit
+하렘팬츠	harem pants
+아라비안	harem outfit
+무희	dancer
+발레복	ballerina
+튀튀	tutu
+치어	cheerleader
+기모노	kimono
+유카타	yukata
+하오리	haori
+후리소데	furisode
+한복	hanbok
+치파오	china dress
+차이나 드레스	china dress
+아오자이	ao dai
+한푸	hanfu
+사리	sari
+디른들	dirndl
+오비	obi
+기모노 띠	obi
+벨트	belt
+허리띠	belt
+허리 리본	waist bow
+허리 장식	sash
+마스크	mouth mask
+입마스크	mouth mask
+수술용 마스크	surgical mask
+가면	mask
+여우 가면	fox mask
+가면무도회 가면	masquerade mask
+방독면	gas mask
+재갈	gag
+볼 개그	ball gag
+목줄 찬	leash, collar
+리본 목걸이	neck ribbon
+넥타이핀	tie clip
+견장	epaulettes
+단추	buttons
+지퍼	zipper
+후크	hook
+주머니	pocket
+손 주머니에	hands in pockets
+주머니에 손	hands in pockets
+가방	bag
+핸드백	handbag
+백팩	backpack
+배낭	backpack
+책가방	school bag
+숄더백	shoulder bag
+크로스백	shoulder bag
+토트백	tote bag
+에코백	tote bag
+쇼핑백	shopping bag
+비닐봉지	plastic bag
+지갑	wallet
+캐리어	suitcase
+여행가방	suitcase
+트렁크 가방	suitcase
+서류가방	briefcase
+허리 가방	fanny pack
+우산	umbrella
+투명 우산	transparent umbrella
+양산	parasol
+지우산	oil-paper umbrella
+종이우산	oil-paper umbrella
+부채	hand fan
+쥘부채	folding fan
+접이식 부채	folding fan
+둥근 부채	uchiwa
+우치와	uchiwa
+꽃다발	bouquet
+부케	bouquet
+선물	gift
+선물상자	gift box
+편지	letter
+연애편지	love letter
+러브레터	love letter
+봉투	envelope
+종이	paper
+서류	paper
+신문	newspaper
+공책	notebook
+노트	notebook
+수첩	notebook
+스케치북	sketchbook
+클립보드	clipboard
+소설책	book
+교과서	book, textbook
+그림책	book
+펼친 책	open book
+책 읽는	reading, book
+책을 든	holding book
+책 든	holding book
+연필	pencil
+볼펜	pen
+만년필	nib pen (object)
+그림붓	paintbrush
+팔레트	palette (object)
+캔버스	canvas (object)
+지도	map
+두루마리	scroll
+족자	scroll
+깃발	flag
+현수막	banner
+간판	sign
+팻말	sign
+피켓	sign, holding sign
+전단지	flyer
+티켓	ticket
+트럼프 카드	playing card
+타로 카드	tarot
+주사위	dice
+체스	chess piece, chessboard
+장기판	shogi
+마작	mahjong
+열쇠	key
+자물쇠	padlock
+수갑	handcuffs
+쇠사슬	chain
+사슬	chain
+밧줄	rope
+로프	rope
+채찍	whip
+양초	candle
+촛대	candlestand
+랜턴	lantern
+손전등	flashlight
+횃불	torch
+라이터	lighter
+성냥	matches
+담배	cigarette
+담배 피우는	smoking, cigarette
+흡연	smoking
+곰방대	kiseru
+담뱃대	kiseru
+파이프 담배	smoking pipe
+시가	cigar
+전자담배	electronic cigarette
+빗자루	broom
+대걸레	mop
+먼지떨이	feather duster
+양동이	bucket
+물뿌리개	watering can
+망치	hammer
+렌치	wrench
+스패너	wrench
+가위	scissors
+줄자	tape measure
+돋보기	magnifying glass
+망원경	telescope
+쌍안경	binoculars
+나침반	compass
+모래시계	hourglass
+벽시계	wall clock
+탁상시계	clock
+알람시계	alarm clock
+회중시계	pocket watch
+지팡이	staff, cane
+목발	crutch
+휠체어	wheelchair
+유모차	stroller
+장바구니	shopping basket
+바구니	basket
+꽃바구니	flower basket
+상자	box
+박스	box
+골판지 상자	cardboard box
+종이상자	cardboard box
+나무상자	crate
+보물상자	treasure chest
+나무통	barrel
+수건	towel
+타월	towel
+목에 건 수건	towel around neck
+머리에 수건	towel on head
+손수건	handkerchief
+비누	soap
+샴푸	shampoo
+칫솔	toothbrush
+양치	brushing teeth
+머리빗	comb
+드라이기	hair dryer
+헤어드라이어	hair dryer
+화장품	cosmetics
+향수	perfume bottle
+손거울	hand mirror
+콤팩트	compact (cosmetics)
+주사기	syringe
+청진기	stethoscope
+밴드	bandaid
+알약	pill
+약병	pill bottle
+체온계	thermometer
+링거	intravenous drip
+풍선	balloon
+인형	doll
+곰인형	teddy bear
+테디베어	teddy bear
+봉제인형	stuffed toy
+인형 안은	holding stuffed toy, hugging object
+안는 베개	dakimakura (object)
+다키마쿠라	dakimakura (object)
+장난감	toy
+게임기	handheld game console
+휴대용 게임기	handheld game console
+게임패드	game controller
+컨트롤러	game controller
+조이스틱	joystick
+돈 다발	money
+지폐	banknote
+돈뭉치	money
+동전	coin
+금화	gold coin
+훈장	medal
+메달	medal
+트로피	trophy
+마이크	microphone
+스탠드 마이크	microphone stand
+스마트폰	smartphone
+핸드폰	cellphone
+휴대폰	cellphone
+휴대전화	cellphone
+폰 들고	holding phone
+핸드폰 든	holding phone
+폰 보는	looking at phone
+전화	phone
+전화하는	talking on phone
+통화 중	talking on phone
+공중전화	payphone
+유선전화	phone, corded phone
+노트북	laptop
+랩톱	laptop
+컴퓨터	computer
+데스크톱	computer, monitor
+모니터	monitor
+키보드	computer keyboard
+마우스	computer mouse
+태블릿	tablet pc
+아이패드	tablet pc
+헤드폰	headphones
+헤드셋	headset
+이어폰	earphones
+무선 이어폰	earbuds
+목에 건 헤드폰	headphones around neck
+디카	digital camera
+필름 카메라	camera
+비디오 카메라	video camera
+캠코더	video camera
+텔레비전	television
+티비	television
+리모컨	remote control
+라디오	radio
+스피커	speaker
+선풍기	electric fan
+에어컨	air conditioner
+충전기	charger
+셀카봉	selfie stick
+워키토키	walkie-talkie
+무전기	walkie-talkie
+계산기	calculator
+전등	lamp
+스탠드	desk lamp
+램프	lamp
+청소기	vacuum cleaner
+세탁기	washing machine
+냉장고	refrigerator
+전자레인지	microwave
+피아노	piano
+그랜드피아노	grand piano
+전자 피아노	keyboard (instrument)
+신디사이저	synthesizer
+건반	keyboard (instrument)
+통기타	acoustic guitar
+어쿠스틱 기타	acoustic guitar
+일렉기타	electric guitar
+전자기타	electric guitar
+베이스 기타	bass guitar
+바이올린	violin
+첼로	cello
+콘트라베이스	double bass
+드럼	drum
+드럼 세트	drum set
+북 치는	drumming
+드럼스틱	drumsticks
+플루트	flute
+피리	flute
+트럼펫	trumpet
+트롬본	trombone
+색소폰	saxophone
+클라리넷	clarinet
+오보에	oboe
+호른	french horn
+튜바	tuba
+하프	harp
+우쿨렐레	ukulele
+하모니카	harmonica
+아코디언	accordion
+탬버린	tambourine
+트라이앵글	triangle (instrument)
+리코더	recorder
+오카리나	ocarina
+샤미센	shamisen
+가야금	koto (instrument)
+비파	biwa lute
+마라카스	maracas
+지휘봉	conductor baton
+악보	sheet music
+메트로놈	metronome
+악기	instrument
+무기	weapon
+일본도	katana
+카타나	katana
+장검	sword
+롱소드	sword
+대검	huge weapon, sword
+대태도	ootachi
+노다치	ootachi
+양손검	sword, two-handed
+레이피어	rapier
+세이버	saber (weapon)
+사브르	saber (weapon)
+단검	dagger
+단도	tantou
+대거	dagger
+나이프	knife
+식칼	kitchen knife
+부엌칼	kitchen knife
+과도	knife
+도끼	axe
+전투 도끼	battle axe
+큰 낫	scythe
+대낫	scythe
+사신 낫	scythe
+창 들고	polearm, spear
+장창	spear
+스피어	spear
+랜스	lance
+할버드	halberd
+나기나타	naginata
+삼지창	trident
+지팡이 무기	staff
+마법 지팡이	staff, magic
+완드	wand
+마법봉	wand
+요술봉	wand
+셉터	scepter
+활과 화살	bow (weapon), arrow (projectile)
+화살	arrow (projectile)
+활 쏘는	archery, bow (weapon)
+석궁	crossbow
+방패	shield
+권총	handgun
+리볼버	revolver
+소총	rifle
+라이플	rifle
+돌격소총	assault rifle
+저격총	sniper rifle
+스나이퍼 라이플	sniper rifle
+샷건	shotgun
+산탄총	shotgun
+기관총	machine gun
+기관단총	submachine gun
+미니건	minigun
+로켓런처	rocket launcher
+수류탄	grenade
+폭탄	bomb
+총 든	holding gun
+총을 든	holding gun
+총을 겨눈	aiming, gun
+총구	gun
+총기	gun
+쿠나이	kunai
+수리검	shuriken
+쌍검	dual wielding
+이도류	dual wielding
+너클	brass knuckles
+쇠파이프	lead pipe
+야구 방망이	baseball bat
+야구배트	baseball bat
+배트	baseball bat
+전기톱	chainsaw
+체인톱	chainsaw
+광선검	lightsaber
+빔 사벨	energy sword
+칼집	sheath
+칼을 뽑는	unsheathing
+칼을 든	holding sword
+검을 든	holding sword
+검을 쥔	holding sword
+목검	bokken
+죽도	shinai
+축구공	soccer ball
+농구공	basketball (object)
+배구공	volleyball (object)
+야구공	baseball (object)
+테니스공	tennis ball
+테니스 라켓	tennis racket
+라켓	racket
+배드민턴	badminton
+셔틀콕	shuttlecock
+야구 글러브	baseball mitt
+골프채	golf club
+비치볼	beachball
+튜브	innertube
+수영 튜브	innertube
+서핑보드	surfboard
+서프보드	surfboard
+스노보드	snowboard
+스키	skis
+아이스스케이트	ice skates
+롤러스케이트	roller skates
+킥보드	scooter
+줄넘기	jump rope
+아령	dumbbell
+덤벨	dumbbell
+바벨	barbell
+요가매트	yoga mat
+훌라후프	hula hoop
+낚싯대	fishing rod
+연 날리는	kite
+팽이	spinning top
+불꽃놀이 막대	sparkler
+스파클러	sparkler
+음식	food
+간식	snack
+도시락	bento
+주먹밥	onigiri
+오니기리	onigiri
+초밥	sushi
+스시	sushi
+라면	ramen
+컵라면	cup ramen
+우동	udon
+소바	soba
+메밀국수	soba
+국수	noodles
+스파게티	spaghetti
+파스타	pasta
+피자	pizza
+햄버거	burger
+핫도그	hot dog
+감자튀김	french fries
+프렌치프라이	french fries
+샌드위치	sandwich
+식빵	bread, toast
+토스트	toast
+크루아상	croissant
+바게트	baguette
+멜론빵	melon bread
+도넛	doughnut
+도너츠	doughnut
+케이크	cake
+조각 케이크	cake slice
+딸기 케이크	strawberry shortcake
+생일 케이크	birthday cake
+웨딩 케이크	wedding cake
+컵케이크	cupcake
+마카롱	macaron
+쿠키	cookie
+비스킷	cookie
+초콜릿	chocolate
+초콜렛	chocolate
+초코바	chocolate bar
+발렌타인 초콜릿	valentine, chocolate
+사탕	candy
+막대사탕	lollipop
+롤리팝	lollipop
+솜사탕	cotton candy
+팝콘	popcorn
+포키	pocky
+빼빼로	pocky
+포키 게임	pocky kiss
+빼빼로 게임	pocky kiss
+푸딩	pudding
+파르페	parfait
+아이스크림	ice cream
+아이스크림콘	ice cream cone
+소프트아이스크림	soft serve
+아이스바	popsicle
+하드	popsicle
+빙수	shaved ice
+팥빙수	shaved ice
+와플	waffle
+팬케이크	pancake
+핫케이크	pancake
+크레페	crepe
+마시멜로	marshmallow
+생크림	whipped cream
+휘핑크림	whipped cream
+당고	dango
+경단	dango
+모찌	mochi
+찹쌀떡	mochi
+붕어빵	taiyaki
+타이야키	taiyaki
+타코야키	takoyaki
+오므라이스	omurice
+카레	curry
+카레라이스	curry rice
+쌀밥	rice
+덮밥	rice bowl
+계란 프라이	fried egg
+계란후라이	fried egg
+달걀	egg
+계란	egg
+고기	meat
+스테이크	steak
+치킨	fried chicken
+닭다리	chicken leg
+꼬치	skewer
+야키토리	yakitori
+소시지	sausage
+베이컨	bacon
+생선	fish
+새우	shrimp
+샐러드	salad
+수프	soup
+스프	soup
+전골	nabe
+냄비 요리	nabe
+군고구마	sweet potato
+고구마	sweet potato
+옥수수	corn
+치즈	cheese
+오뎅	oden
+어묵	oden
+과일	fruit
+사과	apple
+바나나	banana
+딸기	strawberry
+체리	cherry
+복숭아	peach
+포도	grapes
+수박	watermelon
+수박 조각	watermelon, watermelon slice
+레몬	lemon
+오렌지	orange (fruit)
+감귤	mandarin orange
+멜론	melon
+파인애플	pineapple
+망고	mango
+블루베리	blueberry
+키위	kiwi (fruit)
+호박	pumpkin
+당근	carrot
+오이	cucumber
+토마토	tomato
+양파	onion
+감자	potato
+음료	drink
+음료수	drink
+커피	coffee
+아이스 커피	iced coffee
+커피잔	disposable coffee cup
+커피 컵	disposable coffee cup
+테이크아웃 컵	disposable cup
+일회용 컵	disposable cup
+홍차	tea
+차 마시는	drinking, tea
+녹차	green tea
+우유	milk
+우유팩	milk carton
+우유병	milk bottle
+주스	juice
+오렌지 주스	orange juice
+콜라	cola
+탄산음료	soda
+사이다	soda
+라무네	ramune
+버블티	bubble tea
+밀크티	milk tea
+에너지 드링크	energy drink
+물병	water bottle
+페트병	plastic bottle
+생수	water bottle
+캔 음료	can, soda can
+캔맥주	beer can
+술병	bottle, alcohol
+맥주	beer
+생맥주	beer mug
+와인	wine
+레드 와인	red wine
+샴페인	champagne
+칵테일	cocktail
+사케	sake
+청주	sake
+위스키	whiskey
+보드카	vodka
+머그컵	mug
+머그	mug
+찻잔	teacup
+유리잔	drinking glass
+물컵	drinking glass
+와인잔	wine glass
+맥주잔	beer mug
+칵테일 잔	cocktail glass
+샴페인 잔	champagne flute
+술잔	sakazuki
+사카즈키	sakazuki
+도쿠리	tokkuri
+빨대	drinking straw
+젓가락	chopsticks
+숟가락	spoon
+스푼	spoon
+포크	fork
+접시	plate
+그릇	bowl
+쟁반	tray
+찻주전자	teapot
+티포트	teapot
+주전자	kettle
+프라이팬	frying pan
+국자	ladle
+뒤집개	spatula
+주걱	spatula
+거품기	whisk
+도마	cutting board
+밀대	rolling pin
+보온병	thermos
+쇼파	couch
+의자	chair
+나무 의자	wooden chair
+접이식 의자	folding chair
+사무 의자	office chair
+흔들의자	rocking chair
+스툴	stool
+바 의자	stool
+벤치	bench
+책상	desk
+학교 책상	school desk
+테이블	table
+식탁	table
+탁자	table
+커피 테이블	coffee table
+고타츠	kotatsu
+방석	zabuton
+베개	pillow
+하트 베개	heart-shaped pillow
+이불	blanket
+담요	blanket
+이불 속	under covers
+이불 덮은	under covers
+후톤	futon
+매트리스	mattress
+이층침대	bunk bed
+캐노피 침대	canopy bed
+해먹	hammock
+그네	swing
+옷걸이	clothes hanger
+서랍장	drawer
+서랍	drawer
+화장대	vanity table
+전신 거울	full-length mirror
+선반	shelf
+진열장	display case
+캐비닛	cabinet
+사물함	locker
+변기	toilet
+세면대	sink
+싱크대	sink
+꽃병	vase
+어항	fishbowl
+액자	picture frame
+달력	calendar (object)
+칠판	chalkboard
+화이트보드	whiteboard
+교탁	podium
+피아노 의자	piano bench
+병풍	folding screen
+난로	stove
+십자가	cross
+우산 쓴	holding umbrella
+우산을 든	holding umbrella
+양산 쓴	holding umbrella
+부채질	hand fan, fanning
+꽃다발 든	holding bouquet
+컵을 든	holding cup
+잔을 든	holding cup
+술잔을 든	holding cup, alcohol
+건배	toasting (gesture)
+마시는	drinking
+빨대로 마시는	drinking straw, drinking
+먹는	eating
+먹고 있는	eating
+한입	biting
+입에 문	mouth hold
+물고 있는	mouth hold
+입에 문 빵	toast in mouth
+빵 물고	toast in mouth
+식빵 물고	toast in mouth
+먹여 주는	feeding
+아앙	feeding, incoming food
+들고 있는	holding
+안고 있는	hugging object
+가방 멘	bag
+백팩 멘	backpack
+쇼핑하는	shopping
+요리하는	cooking
+요리	cooking
+청소하는	cleaning
+빨래	laundry
+게임하는	playing games
+게임 중	playing games
+피아노 치는	playing piano
+기타 치는	playing guitar
+바이올린 켜는	playing instrument, violin
+악기 연주	playing instrument
+노래하는	singing
+노래 부르는	singing
+사진 찍는	taking picture
+사진을 찍는	taking picture
+그림 그리는	painting (action)
+글 쓰는	writing
+공부하는	studying
+타이핑	typing
+화장하는	applying makeup
+립스틱 바르는	applying makeup, lipstick
+머리 빗는	brushing hair
+머리 말리는	drying hair
+옷 입는	dressing
+옷을 입는	dressing
+넥타이 매는	adjusting necktie
+넥타이 고치는	adjusting necktie
+모자 쓰는	adjusting headwear
+모자 잡은	hand on headwear
+모자를 누른	hand on headwear
+안경 쓴	glasses
+마스크 쓴	mouth mask
+마스크 내린	mask pull
+가면 쓴	mask
+선글라스 쓴	sunglasses
+장갑 낀	gloves
+반지 낀	ring
+# ---- 자세·동작·상호작용·성인 장면 (1630)
+선 자세	standing
+기립	standing
+똑바로 서	standing	~
+앉은 자세	sitting
+책상다리	indian style
+양반다리	indian style
+아빠다리	indian style
+가부좌	indian style, lotus position
+오리 앉기	wariza
+W자 앉기	wariza
+정좌	seiza
+꿇어앉	seiza	~
+옆으로 앉	yokozuwari	~
+다리 옆으로 모으	yokozuwari	~
+의자에 앉	sitting, chair	~
+바닥에 앉	on floor	~
+책상에 앉	on desk	~
+책상 위에 앉	on desk	~
+테이블에 앉	sitting on table	~
+침대에 앉	on bed	~
+침대 가장자리에 앉	on bed	~
+계단에 앉	sitting on stairs	~
+걸터앉	sitting	~
+쪼그려 앉	squatting	~
+쭈그려 앉	squatting	~
+쭈그리	squatting	~
+무릎 세우고 앉	knees up, sitting	~
+무릎을 세우	knees up	~
+무릎 안고	hugging own legs	~
+무릎을 끌어안	hugging own legs	~
+체육座り	hugging own legs
+한쪽 무릎 꿇	on one knee	~
+한쪽 무릎을 꿇	on one knee	~
+무릎 꿇고 엎드	all fours	~
+기어가	crawling	~
+기어오	crawling	~
+기어 다니	crawling	~
+옆으로 누	lying, on side	~
+모로 누	lying, on side	~
+엎어져	lying, on stomach	~
+드러누	lying	~
+대자로 누	lying, spread arms	~
+큰대자	lying, spread arms
+웅크리	fetal position	~
+웅크린	fetal position	~
+태아 자세	fetal position
+짝다리	contrapposto
+콘트라포스토	contrapposto
+허리에 손	hand on own hip	~
+허리에 양손	hands on own hips	~
+양손 허리	hands on own hips	~
+손을 허리	hand on own hip	~
+벽에 기대	against wall, leaning back	~
+벽에 등 기대	against wall	~
+난간에 기대	against railing	~
+앞으로 숙	leaning forward	~
+몸을 숙	leaning forward	~
+상체를 숙	leaning forward	~
+허리를 숙	bent over	~
+허리 숙	bent over	~
+허리 굽	bent over	~
+뒤로 기대	leaning back	~
+몸을 젖히	arched back	~
+허리를 젖	arched back	~
+허리 젖	arched back	~
+허리를 활처럼	arched back	~
+활처럼 휘	arched back	~
+물구나무	handstand
+다리 찢기	split
+다리 찢	split	~
+스탠딩 스플릿	standing split
+I자 다리	standing split
+한쪽 다리 들	leg up	~
+한 다리 들	leg up	~
+다리 들어 올	leg up	~
+다리를 들어 올	leg up	~
+양다리 들	legs up	~
+다리를 들	leg up	~
+다리를 위로	legs up	~
+외발 서기	standing on one leg
+외발로	standing on one leg
+한 발로 서	standing on one leg	~
+까치발	tiptoes
+발끝으로 서	tiptoes	~
+발돋움	tiptoes
+발뒤꿈치 들	tiptoes	~
+다리 모으	legs together	~
+안짱다리	knees together feet apart
+다리를 쭉 뻗	outstretched leg	~
+다리 뻗	outstretched leg	~
+다리 꼰	crossed legs
+다리를 꼬	crossed legs	~
+발목 꼬	crossed ankles	~
+발목을 꼬	crossed ankles	~
+다리 흔들	dangling	~
+다리를 흔들	dangling	~
+다리 달랑	dangling	~
+발 흔들	dangling	~
+다리 오므	legs together	~
+다리 벌리고 앉	sitting, spread legs	~
+가랑이 벌	spread legs	~
+엉덩이 내밀	presenting, ass	~
+엉덩이를 내밀	presenting, ass	~
+엉덩이 들	top-down bottom-up	~
+엉덩이만 들	top-down bottom-up	~
+엉덩이를 치켜	top-down bottom-up	~
+엎드려 엉덩이	top-down bottom-up	~
+고양이 자세	top-down bottom-up
+팔 머리 뒤	arms behind head	~
+팔을 머리 뒤	arms behind head	~
+손 머리 뒤	arms behind head	~
+머리 뒤로 깍지	arms behind head	~
+뒷짐	arms behind back
+팔을 뒤로	arms behind back	~
+팔 뒤로	arms behind back	~
+팔 위로	arms up	~
+팔을 위로	arms up	~
+두 팔 들	arms up	~
+두 팔을 들	arms up	~
+양팔 들	arms up	~
+양팔을 들	arms up	~
+만세	arms up
+손 들	hand up	~
+손을 들	hand up	~
+한 손 들	hand up	~
+한 손을 들	hand up	~
+팔 벌	outstretched arms, spread arms	~
+팔을 벌	outstretched arms, spread arms	~
+두 팔 벌	outstretched arms, spread arms	~
+양팔 벌	outstretched arms, spread arms	~
+안아 달라는	outstretched arms, incoming hug
+손 내밀	reaching towards viewer, outstretched hand	~
+손을 내밀	reaching towards viewer, outstretched hand	~
+손 뻗	reaching	~
+손을 뻗	reaching	~
+팔 뻗	reaching	~
+팔을 뻗	reaching	~
+화면 쪽으로 손	reaching towards viewer	~
+보는 사람에게 손	reaching towards viewer	~
+주먹 쥐	clenched hand	~
+주먹을 쥐	clenched hand	~
+양손 주먹	clenched hands
+주먹 불끈	clenched hands
+불끈 쥐	clenched hands	~
+주먹 들	raised fist	~
+주먹을 들	raised fist	~
+주먹을 치켜	raised fist	~
+화이팅 포즈	clenched hands, fist pump
+파이팅 포즈	clenched hands, fist pump
+엄지 척	thumbs up
+따봉	thumbs up
+엄지 들	thumbs up	~
+엄지를 들	thumbs up	~
+엄지 내리	thumbs down	~
+엄지를 내리	thumbs down	~
+손가락 욕	middle finger
+가운뎃손가락	middle finger
+가운데손가락	middle finger
+엿 먹어	middle finger
+뻐큐	middle finger
+뻑큐	middle finger
+퍽유	middle finger
+퍼큐	middle finger
+경례	salute
+거수경례	salute
+손 흔들	waving	~
+손을 흔들	waving	~
+손 흔드	waving	~
+손을 흔드	waving	~
+바이바이	waving
+손 인사	waving
+손 휘저	waving arms	~
+팔을 휘저	waving arms	~
+손사래	waving hands
+검지 세	index finger raised	~
+검지를 세	index finger raised	~
+손가락 하나 세	index finger raised	~
+검지 입술	finger to mouth	~
+손가락을 입술	finger to mouth	~
+손가락 입에	finger to mouth	~
+손가락을 입에	finger to mouth	~
+쉿 하는	shushing
+쉿 포즈	shushing
+쉬잇	shushing
+조용히 하라는	shushing
+가리키	pointing	~
+가리킨	pointing	~
+손가락질	pointing
+손가락으로 가리	pointing	~
+위를 가리	pointing up	~
+보는 사람을 가리	pointing at viewer	~
+카메라를 가리	pointing at viewer	~
+오케이 사인	ok sign
+OK 사인	ok sign
+오케이 손	ok sign
+손총	finger gun
+손가락 총	finger gun
+총 모양 손	finger gun
+빵야	finger gun
+여우 손	fox shadow puppet
+고양이 손	paw pose
+냥냥 포즈	paw pose
+냥이 포즈	paw pose
+냥냥펀치	paw pose
+멍멍 포즈	paw pose
+토끼 포즈	rabbit pose
+더블 브이	double v
+양손 브이	double v
+브이 브이	double v
+눈가 브이	v over eye
+눈에 브이	v over eye
+손가락 하트	finger heart
+팔 하트	heart arms
+머리 위 하트	heart arms
+하트 포즈	heart hands
+양손 하트	heart hands
+기도하	praying, own hands clasped	~
+기도하는	praying
+두 손 모아	own hands together
+두 손을 모	own hands together	~
+손 모아	own hands together
+손을 모아	own hands together
+합장	own hands together
+깍지 낀	interlocked fingers
+깍지를 낀	interlocked fingers
+손깍지	interlocked fingers
+박수	clapping
+손뼉	clapping
+하이 파이브	high five
+주먹 인사	fist bump
+주먹 맞대	fist bump	~
+악수	handshake
+새끼손가락 걸	pinky swear	~
+손가락 걸고	pinky swear
+손가락 약속	pinky swear
+볼 꼬집	cheek pinching	~
+볼을 꼬집	cheek pinching	~
+뺨 꼬집	cheek pinching	~
+볼 찌르	cheek poking	~
+볼을 찌르	cheek poking	~
+볼콕	cheek poking
+볼 쿡	cheek poking
+볼 늘리	cheek pinching	~
+볼을 잡아당	cheek pinching	~
+볼 빵빵	puffy cheeks
+볼에 손	hand on own cheek	~
+뺨에 손	hand on own cheek	~
+양볼 감싸	hands on own cheeks	~
+두 손으로 볼	hands on own cheeks	~
+볼을 감싸	hands on own cheeks	~
+턱 괴	head rest	~
+턱을 괴	head rest	~
+턱받침	head rest
+턱에 손	hand on own chin	~
+턱을 만지	hand on own chin	~
+얼굴에 손	hand on own face	~
+이마에 손	hand on own forehead	~
+머리에 손	hand on own head	~
+가슴에 손	hand on own chest	~
+배에 손	hand on own stomach	~
+배를 만지	hand on own stomach	~
+허벅지에 손	hand on own thigh	~
+무릎에 손	hand on own knee	~
+목에 손	hand on own neck	~
+입 가리	covering own mouth	~
+입을 가리	covering own mouth	~
+손으로 입을	covering own mouth	~
+얼굴 가리	covering face	~
+얼굴을 가리	covering face	~
+손으로 얼굴	covering face	~
+손으로 눈 가리	covering own eyes	~
+손으로 눈을 가리	covering own eyes	~
+두 손으로 눈	covering own eyes	~
+가슴 가리	covering breasts	~
+가슴을 가리	covering breasts	~
+팔로 가슴	covering breasts	~
+손브라	covering breasts, nude
+핸드브라	covering breasts, nude
+사타구니 가리	covering crotch	~
+사타구니를 가리	covering crotch	~
+중요 부위 가리	covering privates	~
+중요한 곳을 가리	covering privates	~
+몸을 가리	covering privates	~
+귀 막	covering own ears	~
+귀를 막	covering own ears	~
+코 파	nose picking	~
+코를 파	nose picking	~
+코딱지	nose picking
+귀 뒤로 넘	tucking hair	~
+머리카락 넘기	tucking hair	~
+머리 쓸어	hand in own hair	~
+머리를 쓸어	hand in own hair	~
+머리카락 만지	playing with own hair	~
+머리를 만지	playing with own hair	~
+머리 만지	playing with own hair	~
+머리카락을 꼬	playing with own hair	~
+머리카락 꼬	playing with own hair	~
+머리끈 물	hair tie in mouth	~
+머리끈을 입	hair tie in mouth	~
+빗질	brushing hair
+샴푸하	washing hair	~
+머리 긁	scratching head	~
+머리를 긁	scratching head	~
+뒤통수 긁	scratching head	~
+땀 닦	wiping sweat	~
+땀을 닦	wiping sweat	~
+눈물 닦	wiping tears	~
+눈물을 닦	wiping tears	~
+입 닦	wiping mouth	~
+입을 닦	wiping mouth	~
+안경 올리	adjusting eyewear	~
+안경을 올리	adjusting eyewear	~
+안경 고쳐	adjusting eyewear	~
+안경을 고쳐	adjusting eyewear	~
+안경을 치켜	adjusting eyewear	~
+안경 벗	unworn eyewear	~
+안경을 벗	unworn eyewear	~
+모자 잡	hand on headwear	~
+모자를 잡	hand on headwear	~
+모자를 벗	holding hat	~
+모자 벗	holding hat	~
+넥타이 고쳐	adjusting necktie	~
+넥타이를 고쳐	adjusting necktie	~
+넥타이 풀	loose necktie	~
+넥타이를 풀	loose necktie	~
+장갑 벗	removing glove	~
+장갑을 벗	removing glove	~
+장갑을 입으로	biting glove	~
+옷 고쳐	adjusting clothes	~
+옷을 고쳐	adjusting clothes	~
+수영복 고쳐	adjusting swimsuit	~
+수영복을 고쳐	adjusting swimsuit	~
+스타킹 고쳐	adjusting legwear	~
+스타킹을 고쳐	adjusting legwear	~
+신발 벗	unworn shoes	~
+신발을 벗	unworn shoes	~
+구두를 벗	unworn shoes	~
+양말 벗	unworn socks	~
+양말을 벗	unworn socks	~
+옷 벗	undressing	~
+옷을 벗	undressing	~
+옷을 벗기	undressing another	~
+벗기는	undressing another
+스트립	undressing
+옷을 갈아입	changing clothes	~
+환복	changing clothes
+팬티 벗	panty pull	~
+팬티를 벗	panty pull	~
+팬티를 내리	panty pull	~
+팬티를 끌어내	panty pull	~
+팬티를 옆으로	panties aside	~
+팬티 젖히	panties aside	~
+팬티를 젖히	panties aside	~
+팬티 들추	panties aside	~
+팬티 당기	panty pull	~
+팬티 끼인	wedgie
+팬티 먹은	wedgie
+똥침	kanchou
+젖은 팬티	wet panties
+팬티가 젖	wet panties	~
+팬티 보이	pantyshot	~
+팬티가 보이	pantyshot	~
+판치라	pantyshot
+팬티 노출	pantyshot
+치마 속	upskirt
+치마를 들	skirt lift	~
+치마를 올	skirt lift	~
+치마를 들추	skirt lift	~
+치마 내리	skirt pull	~
+치마를 내리	skirt pull	~
+옷 끌어내리	clothes pull	~
+옷을 끌어내리	clothes pull	~
+옷을 내리	clothes pull	~
+옷 내리	clothes pull	~
+옷을 들어	clothes lift	~
+옷을 걷	clothes lift	~
+상의 걷	clothes lift	~
+상의를 걷	clothes lift	~
+셔츠 걷	shirt lift	~
+셔츠를 걷	shirt lift	~
+브라 벗	bra pull	~
+브라를 벗	bra pull	~
+브라 내리	bra pull	~
+브라를 내리	bra pull	~
+브라 올리	bra lift	~
+브라를 올리	bra lift	~
+브라 풀	open bra	~
+브라를 풀	open bra	~
+브라 후크	open bra
+바지 내리	pants pull	~
+바지를 내리	pants pull	~
+바지 벗	pants pull	~
+바지를 벗	pants pull	~
+반바지 내리	shorts pull	~
+스타킹 내리	pantyhose pull	~
+스타킹을 내리	pantyhose pull	~
+스타킹 벗	pantyhose pull	~
+스타킹을 벗	pantyhose pull	~
+스타킹 찢	torn pantyhose	~
+스타킹을 찢	torn pantyhose	~
+단추 풀	unbuttoned	~
+단추를 풀	unbuttoned	~
+셔츠를 풀어헤	open shirt	~
+앞섶을 열	open clothes	~
+옷을 열어	open clothes	~
+지퍼 내리	unzipping	~
+지퍼를 내리	unzipping	~
+기모노 풀어	open kimono	~
+흘러내린 옷	off shoulder
+어깨가 드러	off shoulder	~
+옷이 흘러내	clothes pull	~
+옷 찢	torn clothes	~
+옷을 찢	torn clothes	~
+옷이 찢	torn clothes	~
+반라	partially undressed
+반쯤 벗	partially undressed	~
+반 벗은	partially undressed
+옷이 반쯤	partially undressed	~
+옷을 반쯤	partially undressed	~
+가슴 노출	breasts out
+가슴 드러	breasts out	~
+가슴을 드러	breasts out	~
+가슴 꺼내	breasts out	~
+가슴을 꺼내	breasts out	~
+가슴이 나온	breasts out
+가슴 내놓	breasts out	~
+가슴을 내놓	breasts out	~
+젖꼭지 비치	covered nipples	~
+유두 비치	covered nipples	~
+젖꼭지가 비치	covered nipples	~
+꼭지 비침	covered nipples
+유두가 비치	covered nipples	~
+젖꼭지 튀어나온	covered nipples
+윗도리 벗	topless	~
+하의 탈의	bottomless
+하의 실종	bottomless
+하반신 노출	bottomless
+아랫도리 벗	bottomless	~
+노팬츠	no pants
+바지 안 입	no pants	~
+엉덩이 노출	ass, bottomless
+팬티만	panties, topless
+팬티 바람	panties, topless
+수건 한 장	naked towel
+수건만 걸친	naked towel
+와이셔츠만	naked shirt
+알몸 망토	naked cape
+알몸 오버롤	naked overalls
+알몸 후드	naked hoodie
+바디 페인팅	bodypaint
+바디 페인트	bodypaint
+노출증	exhibitionism
+노출 플레이	exhibitionism
+노출 산책	exhibitionism, public nudity
+야외 노출	public nudity
+야외 알몸	public nudity
+공공장소 알몸	public nudity
+코트 열어	open coat, exhibitionism	~
+바바리맨	exhibitionism, open coat
+낙타발	cameltoe
+보지 윤곽	cameltoe
+보지 자국	cameltoe
+보지 벌리	spread pussy	~
+보지를 벌리	spread pussy	~
+벌린 보지	spread pussy
+손가락으로 벌리	spread pussy	~
+엉덩이 벌리	spread ass	~
+엉덩이를 벌리	spread ass	~
+엉덩이를 양손	spread ass	~
+항문 벌리	spread anus	~
+항문을 벌리	spread anus	~
+엉덩이 흔들	ass shake	~
+엉덩이를 흔들	ass shake	~
+가슴 흔들	bouncing breasts	~
+가슴이 흔들	bouncing breasts	~
+가슴 출렁	bouncing breasts	~
+출렁이는 가슴	bouncing breasts
+출렁출렁	bouncing breasts
+흔들리는 가슴	bouncing breasts
+가슴 모으	breasts squeezed together	~
+가슴을 모으	breasts squeezed together	~
+가슴 받치	breast lift	~
+가슴을 받치	breast lift	~
+가슴 들어 올	breast lift	~
+가슴 주무르	grabbing another's breast	~
+가슴을 주무르	grabbing another's breast	~
+가슴 만지	grabbing another's breast	~
+가슴을 만지	grabbing another's breast	~
+가슴 움켜	grabbing another's breast	~
+가슴을 움켜	grabbing another's breast	~
+뒤에서 가슴	grabbing another's breast, from behind	~
+자기 가슴	grabbing own breast
+제 가슴을	grabbing own breast	~
+스스로 가슴	grabbing own breast	~
+엉덩이 만지	grabbing another's ass	~
+엉덩이를 만지	grabbing another's ass	~
+엉덩이 주무르	grabbing another's ass	~
+엉덩이를 주무르	grabbing another's ass	~
+엉덩이 움켜	grabbing another's ass	~
+엉덩이를 움켜	grabbing another's ass	~
+자기 엉덩이	grabbing own ass
+엉덩이 때리	spanking	~
+엉덩이를 때리	spanking	~
+스팽킹	spanking
+볼기	spanking
+몸 더듬	groping	~
+몸을 더듬	groping	~
+더듬는	groping
+허벅지 만지	thigh grab	~
+허벅지를 만지	thigh grab	~
+허벅지를 쓰다듬	thigh grab	~
+카메라 보	looking at viewer	~
+카메라를 바라	looking at viewer	~
+카메라 시선	looking at viewer
+카메라 정면	looking at viewer, facing viewer
+정면 응시	looking at viewer
+이쪽을 바라	looking at viewer	~
+보는 사람을 보	looking at viewer	~
+나를 보	looking at viewer	~
+나를 바라	looking at viewer	~
+정면을 향	facing viewer	~
+정면을 바라	looking at viewer, facing viewer	~
+뒤돌아 보	looking back	~
+돌아보	looking back	~
+어깨 너머로	looking back
+어깨너머	looking back
+뒤로 돌아	turning around	~
+뒤돌아선	facing away
+등을 돌	facing away	~
+등지고	facing away
+눈 피하	looking to the side	~
+눈을 피하	looking to the side	~
+시선 피하	looking to the side	~
+시선을 피하	looking to the side	~
+시선을 돌	looking to the side	~
+외면하	looking to the side	~
+딴 데 보	looking to the side	~
+눈을 돌리	looking to the side	~
+곁눈질	sideways glance
+곁눈으로	sideways glance
+흘끗	sideways glance
+힐끗	sideways glance
+옆을 바라	looking to the side	~
+고개 돌려	looking to the side	~
+고개를 돌려	looking to the side	~
+위를 보	looking up	~
+위를 바라	looking up	~
+올려다 보	looking up	~
+하늘을 바라	looking up, sky	~
+고개를 들	looking up	~
+고개 들	looking up	~
+아래를 보	looking down	~
+아래를 내려	looking down	~
+내려다 보	looking down	~
+고개 숙	head down, looking down	~
+고개를 숙	head down, looking down	~
+고개를 떨구	head down	~
+고개 갸웃	head tilt	~
+고개를 기울	head tilt	~
+고개 기울	head tilt	~
+고개 끄덕	nodding	~
+고개를 끄덕	nodding	~
+먼 곳을 바라	looking afar	~
+멀리 바라	looking afar	~
+창밖을 보	looking outside	~
+창밖을 바라	looking outside	~
+창밖 보	looking outside	~
+거울을 보	looking at mirror	~
+거울 보	looking at mirror	~
+거울을 바라	looking at mirror	~
+폰을 보	looking at phone	~
+폰 보	looking at phone	~
+휴대폰을 보	looking at phone	~
+휴대폰 보	looking at phone	~
+핸드폰을 보	looking at phone	~
+핸드폰 보	looking at phone	~
+스마트폰을 보	looking at phone	~
+서로 바라보	looking at another, eye contact	~
+서로 보	looking at another	~
+마주 보	facing another, looking at another	~
+눈 맞추	eye contact	~
+눈을 맞추	eye contact	~
+눈이 마주	eye contact	~
+눈맞춤	eye contact
+아이 컨택	eye contact
+빤히	staring
+뚫어지게	staring
+응시하	staring	~
+째려	glaring	~
+치켜뜬 눈	upturned eyes
+눈을 치켜뜨	upturned eyes	~
+위로 올려다보는 눈	upturned eyes
+눈 감은	closed eyes
+한쪽 눈을 감	one eye closed	~
+눈 찡그	squinting	~
+눈을 크게	wide-eyed	~
+눈 크게	wide-eyed	~
+휘둥그레	wide-eyed	~
+훔쳐보	voyeurism, peeking	~
+몰래 보	peeking	~
+엿보	peeking	~
+빼꼼	peeking out
+문틈으로	peeking out
+숨어서 보	peeking out	~
+입술 깨물	biting own lip	~
+입술을 깨물	biting own lip	~
+입술 물	biting own lip	~
+입술을 물	biting own lip	~
+손톱 깨물	nail biting	~
+손톱을 깨물	nail biting	~
+손톱 물	nail biting	~
+엄지 빨	thumb sucking	~
+엄지를 빨	thumb sucking	~
+손가락 빨	finger sucking	~
+손가락을 빨	finger sucking	~
+손가락 물	finger in own mouth	~
+손가락을 물	finger in own mouth	~
+손가락을 입에 넣	finger in own mouth	~
+혀 빼물	tongue out	~
+혀를 길게	long tongue, tongue out	~
+입 크게 벌	open mouth	~
+입을 크게	open mouth	~
+입술 삐죽	pout	~
+입 삐죽	pout	~
+키스하려는 입	puckered lips
+한숨 쉬	sigh	~
+어깨 으쓱	shrugging	~
+어깨를 으쓱	shrugging	~
+으쓱	shrugging
+몸을 떨	trembling	~
+몸 떨	trembling	~
+덜덜	trembling
+움찔	flinch
+깜짝 놀라	surprised	~
+화들짝	surprised
+당황하	flustered	~
+침이 늘어	saliva trail	~
+눈물이 고인	tears
+숨 헐떡	heavy breathing	~
+숨을 헐떡	heavy breathing	~
+가쁜 숨	heavy breathing
+숨이 거친	heavy breathing
+김이 나는	steam
+입김	breath
+걷는	walking
+걷기	walking
+걸어가	walking	~
+걸어오	walking	~
+걸어 다니	walking	~
+산책	walking
+산책하	walking	~
+뛰는	running
+뛰어가	running	~
+뛰어오	running	~
+뛰어다니	running	~
+질주	running
+전력 질주	running
+조깅	jogging
+뛰어오르	jumping	~
+뛰어내리	jumping	~
+폴짝	jumping
+깡충	jumping
+날아가	flying	~
+날아오르	flying	~
+하늘을 나	flying	~
+추락	falling
+넘어지	tripping	~
+넘어진	tripping, fallen down
+엉덩방아	fallen down
+자빠지	falling	~
+발 헛디	tripping	~
+미끄러지	slipping	~
+빙글빙글	spinning
+빙그르	spinning
+제자리에서 돌	spinning	~
+회전하	spinning	~
+뒤돌아서	turning around	~
+발차기	kicking
+발로 차	kicking	~
+하이킥	high kick
+펀치	punching
+주먹질	punching
+주먹으로 치	punching	~
+때리려	punching	~
+따귀	slapping
+뺨 때리	slapping	~
+뺨을 때리	slapping	~
+싸대기	slapping
+싸움	fighting
+몸싸움	fighting
+격투	fighting
+주먹다짐	fighting
+싸우는	fighting
+전투 자세	fighting stance
+싸울 자세	fighting stance
+격투 자세	fighting stance
+파이팅 자세	fighting stance
+칼싸움	duel
+검술	duel
+칼을 뽑	unsheathing	~
+검을 뽑	unsheathing	~
+총 겨누	aiming, holding gun	~
+총을 겨누	aiming, holding gun	~
+총을 쏘	firing	~
+총 쏘	firing	~
+사격	firing
+조준	aiming
+활시위	drawing bow
+마법 쓰	casting spell, magic	~
+마법을 쓰	casting spell, magic	~
+마법 시전	casting spell
+주문을 외	casting spell	~
+스트레칭	stretching
+몸을 쭉	stretching	~
+팔을 쭉	stretching	~
+운동하	exercising	~
+운동 중	exercising
+팔굽혀펴기	push-ups
+푸시업	push-ups
+윗몸 일으키기	sit-up
+요가	yoga
+역기	barbell
+근력 운동	exercising, weightlifting
+헬스	exercising, gym
+수영하	swimming	~
+헤엄치	swimming	~
+헤엄	swimming
+배영	swimming
+다이빙	diving
+잠수	diving, underwater
+물장구	splashing
+물을 튀기	splashing	~
+물장난	splashing, playing
+물놀이	playing, water
+물 뿌리	splashing	~
+물을 뿌리	splashing	~
+물총	water gun
+자전거 타	riding bicycle	~
+자전거를 타	riding bicycle	~
+오토바이 타	riding, motorcycle	~
+오토바이를 타	riding, motorcycle	~
+말을 타	horseback riding	~
+운전하	driving	~
+운전 중	driving
+운전석	driving, car interior
+스케이트	ice skating
+스키 타	skiing	~
+서핑	surfing
+등산	hiking
+낚시	fishing
+미끄럼틀	slide
+춤을 추	dancing	~
+춤 추	dancing	~
+댄스	dancing
+발레	ballet
+배꼽춤	belly dancing
+폴댄스	pole dancing
+봉춤	pole dancing
+치어리딩	cheerleader, cheering
+응원하	cheering	~
+응원 중	cheering
+노래하	singing	~
+노래 부르	singing	~
+노래를 부르	singing	~
+열창	singing, music
+마이크 들	holding microphone	~
+마이크를 들	holding microphone	~
+연주하	playing instrument	~
+기타 치	playing guitar	~
+기타를 치	playing guitar	~
+피아노 치	playing piano	~
+피아노를 치	playing piano	~
+바이올린 켜	violin	~
+바이올린을 켜	violin	~
+드럼 치	drum	~
+드럼을 치	drum	~
+플루트 불	playing flute	~
+게임 하	playing games	~
+게임을 하	playing games	~
+카드 게임	playing card
+가위바위보	rock paper scissors
+팔씨름	arm wrestling
+레슬링	wrestling
+줄다리기	tug of war
+베개 싸움	pillow fight
+눈사람 만들	snowman	~
+숨바꼭질	hide and seek
+먹기	eating
+먹고 있	eating	~
+먹으면서	eating
+식사	eating, food
+식사하	eating	~
+먹방	eating, food
+밥 먹	eating	~
+밥을 먹	eating	~
+간식 먹	eating, snack	~
+아이스크림 먹	eating, ice cream	~
+아이스크림을 먹	eating, ice cream	~
+과자 먹	eating, snack	~
+빵 먹	eating, bread	~
+빵을 물	food in mouth, toast in mouth	~
+토스트 물	toast in mouth	~
+라면 먹	eating, ramen	~
+국수 먹	eating, noodles	~
+떠먹여	feeding	~
+먹여 주	feeding	~
+입에 넣어 주	feeding	~
+한 입	eating
+베어 물	biting, eating	~
+깨물어 먹	biting, eating	~
+젓가락질	holding chopsticks, eating
+젓가락으로	holding chopsticks, chopsticks
+숟가락으로	holding spoon, spoon
+포크로	holding fork
+마시기	drinking
+물 마시	drinking, water	~
+물을 마시	drinking, water	~
+커피 마시	drinking, coffee	~
+커피를 마시	drinking, coffee	~
+차 마시	drinking, tea	~
+차를 마시	drinking, tea	~
+술 마시	drinking, alcohol	~
+술을 마시	drinking, alcohol	~
+음주	drinking, alcohol
+술자리	drinking, alcohol
+맥주 마시	drinking, beer	~
+와인 마시	drinking, wine	~
+빨대로	drinking straw
+빨대 물	drinking straw in mouth	~
+병째	drinking, bottle
+잔을 들	holding cup	~
+컵을 들	holding cup	~
+머그컵 들	holding cup, mug	~
+책 읽	reading, book	~
+책을 읽	reading, book	~
+독서	reading, book
+신문 읽	reading, newspaper	~
+편지 읽	reading, letter	~
+만화책 읽	reading, manga (object)	~
+책을 들	holding book	~
+공부하	studying	~
+공부 중	studying
+숙제	homework, studying
+필기	writing
+글씨 쓰	writing	~
+글을 쓰	writing	~
+편지 쓰	writing, letter	~
+편지를 쓰	writing, letter	~
+펜을 들	holding pen	~
+펜 들	holding pen	~
+펜 물	mouth hold	~
+연필 물	mouth hold	~
+그림 그리	holding pencil, painting (action)	~
+그림을 그리	holding pencil, painting (action)	~
+스케치하	holding pencil	~
+붓을 들	holding paintbrush	~
+요리하	cooking	~
+요리 중	cooking
+요리를 하	cooking	~
+칼질	cooking, cutting board
+야채 썰	cooking, cutting board	~
+냄비	cooking pot, cooking
+맛보	tasting	~
+빵 굽	baking	~
+베이킹	baking
+설거지	dishwashing
+빨래 널	laundry	~
+빨래를 널	laundry	~
+청소하	cleaning	~
+청소 중	cleaning
+빗자루질	sweeping, broom
+비질	sweeping, broom
+걸레질	mop
+다림질	clothes iron
+쇼핑	shopping
+쇼핑카트	shopping cart
+전화하	talking on phone	~
+통화	talking on phone
+통화하	talking on phone	~
+전화 받	talking on phone	~
+전화를 받	talking on phone	~
+문자 보내	text messaging	~
+폰을 하	holding phone	~
+폰 만지	holding phone	~
+폰을 만지	holding phone	~
+폰 들	holding phone	~
+폰을 들	holding phone	~
+휴대폰 들	holding phone	~
+휴대폰을 들	holding phone	~
+핸드폰 들	holding phone	~
+핸드폰을 들	holding phone	~
+사진 찍	taking picture	~
+사진을 찍	taking picture	~
+카메라 들	holding camera	~
+카메라를 들	holding camera	~
+셀카 찍	selfie, taking picture	~
+셀카를 찍	selfie, taking picture	~
+컴퓨터를 하	computer	~
+노트북으로	laptop
+타자 치	typing	~
+타자를 치	typing	~
+키보드 치	typing	~
+키보드를 치	typing	~
+태블릿 보	holding tablet pc	~
+태블릿을	holding tablet pc
+화장하	applying makeup	~
+화장 중	applying makeup
+화장을 하	applying makeup	~
+립스틱 바르	applying lipstick, lipstick	~
+립스틱을 바르	applying lipstick, lipstick	~
+매니큐어 바르	painting fingernails	~
+네일 바르	painting fingernails	~
+손톱 칠	painting fingernails	~
+양치질	brushing teeth
+이를 닦	brushing teeth	~
+칫솔 물	toothbrush in mouth	~
+손 씻	washing hands	~
+손을 씻	washing hands	~
+씻는	bathing
+몸 씻	bathing	~
+몸을 씻	bathing	~
+등을 밀	washing back	~
+거품 목욕	bubble bath
+반신욕	bathing, partially submerged
+탕에 들어	bathing, partially submerged	~
+물에 잠긴	partially submerged
+물속에	underwater
+잠자기	sleeping
+자고 있	sleeping	~
+잠든	sleeping
+잠들	sleeping	~
+낮잠	sleeping
+꾸벅꾸벅	sleeping upright
+졸고	sleeping upright
+잠꼬대	sleep talking
+이불 덮	under covers	~
+이불을 덮	under covers	~
+이불을 뒤집어	under covers	~
+담요 덮	blanket	~
+담요를 덮	blanket	~
+담요를 두른	blanket, wrapped in blanket
+베개 안	pillow hug	~
+베개를 안	pillow hug	~
+베개를 끌어안	pillow hug	~
+인형 안	hugging object, stuffed toy	~
+인형을 안	hugging object, stuffed toy	~
+인형을 끌어안	hugging object, stuffed toy	~
+곰인형 안	hugging object, teddy bear	~
+잠에서 깬	waking up
+눈을 뜨	waking up	~
+침대에서 일어	waking up, on bed	~
+기다리는	waiting
+기다림	waiting
+담배 피	smoking, cigarette	~
+담배를 피	smoking, cigarette	~
+담배 물	cigarette, mouth hold	~
+담배를 물	cigarette, mouth hold	~
+연기를 내뿜	smoking, smoke	~
+우산 쓰	holding umbrella	~
+우산을 쓰	holding umbrella	~
+우산을 들	holding umbrella	~
+우산 같이	shared umbrella	~
+우산을 같이	shared umbrella	~
+같은 우산	shared umbrella
+꽃다발 들	holding bouquet	~
+꽃다발을 들	holding bouquet	~
+꽃을 들	holding flower	~
+꽃 냄새	smelling flower	~
+꽃향기	smelling flower
+냄새 맡	smelling	~
+냄새를 맡	smelling	~
+부채를 들	holding fan	~
+가방을 들	holding bag	~
+가방 메	bag, shoulder bag	~
+풍선을 들	holding balloon	~
+칼 든	holding sword
+지팡이를 든	holding staff
+지팡이 든	holding staff
+창을 든	holding polearm
+무기 든	holding weapon
+무기를 든	holding weapon
+선물 주	giving, gift	~
+선물을 주	giving, gift	~
+선물 건네	giving, gift	~
+선물을 건네	giving, gift	~
+초콜릿 주	valentine, holding chocolate	~
+초콜릿을 건네	valentine, holding chocolate	~
+고백하	confession	~
+고백 장면	confession
+쓰다듬	petting	~
+고양이 쓰다듬	petting, cat	~
+강아지 쓰다듬	petting, dog	~
+개를 쓰다듬	petting, dog	~
+강아지 산책	walking, dog, leash
+꼭 끌어안	hug	~
+끌어안	hug	~
+얼싸안	hug	~
+부둥켜안	hug	~
+와락 안	hug	~
+안아 주	hug	~
+안겨	hug	~
+품에 안	hug	~
+품에 안긴	hug
+안기는	hug
+뒤에서 껴안	hug from behind	~
+뒤에서 끌어안	hug from behind	~
+허그	hug
+팔에 매달	arm hug	~
+팔을 껴안	arm hug	~
+팔 껴안	arm hug	~
+팔을 끌어안	arm hug	~
+팔짱을 끼고 걷	arm hug, walking	~
+어깨동무	arm around shoulder
+어깨에 팔	arm around shoulder	~
+어깨를 감싸	arm around shoulder	~
+허리를 감싸	arm around waist	~
+허리 감싸	arm around waist	~
+허리를 안	arm around waist	~
+허리에 팔	arm around waist	~
+허리 잡	hands on another's hips	~
+허리를 잡	hands on another's hips	~
+골반 잡	hands on another's hips	~
+골반을 잡	hands on another's hips	~
+어깨에 기대	head on another's shoulder	~
+어깨에 머리	head on another's shoulder	~
+서로 기대	leaning on person	~
+등을 맞대	back-to-back	~
+등 맞대	back-to-back	~
+이마 맞대	forehead-to-forehead	~
+이마를 맞대	forehead-to-forehead	~
+이마를 대	forehead-to-forehead	~
+코 맞대	noses touching	~
+코를 맞대	noses touching	~
+볼 비비	cheek-to-cheek	~
+볼을 비비	cheek-to-cheek	~
+볼을 맞대	cheek-to-cheek	~
+볼 맞대	cheek-to-cheek	~
+뺨을 맞대	cheek-to-cheek	~
+가슴끼리	symmetrical docking
+가슴 맞대	symmetrical docking	~
+가슴을 맞대	symmetrical docking	~
+가슴 맞닿	breast press	~
+가슴이 눌린	breast press
+가슴 눌림	breast press
+가슴에 얼굴	face to breasts	~
+가슴에 얼굴을	face to breasts	~
+가슴에 파묻	face to breasts	~
+얼굴 파묻	face to breasts	~
+가슴으로 누르	breast smother	~
+가슴 질식	breast smother
+가슴에 깔	breast smother	~
+나란히 앉	sitting, side-by-side	~
+나란히 서	standing, side-by-side	~
+나란히 누	lying, side-by-side	~
+나란히	side-by-side
+손깍지 잡	holding hands, interlocked fingers	~
+손깍지를 끼	holding hands, interlocked fingers	~
+연인 손잡기	holding hands, interlocked fingers
+손잡기	holding hands
+손을 끌	hand grab, pulling	~
+손 끌어	hand grab, pulling	~
+손목 잡	holding another's wrist	~
+손목을 잡	holding another's wrist	~
+팔 잡	grabbing another's arm	~
+팔을 잡	grabbing another's arm	~
+팔을 붙잡	grabbing another's arm	~
+소매 잡	sleeve grab	~
+소매를 잡	sleeve grab	~
+소매 당기	sleeve grab	~
+소매를 당기	sleeve grab	~
+옷자락 잡	sleeve grab	~
+옷자락을 잡	sleeve grab	~
+옷자락을 당기	clothes tug	~
+옷을 당기	clothes tug	~
+멱살	collar grab
+멱살 잡	collar grab	~
+멱살을 잡	collar grab	~
+넥타이 잡아당기	necktie grab	~
+넥타이를 잡	necktie grab	~
+넥타이 잡	necktie grab	~
+머리채 잡	grabbing another's hair	~
+머리채를 잡	grabbing another's hair	~
+머리카락 잡	grabbing another's hair	~
+머리카락을 잡	grabbing another's hair	~
+머리를 잡아당	grabbing another's hair	~
+머리카락 당기	grabbing another's hair	~
+머리를 잡	hand on another's head	~
+머리에 손을 얹	hand on another's head	~
+머리 쓰담	headpat	~
+쓰담쓰담	headpat
+쓰다듬어 주	headpat, petting	~
+얼굴 잡	hand on another's face	~
+얼굴을 잡	hand on another's face	~
+얼굴을 감싸	hands on another's face	~
+얼굴 감싸	hands on another's face	~
+양손으로 얼굴	hands on another's face	~
+볼 쓰다듬	hand on another's cheek	~
+볼을 쓰다듬	hand on another's cheek	~
+뺨을 쓰다듬	hand on another's cheek	~
+턱 잡	hand on another's chin	~
+턱을 잡	hand on another's chin	~
+턱 들어 올	grabbing another's chin	~
+턱을 들어 올	grabbing another's chin	~
+턱을 치켜	grabbing another's chin	~
+턱 들기	grabbing another's chin
+턱 치켜들	grabbing another's chin	~
+턱을 쥐	grabbing another's chin	~
+어깨를 잡	hand on another's shoulder	~
+어깨 잡	hand on another's shoulder	~
+어깨에 손	hand on another's shoulder	~
+어깨 주무르	massage, shoulder massage	~
+어깨를 주무르	massage, shoulder massage	~
+안마	massage
+마사지	massage
+발 마사지	foot massage
+오일 마사지	massage, oiled
+간지럽	tickling	~
+간지럼	tickling
+간질간질	tickling
+간질이	tickling	~
+귀 파	ear cleaning	~
+귀 청소	ear cleaning
+귀를 파	ear cleaning	~
+귀이개	mimikaki, ear cleaning
+딱밤	forehead flick
+이마 튕기	forehead flick	~
+이마를 튕기	forehead flick	~
+꿀밤	forehead flick
+밀치	pushing	~
+밀어내	pushing	~
+떠밀	pushing	~
+밀어 넘어뜨	pinned	~
+밀어 눕	pinned	~
+눕히	pinned	~
+덮치	pinned	~
+깔아 눕	pinned	~
+위에 올라타	straddling	~
+배 위에 앉	sitting on person, straddling	~
+허리 위에 앉	straddling	~
+무릎에 앉	sitting on lap	~
+무릎 위에 앉	sitting on lap	~
+무릎에 올라	sitting on lap	~
+무릎 위에 올라	sitting on lap	~
+무릎에 눕	lap pillow	~
+무릎에 머리	lap pillow	~
+무릎 베	lap pillow	~
+팔베개	arm pillow
+팔을 베	arm pillow	~
+가슴 베개	breast pillow
+가슴을 베	breast pillow	~
+업어 주	piggyback	~
+업혀	piggyback	~
+업힌	piggyback
+등에 업	piggyback	~
+목말	shoulder carry
+목마 태	shoulder carry	~
+무등	shoulder carry
+어깨에 들쳐	carrying over shoulder	~
+들쳐 메	carrying over shoulder	~
+짐짝처럼	carrying over shoulder
+공주님 안아	princess carry	~
+안아 올리	lifting person	~
+안아 들	carrying person	~
+벽쿵	kabedon
+벽에 밀어붙	kabedon, against wall	~
+벽으로 밀어붙	kabedon, against wall	~
+턱쿵	grabbing another's chin
+뽀뽀	kiss
+입맞춤	kiss
+입 맞추	kiss	~
+입을 맞추	kiss	~
+입술을 맞대	kiss	~
+딥 키스	french kiss
+혀 키스	french kiss
+프렌치 키스	french kiss
+혀를 섞	french kiss	~
+혀 섞	french kiss	~
+키스하려	imminent kiss	~
+키스 직전	imminent kiss
+입맞춤 직전	imminent kiss
+볼 뽀뽀	kissing cheek
+볼에 뽀뽀	kissing cheek
+볼에 키스	kissing cheek
+뺨에 키스	kissing cheek
+이마 키스	kissing forehead
+이마에 키스	kissing forehead
+이마에 뽀뽀	kissing forehead
+이마 뽀뽀	kissing forehead
+손등 키스	kissing hand
+손등에 키스	kissing hand
+손에 키스	kissing hand
+목에 키스	kissing neck
+목덜미에 키스	kissing neck
+목 키스	kissing neck
+배에 키스	kissing stomach
+발에 키스	kissing foot
+발등에 키스	kissing foot
+간접 키스	indirect kiss
+키스 마크	hickey
+쪽쪽	kiss
+목 물	biting neck	~
+목을 물	biting neck	~
+목덜미를 물	biting neck	~
+목덜미 물	biting neck	~
+귀 깨물	biting ear	~
+귀를 깨물	biting ear	~
+귀를 물	biting ear	~
+귀 물	biting ear	~
+귀 핥	licking ear	~
+귀를 핥	licking ear	~
+목 핥	licking another's neck	~
+목을 핥	licking another's neck	~
+목덜미를 핥	licking another's neck	~
+볼 핥	licking another's face	~
+얼굴 핥	licking another's face	~
+얼굴을 핥	licking another's face	~
+손가락 핥	licking finger	~
+손가락을 핥	licking finger	~
+겨드랑이 핥	licking armpit	~
+겨드랑이를 핥	licking armpit	~
+배꼽 핥	licking navel	~
+발 핥	licking foot	~
+발을 핥	licking foot	~
+발가락 빨	toe sucking	~
+발가락을 빨	toe sucking	~
+발가락 핥	licking foot	~
+혀로 입술	licking lips	~
+섹스	sex
+섹스하	sex	~
+성교	sex
+성관계	sex
+야스	sex
+교미	sex
+삽입	sex, vaginal
+질 삽입	vaginal
+보지에 넣	vaginal	~
+뒤에서 박	sex from behind	~
+뒤로 박	sex from behind	~
+엎드려 박	prone bone	~
+엎드린 채 박	prone bone	~
+엎드려 눌	prone bone	~
+프론 본	prone bone
+서서 뒤치기	standing sex, doggystyle
+선 채로 뒤	standing sex, sex from behind	~
+서서 박	standing sex	~
+선 채로 박	standing sex	~
+벽에 대고	against wall
+벽에 손 짚	against wall, hand on wall	~
+벽을 짚	against wall, hand on wall	~
+책상 위에서	on desk
+책상에 엎드	bent over, on desk	~
+책상에 눕	on desk, lying	~
+테이블 위에서	on table
+테이블에 눕	on table, lying	~
+소파 위에서	couch, on couch
+대면좌위	upright straddle
+좌위	upright straddle
+안고 하는	upright straddle
+마주 앉아 하는	upright straddle
+배면좌위	reverse upright straddle
+뒤로 앉아 하는	reverse upright straddle
+등지고 앉아	reverse upright straddle	~
+측위	spooning
+옆으로 누워 하는	spooning
+스푼 체위	spooning
+숟가락 자세	spooning
+풀 넬슨	full nelson
+파일드라이버	piledriver (sex)
+아마존 체위	amazon position
+다리를 어깨에	leg lock, legs over head	~
+다리 어깨에	legs over head	~
+다리로 감	leg lock	~
+다리로 허리	leg lock	~
+허리를 다리로	leg lock	~
+여성 상위	girl on top
+남성 상위	boy on top
+피스톤	sex, motion lines
+체위	sex
+체위 변경	sex
+쓰리섬	threesome
+스리섬	threesome
+갱뱅	gangbang
+난교	group sex
+그룹 섹스	group sex
+집단 섹스	group sex
+이중 삽입	double penetration
+더블 페네트레이션	double penetration
+양쪽 구멍	double penetration
+앞뒤로 박	spitroast	~
+위아래로 박	spitroast	~
+스핏로스트	spitroast
+꼬치 체위	spitroast
+여러 남자	multiple boys
+남자 여럿	multiple boys
+여자 여럿	multiple girls
+여러 여자	multiple girls
+하렘	harem
+레즈	yuri
+여자끼리	yuri
+게이	yaoi
+남자끼리	yaoi
+애무	groping
+손으로 애무	groping
+유두 애무	nipple stimulation
+젖꼭지 애무	nipple stimulation
+젖꼭지 꼬집	nipple tweak	~
+젖꼭지를 꼬집	nipple tweak	~
+유두 꼬집	nipple tweak	~
+유두를 꼬집	nipple tweak	~
+젖꼭지 비틀	nipple tweak	~
+유두 비틀	nipple tweak	~
+젖꼭지 만지	nipple stimulation	~
+젖꼭지를 만지	nipple stimulation	~
+유두 만지	nipple stimulation	~
+유두를 만지	nipple stimulation	~
+젖꼭지 핥	licking nipple	~
+젖꼭지를 핥	licking nipple	~
+유두 핥	licking nipple	~
+유두를 핥	licking nipple	~
+가슴 핥	licking nipple	~
+가슴을 핥	licking nipple	~
+젖 빨	breast sucking	~
+젖을 빨	breast sucking	~
+가슴 빨	breast sucking	~
+가슴을 빨	breast sucking	~
+젖꼭지 빨	breast sucking	~
+젖꼭지를 빨	breast sucking	~
+유두 빨	breast sucking	~
+유두를 빨	breast sucking	~
+수유	breastfeeding
+수유 대딸	nursing handjob
+젖 짜	lactation	~
+젖을 짜	lactation	~
+착유	lactation
+착유기	milking machine
+젖 분출	lactation, breast milk
+손가락 넣	fingering	~
+손가락을 넣	fingering	~
+손가락으로 쑤시	fingering	~
+손가락 삽입	fingering
+보지 만지	fingering	~
+보지를 만지	fingering	~
+클리 만지	clitoral stimulation	~
+클리를 만지	clitoral stimulation	~
+클리토리스	clitoris
+클리 애무	clitoral stimulation
+가랑이 문지	crotch rub	~
+가랑이를 문지	crotch rub	~
+모서리에 비비	crotch rub, table humping	~
+베개 자위	pillow humping
+베개에 비비	pillow humping	~
+다리 사이에 손	hand between legs	~
+가랑이에 손	hand between legs	~
+여자 자위	female masturbation
+여성 자위	female masturbation
+남자 자위	male masturbation
+남성 자위	male masturbation
+딸치	male masturbation	~
+딸딸이	male masturbation
+자위 도구	sex toy
+상호 자위	mutual masturbation
+서로 자위	mutual masturbation
+양손 대딸	double handjob
+두 손으로 대딸	double handjob
+손으로 해 주	handjob	~
+펠라치오	fellatio
+블로우잡	fellatio
+블로잡	fellatio
+자지 빨	fellatio	~
+자지를 빨	fellatio	~
+좆 빨	fellatio	~
+좆을 빨	fellatio	~
+자지 핥	licking penis	~
+자지를 핥	licking penis	~
+좆 핥	licking penis	~
+귀두 핥	licking penis	~
+귀두를 핥	licking penis	~
+귀두	penis
+불알 빨	testicle sucking	~
+불알을 빨	testicle sucking	~
+불알 핥	licking testicle	~
+불알을 핥	licking testicle	~
+부랄	testicles
+불알	testicles
+고환	testicles
+더블 펠라	cooperative fellatio
+둘이서 펠라	cooperative fellatio
+같이 펠라	cooperative fellatio
+이라마치오	irrumatio
+목 깊숙이	deepthroat
+목구멍까지	deepthroat
+입에 물	mouth hold	~
+보지 핥	cunnilingus	~
+보지를 핥	cunnilingus	~
+보지 빨	cunnilingus	~
+보지를 빨	cunnilingus	~
+커닐링구스	cunnilingus
+항문 핥	anilingus	~
+항문을 핥	anilingus	~
+똥꼬 핥	anilingus	~
+똥꼬를 핥	anilingus	~
+얼굴 위에 앉	sitting on face	~
+얼굴에 앉	sitting on face	~
+안면기승	sitting on face
+페이스 시팅	sitting on face
+가슴으로 끼우	paizuri	~
+가슴으로 해 주	paizuri	~
+파이즈리 펠라	paizuri, fellatio
+허벅지 섹스	thigh sex
+허벅지로 끼우	thigh sex	~
+스마타	thigh sex
+엉덩이 섹스	buttjob
+엉덩이로 비비	buttjob	~
+힙잡	buttjob
+겨드랑이 섹스	armpit sex
+겨드랑이로	armpit sex
+발로 해 주	footjob	~
+발로 비비	footjob	~
+발로 밟	stepped on	~
+밟히	stepped on	~
+밟아 주	stepped on	~
+남근	penis
+음경	penis
+페니스	penis
+발기	erection
+풀발기	erection
+발기한	erection
+큰 자지	large penis
+왕자지	large penis
+거근	large penis
+작은 자지	small penis
+음부	pussy
+음순	pussy
+질 내부	cross-section
+단면도	cross-section
+자궁	uterus, cross-section
+엑스레이	x-ray
+항문	anus
+똥꼬	anus
+애널 섹스	anal
+엉덩이에 넣	anal	~
+뒷구멍	anal, anus
+퍼피 니플	puffy nipples
+유두 발기	nipples
+젖꼭지가 선	nipples
+보털	pubic hair
+젖가슴	breasts
+가슴 크기 비교	breast envy
+정액	cum
+좆물	cum
+싸버리	ejaculation	~
+안에다 싸	cum in pussy	~
+질 안에	cum in pussy
+크림파이	cum in pussy
+중출	cum in pussy
+흘러나오는 정액	cumdrip
+정액이 흘러	cumdrip	~
+정액 흘러	cumdrip	~
+정액이 넘쳐	cum overflow	~
+넘치는 정액	cum overflow
+가득 찬 정액	cum overflow
+정액 범벅	cum on body, bukkake
+정액투성이	cum on body, bukkake
+정액 뒤집어	bukkake	~
+부카케	bukkake
+몸에다 싸	cum on body	~
+밖에 싸	pull out, cum on body	~
+밖에다 싸	pull out, cum on body	~
+빼서 싸	pull out	~
+가슴에 싸	cum on breasts	~
+가슴에 사정	cum on breasts
+배에 싸	cum on stomach	~
+배에 사정	cum on stomach
+엉덩이에 싸	cum on ass	~
+엉덩이에 사정	cum on ass
+얼굴에 싸	facial	~
+얼굴에 사정	facial
+얼굴에 정액	facial	~
+머리카락에 정액	cum on hair	~
+입에 싸	cum in mouth	~
+입안 사정	cum in mouth
+입에 사정	cum in mouth
+입안에 정액	cum in mouth	~
+정액 삼키	swallowing, cum in mouth	~
+정액을 삼키	swallowing, cum in mouth	~
+삼키는	swallowing
+꿀꺽	swallowing
+입 벌려 정액	cum on tongue	~
+혀 위에 정액	cum on tongue	~
+정액 보여 주	cum on tongue, open mouth	~
+항문에 싸	cum in ass	~
+엉덩이 안에 싸	cum in ass	~
+애널 사정	cum in ass
+쿠퍼액	precum
+프리컴	precum
+애액	pussy juice
+보짓물	pussy juice
+젖은 보지	pussy juice
+흠뻑 젖은 보지	pussy juice
+시오후키	female ejaculation
+오줌	peeing
+소변	peeing
+방뇨	peeing
+노상방뇨	peeing, outdoors
+오줌 싸	peeing	~
+오줌 지리	peeing self	~
+지려버	peeing self	~
+지림	peeing self
+오줌 참	have to pee	~
+화장실 급	have to pee	~
+다리 배배	have to pee, knees together feet apart	~
+정액 냄새	smelling, cum
+절정	orgasm
+오르가즘	orgasm
+절정하	orgasm	~
+쾌감	orgasm
+경련	trembling, twitching
+움찔움찔	trembling
+몸을 비틀	twisted torso	~
+허리가 휘	arched back	~
+허리 튕	arched back	~
+눈이 뒤집	rolling eyes	~
+흰자위	rolling eyes
+신음	moaning
+교성	moaning
+헐떡이며	heavy breathing
+쾌락에 빠	ahegao	~
+쾌락 타락	ahegao, corruption
+정신 나간 표정	ahegao, crazy eyes
+혀 내밀고 헤	ahegao	~
+얼굴이 녹	ahegao, drooling	~
+절정 직후	after sex, orgasm
+섹스 후	after sex
+섹스 뒤	after sex
+관계 후	after sex
+축 늘어진	exhausted, after sex
+지쳐 쓰러	exhausted, lying	~
+로터	egg vibrator
+핑크 로터	egg vibrator
+진동 달걀	egg vibrator
+전마	hitachi magic wand
+안마봉	hitachi magic wand
+마사지기	hitachi magic wand
+애널 비즈	anal beads
+애널 플러그	butt plug
+버트 플러그	butt plug
+꼬리 플러그	butt plug
+콘돔	condom
+콘돔 물	condom in mouth	~
+콘돔을 물	condom in mouth	~
+사용한 콘돔	used condom
+쓴 콘돔	used condom
+콘돔 끼	condom on penis	~
+콘돔을 끼	condom on penis	~
+스트랩온	strap-on
+페니스 밴드	strap-on
+페니밴	strap-on
+오나홀	artificial vagina
+섹스 토이	sex toy
+성인용품	sex toy
+대인형	sex doll
+리얼돌	sex doll
+러브젤	lube
+로션 바르	lotion, lube	~
+오일 바르	oiled, shiny skin	~
+천 재갈	cloth gag
+테이프 재갈	tape gag
+입막음	gag
+족쇄	shackles
+밧줄로 묶	bound, rope	~
+로프 본디지	shibari
+귀갑 묶기	shibari
+손 묶	bound wrists	~
+손을 묶	bound wrists	~
+손목 묶	bound wrists	~
+손목을 묶	bound wrists	~
+양손 묶	bound wrists	~
+팔을 묶	bound arms	~
+발목 묶	bound ankles	~
+발목을 묶	bound ankles	~
+다리 묶	bound legs	~
+다리를 묶	bound legs	~
+뒤로 묶	arms behind back, bound arms	~
+목걸이 줄	leash	~
+애완동물 플레이	pet play
+펫 플레이	pet play
+개처럼 기	pet play, all fours	~
+채찍질	whipping
+촛농	wax play
+양초 플레이	wax play
+니플 클램프	nipple clamps
+젖꼭지 집게	nipple clamps
+유두 집게	nipple clamps
+클리 피어싱	clitoris piercing
+음문 문신	pubic tattoo
+하복부 문신	pubic tattoo
+노출 사진	exhibitionism
+몰카	hidden camera
+몰래카메라	hidden camera
+촬영 중	recording
+동영상 촬영	recording
+야동 촬영	recording, sex
+라이브 방송	livestream
+방송 중	livestream
+검은 막대	bar censor
+검은색 막대	bar censor
+바 검열	bar censor
+하트 검열	heart censor
+빛 검열	light censor
+김 검열	steam censor
+수증기 검열	steam censor
+임신 섹스	pregnant, sex
+임신 검사기	pregnancy test
+배가 볼록	stomach bulge
+배 볼록	stomach bulge
+자지 윤곽	stomach bulge
+정액으로 부푼	cum inflation
+정액 팽창	cum inflation
+머리 감기	washing hair
+머리 감는	washing hair
+장보기	shopping
+장 보러	shopping	~
+뒤에서 안아	hug from behind	~
+뒤에서 안기	hug from behind
+한쪽 가슴 노출	one breast out
+한쪽 가슴만	one breast out
+가슴 한쪽만	one breast out
+가슴 사이에 끼	paizuri	~
+가슴 사이에 넣	paizuri	~
+잠에서 깨	waking up	~
+# ---- 단부루 위키에 적힌 한국어 이름 (168)
+가발	wig
+가슴	breasts
+갈색머리	brown hair
+강제절정	forced orgasm
+강철치마	convenient skirt
+거대소녀	giantess
+거즈	gauze
+게타	geta
+겔드	gerudo
+결혼	wedding
+경마장	horse racing track
+고딕	goth fashion
+곤충	bug
+공룡	dinosaur
+공부	studying
+관음증	voyeurism
+광각	fisheye
+광분	furious
+구토	vomit
+근하신년	happy new year
+금발음모	blonde pubic hair
+기계	machine
+기관차	locomotive
+기니피그	guinea pig
+긴박	shibari
+남성기	penis
+노예	slave
+니케스텔라블레이드콜라보	crossover
+닛신컵누들	nissin cup noodle
+다랑어	tuna
+데님	denim
+도끼자국	cameltoe
+도리토스	doritos
+동계	winter
+동탄	dongtan dress
+동탄미시룩	dongtan dress
+듀라한	dullahan
+디더링	dithering
+레이싱모델	race queen
+로우테일	low twintails
+립글로스	lipgloss
+마에바리	maebari
+만화	comic
+말풍선	speech bubble
+망점	halftone
+메가폰	megaphone
+묘비	tombstone
+문자남매	brother and sister
+미국	united states
+밀방망이	rolling pin
+바퀴	wheel
+방귀	fart
+방탄복	bulletproof vest
+백마	white horse
+백안	byakugan
+버츄버	virtual youtuber
+버츄얼	virtual youtuber
+버츄얼유튜버	virtual youtuber
+버튜버	virtual youtuber
+볼짤	gyate gyate
+부메랑	boomerang
+북두칠성	big dipper
+불두덩	mons pubis
+붉은눈	red eyes
+블러시	blush
+비행갑판	flight deck
+빗장뼈	collarbone
+빨간눈	red eyes
+빨간머리	red hair
+뿅가죽네	so moe i'm gonna die!
+사륜안	sharingan
+삼각목마	wooden horse
+상태변화	transformation
+서부극	cowboy western
+석장	shakujou
+성교육	sex ed
+소변기	urinal
+쇄골	collarbone
+쇠고기	beef
+쇼기	shogi
+수간	bestiality
+슈미즈	chemise
+슈트케이스	suitcase
+스타디움	stadium
+스튜	stew
+스티커	sticker
+스포크	spork
+습지	wetland
+시험관	test tube
+신용카드	credit card
+실뜨기	cat's cradle
+실험용 고글	safety glasses
+심쿵	lovestruck
+쌍두 더블 딜도	double dildo
+안면마스크	balaclava
+안전 고글	safety glasses
+안전모	hard hat
+애굣살	aegyo sal
+양방향 딜도	double dildo
+어닝	awning
+어린양	lamb
+어안	fisheye
+역바니걸	reverse bunnysuit
+연박	bound together
+엽궐련	cigar
+영정사진	iei
+오금	kneepits
+오피스	office
+옷깃	lapels
+왁스	wax
+왼손잡이	left-handed
+요도	urethra
+요들	yordle
+욱일기	rising sun flag
+위사강화장비	fortified suit
+유방	breasts
+육각형	hexagon
+육변기	human toilet
+은발벽안	blue eyes
+은발적안	red eyes
+의성어	sound effects
+의인화	personification
+인식표	dog tags
+일본	japan
+입체기동장치	three-dimensional maneuver gear
+자궁구	cervix
+자지	penis
+잭오랜턴	jack-o'-lantern
+잭오챌린지	jack-o' challenge
+전술기	tactical surface fighter
+전쟁	war
+전희	foreplay
+절대영역	zettai ryouiki
+정육면체	cube
+정조대	chastity belt
+조선옷	hanbok
+주워가주세요	for adoption
+주워주세요	for adoption
+죽순	bamboo shoot
+중국	china
+중국어	chinese text
+중기관총	heavy machine gun
+철망	chain-link fence
+철혈공조공단	sangvis ferri
+체내사정	cum in pussy
+추계	autumn
+출산	giving birth
+카우보이	cowboy
+커플	couple
+콧구멍	nostrils
+탄약통	ammunition
+태극기	south korean flag
+튜닉	tunic
+트친 최애 그리기	followers favorite challenge
+특활물	tokusatsu
+파란눈	blue eyes
+패션	fashion
+피사계심도	depth of field
+피혁	leather
+하계	summer
+하르피이아	harpy
+하프하피	half-harpy
+한국옷	korean clothes
+한파	cold
+허수아비	scarecrow
+혈액백	blood bag
+훠궈	hotpot
+흉내	imitating

@@ -18,6 +18,7 @@ import threading
 import time
 import uuid
 
+import llm_learn
 import llm_terms
 from lis_paths import DATA_DIR
 
@@ -533,7 +534,13 @@ def build_messages(msgs, lib=None, ctx=None, jobs="", mem=None, use_ctx=True, ma
             parts.append("[라이브러리 — 이름은 이대로 쓴다]\n" + "\n".join(ll))
     # 이번 말(과 바로 앞 말)에 나온 한국어 낱말의 단부루 태그 — 작은 모델이 은어·외래어를 몰라 엉뚱한 장면을 지어내는 것을 막는다
     said = " ".join(x["content"] for x in [h for h in hist if h["role"] == "user"][-2:])
-    terms = llm_terms.lines(said, llm_terms.from_notes([i["text"] for i in m.get("items") or [] if i.get("on", True)]))
+    hits = llm_terms.find(said, llm_terms.from_notes([i["text"] for i in m.get("items") or [] if i.get("on", True)]), llm_terms.lib_names(lib))
+    terms = [f"{k} = {v}" for k, v in hits]
+    if use_ctx:   # 사용자가 비슷한 장면을 이미 만들어 둔 씬 — 프롬프트를 쓸 때 그 사람의 태그 쓰는 법을 따르게
+        ex = llm_learn.example_lines(hist[-1]["content"] if hist else said, lib, llm_terms.tags_of(hits))
+        if ex:
+            parts.append("[비슷한 내 씬 — 프롬프트를 쓸 때 이 태그 쓰는 법을 따른다. 사용자가 말하지 않은 것은 가져오지 않는다]\n"
+                         + "\n".join("- " + e for e in ex))
     if terms:
         parts.append("[낱말 풀이 — 이 말들은 이 단부루 태그로 쓴다]\n" + "\n".join("- " + t for t in terms))
     if m.get("custom", "").strip():   # 작은 모델은 뒤에 있는 지시를 더 잘 따른다

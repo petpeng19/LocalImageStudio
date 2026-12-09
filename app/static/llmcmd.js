@@ -12,6 +12,7 @@ window.LLMCMD = (() => {
   let hist = []; try { hist = JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch (e) {}
   let hi = -1, busy = false, plan = null, lastText = "", curT = null, pseq = 0;
   let terms = [];            // 이번 계획에 쓴 낱말 풀이('림잡 = anilingus')
+  let exNames = [];          // 참고로 보여 준 내 씬 이름(비슷한 장면)
   let M = null, QS = null;   // 이미지 모델 상태(/api/imgmodels/status), 대기열 상태(/api/status?lite=1) — 카드를 띄울 때 읽는다
 
   const HEAD = { generate: "생성", curate: "자동 선별", make_scene: "씬 만들기", edit_scene: "씬 고치기", make_group: "씬 그룹 만들기",
@@ -610,7 +611,7 @@ window.LLMCMD = (() => {
     const both = plan.some((r) => r.on && r.type === "generate") && plan.some((r) => r.on && r.type === "curate");
     box.innerHTML = `<div class="cmdtop"><span>계획 — 확인하고 고친 뒤 실행하세요</span><button type="button" class="iconbtn" data-a="close" title="닫기 (Esc)">✕</button></div>
       <div class="cmdacts">${plan.map(card).join("")}</div>
-      ${plan.some((r) => r.type === "make_scene" || r.type === "edit_scene" || r.type === "set_prompt") ? `<p class="hint cmdterm">${terms.length ? `낱말 풀이: ${escH(terms.join(" · "))}. ` : ""}LLM 이 모르는 말은 짐작해서 씁니다 — 뜻이 다르면 프롬프트를 고치고, LLM 채팅의 장기 기억에 '낱말 = 태그' 꼴로 적어 두면 다음부터 그 태그를 씁니다.</p>` : ""}
+      ${plan.some((r) => r.type === "make_scene" || r.type === "edit_scene" || r.type === "set_prompt") ? `<p class="hint cmdterm">${terms.length ? `낱말 풀이: ${escH(terms.join(" · "))}. ` : ""}${exNames.length ? `참고한 내 씬: ${escH(exNames.join(" · "))}. ` : ""}LLM 이 모르는 말은 짐작해서 씁니다 — 뜻이 다르면 프롬프트를 고치고, LLM 채팅의 장기 기억에 '낱말 = 태그' 꼴로 적어 두면 다음부터 그 태그를 씁니다.</p>` : ""}
       ${both ? `<p class="hint cmdwarn">⚠ 자동 선별은 지금 있는 미분류 이미지에 바로 실행됩니다. 이번에 넣는 생성분까지 고르려면 생성이 끝난 뒤 선별만 다시 지시하세요.</p>` : ""}
       <div class="cmdfoot"><button type="button" class="primary small" data-a="run"${can ? "" : " disabled"}>실행</button><button type="button" class="ghost small" data-a="close">취소</button></div>`;
     box.hidden = false;
@@ -992,6 +993,7 @@ window.LLMCMD = (() => {
       if (Array.isArray(history) && history.length) body.history = history;
       const r = await api("/api/llm/plan", body);
       terms = Array.isArray(r.terms) ? r.terms : [];
+      exNames = Array.isArray(r.examples) ? r.examples.map(String) : [];
       plan = resolve(r.actions);
       render();
       status(`${r.sec}초 · 계획 ${plan.length}개 — 확인 후 실행`);

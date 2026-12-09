@@ -533,7 +533,8 @@ TASKS = {
 }
 
 
-def build_messages(task, text, instruction="", style="tags"):
+def build_messages(task, text, instruction="", style="tags", terms=(), examples=()):
+    """terms: ['한국어 = 태그'] 낱말 풀이, examples: 사용자 라이브러리의 비슷한 씬(이름: 프롬프트) — 서버가 찾아 넣는다."""
     if task not in TASKS:
         raise ValueError("없는 지시 종류입니다")
     text = str(text or "").strip()
@@ -551,6 +552,13 @@ def build_messages(task, text, instruction="", style="tags"):
         sys_p += "If you write an image prompt, " + STYLE_NL[0].lower() + STYLE_NL[1:]
     else:
         sys_p += "If you write an image prompt, " + STYLE_TAGS[0].lower() + STYLE_TAGS[1:]
+    if examples and style != "nl":
+        sys_p += ("\n\nSimilar scenes this user already made (follow their tag style and wording; take a tag from them only if "
+                  "the user's text asks for that thing):\n" + "\n".join("- " + e for e in examples))
+    if terms:
+        sys_p += ("\n\nKorean words in the user's text and their meaning as Danbooru tags (write them in plain English sentences):\n"
+                  if style == "nl" else "\n\nKorean words in the user's text and the Danbooru tags to use for them:\n") \
+            + "\n".join("- " + t for t in terms)
     user = text if task != "free" else (f"Instruction: {instruction}\n\nText:\n{text}" if text else instruction)
     return [{"role": "system", "content": sys_p}, {"role": "user", "content": user}]
 

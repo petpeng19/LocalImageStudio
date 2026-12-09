@@ -33,6 +33,9 @@ import llm_run  # noqa: E402  LLM 도우미(llama-server 켜기·지시)
 import llm_plan  # noqa: E402  LLM 명령줄(지시 → 할 일 계획)
 import llm_chat  # noqa: E402  LLM 채팅 탭(대화 저장·장기 기억)
 import llm_tags  # noqa: E402  LLM 이 쓴 프롬프트를 단부루 태그 목록에 맞추기
+import llm_terms  # noqa: E402  한국어 낱말 → 단부루 태그 풀이
+import llm_learn  # noqa: E402  내 라이브러리·생성 기록에서 비슷한 씬·자주 쓰는 태그
+llm_tags.usage_fn = llm_learn.usage
 import trainer  # noqa: E402
 library.lora_set_restore()  # 마지막으로 고른 LoRA 데이터셋 폴더
 import winutil  # noqa: E402
@@ -862,10 +865,16 @@ class Handler(BaseHTTPRequestHandler):
                         if b.get("tagfix") is not False:   # 프롬프트 칸의 태그를 단부루 목록에 맞춘다(고친 것은 카드에 보인다)
                             f = llm_tagfix(R, acts=r["actions"], instruction=str(b.get("text") or ""), notes=notes)
                             r["sec"] = round((r.get("sec") or 0) + f["sec"], 1)
-                        r["terms"] = llm_plan.terms_used(b.get("text"), b.get("history"), notes)   # 카드에 '이 말은 이 태그로 풀었다' 를 보여 준다
+                        r["terms"] = llm_plan.terms_used(b.get("text"), b.get("history"), notes, lib_now)   # 카드에 '이 말은 이 태그로 풀었다' 를 보여 준다
+                        r["examples"] = llm_plan.examples_used(b.get("text"), lib_now, b.get("history"), notes)   # 참고로 보여 준 내 씬 이름
                         return self._json(r)
                     task, style = str(b.get("task") or ""), ("nl" if b.get("style") == "nl" else "tags")
-                    msgs = llm_run.build_messages(task, b.get("text") or "", b.get("instruction") or "", style)
+                    said = f"{b.get('text') or ''}\n{b.get('instruction') or ''}"[:16000]
+                    lib_now = library.load()
+                    hits = llm_terms.find(said, None, llm_terms.lib_names(lib_now)) if task in ("ko2tag", "free") else []   # 한국어로 쓴 설명·지시에만 낱말 풀이와 비슷한 씬을 붙인다
+                    exs = llm_learn.example_lines(said, lib_now, llm_terms.tags_of(hits)) if task == "ko2tag" else []
+                    msgs = llm_run.build_messages(task, b.get("text") or "", b.get("instruction") or "", style,
+                                                  [f"{k} = {v}" for k, v in hits], exs)
                     if b.get("id") and b.get("quant"):
                         R.start(str(b["id"]), str(b["quant"]), b.get("build") or None, b.get("n_ctx"))   # 꺼져 있으면 켠다(같은 모델이면 그대로)
                     R.wait_ready()
