@@ -101,8 +101,42 @@ window.INPAINT = (() => {
     finally { b.disabled = false; b.textContent = "흰색으로 검열 저장"; }
   }
 
+  // 자동으로 찾아 칠하기: 검출 모델이 찾은 자리(조금 넓힌 상자)를 칠한다. 저장은 사람이 확인하고 누른다
+  async function autoFind() {
+    if (!item || !mc || !window.CENSORAUTO) return;
+    const b = el("ipAutoFind"), msg = el("ipAutoMsg");
+    msg.textContent = ""; b.disabled = true; b.textContent = "찾는 중…";
+    try {
+      const rel = item.rel;
+      const r = await CENSORAUTO.detect(rel);
+      if (!r) return;
+      // 찾는 동안(처음엔 모델을 받느라 오래 걸릴 수 있다) 창을 닫았거나 다른 그림을 열었으면 칠하지 않는다
+      if (el("inpaintModal").hidden || !item || item.rel !== rel || r.rel !== rel) return;
+      const sx = mc.width / r.size[0], sy = mc.height / r.size[1], cnt = {};
+      if (r.boxes.length) {
+        snapshot();
+        mctx.globalCompositeOperation = "source-over"; mctx.fillStyle = MASK_COLOR;
+        for (const bx of r.boxes) {
+          const [x0, y0, x1, y1] = bx.grown;
+          // 타원은 서버가 준 것(검출 상자를 다 덮는 크기)을 그대로 칠한다. 그림 밖으로 나간 부분은 캔버스가 잘라 낸다
+          if (bx.ell) { mctx.beginPath(); mctx.ellipse(bx.ell[0] * sx, bx.ell[1] * sy, bx.ell[2] * sx, bx.ell[3] * sy, 0, 0, Math.PI * 2); mctx.fill(); }
+          else mctx.fillRect(x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy);
+          cnt[bx.name] = (cnt[bx.name] || 0) + 1;
+        }
+      }
+      const found = Object.entries(cnt).map(([k, n]) => `${k} ${n}곳`).join(", ");
+      const miss = (r.missing || []).map((m) => m.label).join("·");
+      msg.textContent = (found ? `칠한 곳: ${found}.` : "고른 부위를 찾지 못했습니다.")
+        + (miss ? ` 프롬프트에는 있는데 못 찾은 부위: ${miss} — 붓으로 직접 칠하세요.` : "")
+        + ((r.unsure || []).length ? ` 노출 낱말이 없는 프롬프트라 잘못 잡았을 수 있습니다(${r.unsure.map((m) => m.label).join("·")}) — 엉뚱한 곳이면 되돌리기(Ctrl+Z).` : "")
+        + " 빠진 곳이 없는지 보고 저장하세요.";
+    } catch (e) { msg.textContent = e.message; }
+    finally { b.disabled = false; b.textContent = "자동으로 찾아 칠하기"; }
+  }
+
   function open(it, opts) {
     item = it;
+    if (el("ipAutoMsg")) el("ipAutoMsg").textContent = "";
     setMode(opts && opts.censor ? "censor" : "inpaint");
     const F = CFG.families[it.family]; if (!F) return toast("모델 정보를 찾을 수 없습니다");
     el("inpaintModal").hidden = false; el("ipErr").textContent = "";
@@ -205,13 +239,17 @@ window.INPAINT = (() => {
     el("ipCountPlus").onclick = () => { cnt.value = clamp(Number(cnt.value) + 1); };
     el("ipGo").onclick = go; el("ipClose").onclick = close;
     el("ipCensorGo").onclick = censorGo;
+    if (el("ipAutoFind")) el("ipAutoFind").onclick = autoFind;
     el("ipModeInpaint").onclick = () => setMode("inpaint"); el("ipModeCensor").onclick = () => setMode("censor");
     window.addEventListener("resize", () => { if (!el("inpaintModal").hidden) fit(); });
     document.addEventListener("keydown", (e) => {
       if (el("inpaintModal").hidden) return;
       const lh = el("llmHelpModal"); if (lh && !lh.hidden) return;   // 위에 LLM 도우미가 열려 있으면 그 창의 키다
-      const tag = (document.activeElement && document.activeElement.tagName) || "";
-      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ" && tag !== "TEXTAREA" && tag !== "INPUT") { e.preventDefault(); el("ipUndo").click(); }
+      const ae = document.activeElement;
+      const tag = (ae && ae.tagName) || "";
+      // 체크칸·슬라이더에 초점이 있을 때의 Ctrl+Z 는 글 되돌리기가 아니다 → 붓질 되돌리기
+      const typing = tag === "TEXTAREA" || (tag === "INPUT" && !/^(checkbox|radio|range|button)$/.test(ae.type || ""));
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ" && !typing) { e.preventDefault(); el("ipUndo").click(); }
       else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); mode === "censor" ? censorGo() : go(); }
       else if (tag !== "TEXTAREA" && tag !== "INPUT" && (e.key === "[" || e.key === "]")) {
         const s = el("ipSize"); s.value = Math.max(4, Math.min(300, size() + (e.key === "]" ? 8 : -8))); el("ipSizeVal").textContent = size(); cursorSize();

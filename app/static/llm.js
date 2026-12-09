@@ -8,7 +8,7 @@ window.LLM = (() => {
   const GB = 1024 ** 3;
   const gbs = (b) => (b / GB).toFixed(1);
 
-  const KIND = { abl: { label: "abliterated", tip: "원본 모델에서 '거부하는 방향'만 지운 판. 원래 실력을 거의 그대로 유지합니다." },
+  const KIND = { abl: { label: "무검열", tip: "abliterated·Heretic 이라고 부르는 판. 원본 모델에서 '거부하는 방향'만 지운 판. 원래 실력을 거의 그대로 유지합니다." },
                  ft: { label: "무검열 파인튜닝", tip: "무검열 데이터로 다시 학습한 판. 말투·글쓰기 성향이 원본과 달라집니다." } };
   const FIT = {
     ok:    { cls: "ok",   icon: "✓", label: (rsv) => rsv > 0 ? "생성 중에도 사용" : "VRAM 에 다 들어감" },

@@ -418,7 +418,7 @@ class LLMDownloads:
                         done += len(b)
                         now = time.time()
                         if now - last_t >= 1:
-                            self._set(done=done, speed=(done - last_b) / (now - last_t))
+                            self._set(done=done, speed=(done - last_b) / (now - last_t), retry=0)
                             last_t, last_b = now, done
                 resp.close()
                 self._set(done=done)
@@ -439,6 +439,7 @@ class LLMDownloads:
             if fails >= MAX_ATTEMPTS:
                 raise RuntimeError(f"네트워크 문제로 {MAX_ATTEMPTS}번 연달아 받지 못했습니다({last_err}). "
                                    "받은 부분은 남아 있으니 다시 누르면 이어받습니다")
+            self._set(retry=max(1, fails), retry_max=MAX_ATTEMPTS, retry_why=last_err, speed=0)   # 화면: '다시 시도 중'
             for _ in range(min(60, 5 * max(1, fails))):
                 if self.cancel_flag.is_set():
                     raise Cancelled()

@@ -1,5 +1,5 @@
 {
- "_comment": "로컬 LLM 받기 목록. 화면(llm.js)과 서버(llm.py)가 같이 읽는다. revision 으로 고정해 받고 sha256 으로 확인한다. 2026-12-07 Hugging Face API 로 조사.",
+ "_comment": "로컬 LLM 받기 목록. 화면(llm.js)과 서버(llm.py)가 같이 읽는다. revision 으로 고정해 받고 sha256 으로 확인한다. 2026-12-07 Hugging Face API 로 조사. 젬마 4 E4B·12B 는 2026-12-08 추가.",
  "dest_dir": "llm",
  "quants": {
   "IQ3_M": "작게 · 품질 조금 떨어짐",
@@ -12,7 +12,7 @@
  "models": [
   {
    "id": "qwen3-4b-abl",
-   "name": "Qwen3 4B Instruct abliterated",
+   "name": "Qwen3 4B Instruct 무검열",
    "by": "huihui-ai",
    "kind": "abl",
    "params": 4,
@@ -54,7 +54,7 @@
   },
   {
    "id": "qwen3-8b-abl",
-   "name": "Qwen3 8B abliterated v2",
+   "name": "Qwen3 8B 무검열 v2",
    "by": "huihui-ai",
    "kind": "abl",
    "params": 8,
@@ -144,8 +144,95 @@
    }
   },
   {
+   "id": "gemma4-e4b-abl",
+   "name": "Gemma 4 E4B 무검열",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 8,
+   "active": 4,
+   "use": [
+    "프롬프트 변환",
+    "한국어 → 태그"
+   ],
+   "desc": "젬마 4 의 작은 판. 계산은 4B 급이라 가볍지만 파일은 8B 급 크기입니다(전체 7.5B). 이미지 생성과 같이 돌리기 좋은 크기.",
+   "repo": "mradermacher/Huihui-gemma-4-E4B-it-abliterated-i1-GGUF",
+   "revision": "856e156910c7ca9273ac5419f92b1a640703449e",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "Huihui-gemma-4-E4B-it-abliterated.i1-IQ3_M.gguf",
+     "size": 4714691360,
+     "sha256": "cedf231f1f27c0abc067e9c44c0b3dd800dd32753db3a1e50e027750be9b344f"
+    },
+    "IQ4_XS": {
+     "path": "Huihui-gemma-4-E4B-it-abliterated.i1-IQ4_XS.gguf",
+     "size": 5070951200,
+     "sha256": "4a29084c9b966499cd97cd218984f9008a129fa1aaa6b60fc236e5c91c01bf82"
+    },
+    "Q4_K_M": {
+     "path": "Huihui-gemma-4-E4B-it-abliterated.i1-Q4_K_M.gguf",
+     "size": 5335286560,
+     "sha256": "01ec4efa6a25fe3dda41e760b187ba2001c89c847b386779286c5aafcb390874"
+    },
+    "Q5_K_M": {
+     "path": "Huihui-gemma-4-E4B-it-abliterated.i1-Q5_K_M.gguf",
+     "size": 5762908960,
+     "sha256": "0e450f506e5fd239341e487e544c8aa4248269f72d8b87017c39dfa8360dd1b0"
+    },
+    "Q6_K": {
+     "path": "Huihui-gemma-4-E4B-it-abliterated.i1-Q6_K.gguf",
+     "size": 6217257760,
+     "sha256": "4ed8a8c82933fa1d2da987787431292ed675df446820127fad4c0424a34c7741"
+    }
+   }
+  },
+  {
+   "id": "gemma4-12b-abl",
+   "name": "Gemma 4 12B 무검열",
+   "by": "huihui-ai",
+   "kind": "abl",
+   "params": 12,
+   "active": 12,
+   "use": [
+    "프롬프트 변환",
+    "한국어 → 태그",
+    "긴 묘사"
+   ],
+   "desc": "젬마 4 중간 크기. Qwen3 8B 와 14B 사이 자리입니다.",
+   "repo": "mradermacher/Huihui-gemma-4-12B-it-abliterated-i1-GGUF",
+   "revision": "238e02509cc62270be7326c5e832cee136b44ed1",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "Huihui-gemma-4-12B-it-abliterated.i1-IQ3_M.gguf",
+     "size": 5733992288,
+     "sha256": "6e0535c3feea8e11aff827cbd214e02f07397cda8a39b4af5f070ecf819b40b9"
+    },
+    "IQ4_XS": {
+     "path": "Huihui-gemma-4-12B-it-abliterated.i1-IQ4_XS.gguf",
+     "size": 6635255648,
+     "sha256": "c9243790f873f63519b5d8cd064c4066fcac191639a65c008676f34e850e57bd"
+    },
+    "Q4_K_M": {
+     "path": "Huihui-gemma-4-12B-it-abliterated.i1-Q4_K_M.gguf",
+     "size": 7381383008,
+     "sha256": "e9791d0c5887bb22966979dd3a8178a0c8f1e62db1b220f67a16057bcdefe01b"
+    },
+    "Q5_K_M": {
+     "path": "Huihui-gemma-4-12B-it-abliterated.i1-Q5_K_M.gguf",
+     "size": 8547268448,
+     "sha256": "62bb9cc7d1df1fba2c0f19ac913f03c8fac803b071209a033698f6992af4ae16"
+    },
+    "Q6_K": {
+     "path": "Huihui-gemma-4-12B-it-abliterated.i1-Q6_K.gguf",
+     "size": 9786021728,
+     "sha256": "4dd6a16d82051e41a0724ba57dc369fbc2b74e8207327cc7d384c2bcad61736c"
+    }
+   }
+  },
+  {
    "id": "qwen3-14b-abl",
-   "name": "Qwen3 14B abliterated",
+   "name": "Qwen3 14B 무검열",
    "by": "huihui-ai",
    "kind": "abl",
    "params": 14,
@@ -290,7 +377,7 @@
   },
   {
    "id": "gemma4-26b-a4b",
-   "name": "Gemma 4 26B-A4B abliterated",
+   "name": "Gemma 4 26B-A4B 무검열",
    "by": "huihui-ai",
    "kind": "abl",
    "params": 26,
@@ -335,7 +422,7 @@
   },
   {
    "id": "qwen38-27b-abl",
-   "name": "Qwen 3.8 27B abliterated",
+   "name": "Qwen 3.8 27B 무검열",
    "by": "huihui-ai",
    "kind": "abl",
    "params": 27,
@@ -378,7 +465,7 @@
   },
   {
    "id": "gemma4-31b-heretic",
-   "name": "Gemma 4 31B Heretic",
+   "name": "Gemma 4 31B 무검열 (Heretic)",
    "by": "커뮤니티 판",
    "kind": "abl",
    "params": 31,

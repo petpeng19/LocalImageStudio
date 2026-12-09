@@ -1,5 +1,5 @@
 "use strict";
-// 로컬 이미지 스튜디오 화면 로직. 모델별 설정을 따로 보관해 다른 모델로 값이 넘어가지 않게 한다.
+// 로컬 스튜디오 화면 로직. 모델별 설정을 따로 보관해 다른 모델로 값이 넘어가지 않게 한다.
 const $ = (id) => document.getElementById(id);
 const SAMPLERS = ["euler", "euler_ancestral", "er_sde", "dpmpp_2m", "dpmpp_2m_sde_gpu", "res_multistep", "uni_pc"];
 const SCHEDULERS = ["simple", "normal", "beta", "karras", "sgm_uniform", "exponential"];
@@ -20,7 +20,13 @@ function askDialog(message, withInput, def) {
     m.hidden = false; document.getElementById("askMsg").textContent = message;
     const inp = document.getElementById("askInput"); inp.hidden = !withInput; inp.value = def || "";
     const done = (v) => { m.hidden = true; document.removeEventListener("keydown", key, true); resolve(v); };
-    const key = (e) => { if (e.key === "Enter") { e.preventDefault(); done(withInput ? inp.value : true); } else if (e.key === "Escape") { e.preventDefault(); done(withInput ? null : false); } };
+    // 창을 닫은 키가 뒤의 화면까지 가지 않게 막는다(안 막으면 Enter 가 갤러리의 '크게 보기' 를 열고, Esc 가 여러 장 선택을 풀었다)
+    const key = (e) => {
+      if (e.key !== "Enter" && e.key !== "Escape") return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.repeat) return;   // 누르고 있던 키로 뜨자마자 닫히지 않게
+      done(e.key === "Enter" ? (withInput ? inp.value : true) : (withInput ? null : false));
+    };
     document.addEventListener("keydown", key, true);
     document.getElementById("askOk").onclick = () => done(withInput ? inp.value : true);
     document.getElementById("askCancel").onclick = () => done(withInput ? null : false);
@@ -76,14 +82,32 @@ function computeDims() {
 }
 
 // ------------------------------------------------------------ render
+// 모델 파일 상태: 변형(확산 모델)은 골라 받으므로 일부만 있어도 정상. got = 받은 변형 수, shared = 없는 공통 파일 수
+const unetKey = (v) => "diffusion_models/" + v.unet;
+function modelState(k) {
+  const F = CFG.families[k], files = MODEL_FILES[k] || {};
+  const uk = Object.values(F.variants).map(unetKey);
+  return { got: uk.filter((x) => files[x] !== false).length, shared: Object.entries(files).filter(([n, ok]) => !uk.includes(n) && !ok).length };
+}
+const variantHas = (k, vk) => (MODEL_FILES[k] || {})[unetKey(CFG.families[k].variants[vk])] !== false;
+function markVariants() {
+  const F = fam(), vs = $("variant"), st = modelState(S.family);
+  for (const o of vs.options) o.textContent = F.variants[o.value].label + (variantHas(S.family, o.value) ? "" : " (받지 않음)");
+  const has = variantHas(S.family, vs.value || cur().variant), el = $("modelNeed");
+  if (!el) return;
+  el.hidden = has && !st.shared;
+  $("modelNeedTxt").textContent = !has ? "이 변형은 아직 받지 않았습니다." : `${F.label} 공통 파일 ${st.shared}개가 없습니다.`;
+}
+// 이미지 모델 받기·지우기 창이 받은 파일이 바뀔 때 부른다
+function refreshModelFiles(mf) { if (!CFG) return; MODEL_FILES = mf || {}; renderModels(); markVariants(); }
 function renderModels() {
   const box = $("modelCards"); box.innerHTML = "";
   for (const [k, F] of Object.entries(CFG.families)) {
-    const files = MODEL_FILES[k] || {}; const missing = Object.values(files).filter((x) => !x).length;
+    const st = modelState(k), none = !st.got, missing = none ? 0 : st.shared;
     const b = document.createElement("button");
-    b.className = "mcard" + (k === S.family ? " on" : "") + (missing ? " miss" : ""); b.type = "button";
-    b.title = F.subtitle + (missing ? ` — 모델 파일 ${missing}개 없음` : "");
-    b.innerHTML = `<b>${F.label}</b>` + (missing ? `<span class="missing" title="모델 파일 ${missing}개 없음">!</span>` : "");
+    b.className = "mcard" + (k === S.family ? " on" : "") + (missing ? " miss" : "") + (none ? " none" : ""); b.type = "button";
+    b.title = F.subtitle + (none ? " — 받지 않은 모델(☰ → 이미지 모델 받기·지우기)" : missing ? ` — 공통 모델 파일 ${missing}개 없음` : "");
+    b.innerHTML = `<b>${F.label}</b>` + (missing ? `<span class="missing" title="공통 모델 파일 ${missing}개 없음">!</span>` : none ? '<span class="notgot" title="받지 않은 모델" aria-label="받지 않음">↓</span>' : "");
     b.onclick = () => { collect(); S.family = k; if (!S.per[k]) S.per[k] = defaultsFor(k); refs = S.per[k].refs || []; renderAll(); };
     box.appendChild(b);
   }
@@ -95,6 +119,7 @@ function renderAll() {
   const vs = $("variant"); vs.innerHTML = "";
   for (const [k, v] of Object.entries(F.variants)) { const o = new Option(v.label, k); vs.add(o); }
   vs.value = c.variant;
+  markVariants();
   $("licenseNote").textContent = "라이선스: " + F.license;
   const mt = $("modeTabs"); mt.innerHTML = "";
   for (const [k, m] of Object.entries(F.modes)) {
@@ -216,6 +241,7 @@ function collect() {
 
 // ------------------------------------------------------------ events
 function bind() {
+  if ($("modelNeedGo")) $("modelNeedGo").onclick = () => window.IMGMODELS && IMGMODELS.open(S.family);
   $("variant").onchange = () => {
     collect(); const c = cur(), v = fam().variants[$("variant").value];
     c.variant = $("variant").value; c.steps = v.steps; c.cfg = v.cfg; c.sampler = v.sampler; c.scheduler = v.scheduler;
@@ -262,7 +288,7 @@ function bind() {
     toast(r.message);
   };
   $("btnFree").onclick = async () => { try { const r = await api("/api/free", {}); toast(r.message); } catch (e) { toast(e.message); } };
-  $("btnQuit").onclick = async () => { if (!(await askConfirm("앱과 내부 엔진을 종료할까요?"))) return; await api("/api/shutdown", {}); document.body.innerHTML = "<p style='padding:40px'>종료했습니다. 다시 쓰려면 바탕화면의 '로컬 이미지 스튜디오' 를 실행하세요.</p>"; };
+  $("btnQuit").onclick = async () => { if (!(await askConfirm("앱과 내부 엔진을 종료할까요?"))) return; await api("/api/shutdown", {}); document.body.innerHTML = "<p style='padding:40px'>종료했습니다. 다시 쓰려면 바탕화면의 '로컬 스튜디오' 를 실행하세요.</p>"; };
   $("btnProfile").onclick = async () => { try { const r = await api("/api/restart_engine", { profile: $("profile").value }); toast(r.message, 4000); } catch (e) { toast(e.message, 5000); } };
   $("btnOutputs").onclick = () => api("/api/open_folder", {});
   $("btnOpenFolder").onclick = () => lastResult && api("/api/open_folder", { rel: lastResult.outputs[0].rel });

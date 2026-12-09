@@ -27,3 +27,4 @@ llm_runtime/
 app/static/_*
 *.bak_*
 CLAUDE.md
+덱/.venv/

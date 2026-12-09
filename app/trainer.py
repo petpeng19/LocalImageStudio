@@ -336,7 +336,7 @@ def _worker(prm, do_train, free_engine):
                 return
             for f in (DIT, QWEN3, VAE):
                 if not f.exists():
-                    raise RuntimeError(f"모델 파일이 없습니다: {f.name}")
+                    raise RuntimeError(f"모델 파일이 없습니다: {f.name} — ☰ → '이미지 모델 받기·지우기' 에서 Anima Base 를 받으세요")
             info = dataset_info()
             if info["captions"] < info["images"]:
                 import library

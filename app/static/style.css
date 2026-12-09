@@ -1,4 +1,4 @@
-/* 로컬 이미지 스튜디오 — NAIS3 식 3단 배치(왼쪽 입력 · 가운데 결과/씬/선별 · 오른쪽 히스토리) */
+/* 로컬 스튜디오 — NAIS3 식 3단 배치(왼쪽 입력 · 가운데 결과/씬/선별 · 오른쪽 히스토리) */
 /* ---------- 테마 ----------
    html 요소의 data-theme 속성으로 고른다(속성이 없으면 '시스템 설정 따르기'). 색·모서리·그림자는 전부 아래 변수로만 정하고,
    그 밑의 규칙에는 테마별 예외(:root[data-theme=…] .foo)를 두지 않는다.
@@ -122,6 +122,86 @@
   --hl-art: #7445d6; --hl-hi: #bb3a24; --hl-hi2: #ad1246; --hl-hi2-bg: rgba(173, 18, 70, .12); --hl-low: #2563c9; --hl-neg: #0a7878; --hl-cm: #8a8578; --hl-esc: #66625a;
   --chip-fixed: #4865e0; --chip-extra: #8a5ad6; --chip-outfit: #c2457f; --chip-bg: #1f7fc4; --ac-c3: #8a3cc2; --ac-c4: #177a34;
   --r-xl: 10px; --r-lg: 8px; --r-md: 6px; --r-sm: 4px; --r-xs: 3px; --r-pill: 99px;
+  color-scheme: light;
+}
+/* 네온 (neon) — 검정 · 분홍 불빛 */
+:root[data-theme="neon"], [data-theme="neon"] > .thsw {
+  --bg: #0a0a12; --panel: #11111c; --panel2: #181827; --panel3: #212135; --stage: #06060b; --pop-bg: #151523;
+  --line: #232338; --line2: #3f3f63; --ctl-line: #37375a; --float-line: #5b3a78; --track: #6c6c94; --knob: #0a0a12;
+  --text: #e8e7f4; --muted: #a09fbe; --faint: #7675a0;
+  --accent: #ff4fc4; --accent-ink: #2a0220; --accent-text: #ff7fd3; --accent-soft: rgba(255, 79, 196, .13); --ctl-accent: #38e1f2;
+  --on-line: #ff4fc4; --on-text: #ff8ad8; --seg-on: #232338; --seg-on-ink: #ff8ad8; --seg-shadow: inset 0 0 0 1px #ff4fc4, 0 0 8px rgba(255, 79, 196, .22); --hover-line: #ff4fc4;
+  --accent2: #ffc857; --danger: #ff7a66; --danger-soft: rgba(255, 122, 102, .14); --warn: #ffc857; --warn-soft: rgba(255, 200, 87, .15); --ok: #5fe3a1;
+  --info: #7cc4ff; --info-soft: rgba(124, 196, 255, .14); --lora: #c4a1ff; --star: #ffd24d; --sel: #38e1f2; --focus: #a6f3ff; --selection: rgba(56, 225, 242, .3);
+  --overlay: rgba(4, 3, 10, .76); --shadow: 0 0 26px rgba(255, 79, 196, .14), 0 16px 44px rgba(0, 0, 0, .7); --primary-line: #ff9be0; --primary-shadow: 0 0 14px rgba(255, 79, 196, .38);
+  --err-bg: #2c1220; --err-text: #ffd3dc; --err-pre: #eeb0bf;
+  --hl-art: #c4a1ff; --hl-hi: #ffa07f; --hl-hi2: #ff7aa8; --hl-hi2-bg: rgba(255, 122, 168, .12); --hl-low: #8ab4ff; --hl-neg: #4fdcdc; --hl-cm: #7675a0; --hl-esc: #a09fbe;
+  --chip-fixed: #8a9bff; --chip-extra: #bf94ff; --chip-outfit: #ff9fc8; --chip-bg: #8fd3ff; --ac-c3: #d59cff; --ac-c4: #6fd08a;
+  --r-xl: 3px; --r-lg: 2px; --r-md: 2px; --r-sm: 2px; --r-xs: 1px; --r-pill: 2px;
+  color-scheme: dark;
+}
+/* 심해 (deep) — 청록 어둠 · 살구 */
+:root[data-theme="deep"], [data-theme="deep"] > .thsw {
+  --bg: #091316; --panel: #0e1c20; --panel2: #15272c; --panel3: #1d343a; --stage: #060c0e; --pop-bg: #122328;
+  --line: #1c3238; --line2: #325058; --ctl-line: #2a454c; --float-line: #2b474f; --track: #5f8089; --knob: #091316;
+  --text: #e1eeee; --muted: #93aeb2; --faint: #6a878c;
+  --accent: #ffb38a; --accent-ink: #3a1a06; --accent-text: #ffb995; --accent-soft: rgba(255, 179, 138, .13); --ctl-accent: #ffb38a;
+  --on-line: #ffb38a; --on-text: #ffc3a3; --seg-on: #25424a; --seg-on-ink: #ffc3a3; --seg-shadow: 0 2px 8px rgba(0, 0, 0, .3); --hover-line: #ffb38a;
+  --accent2: #7fdccf; --danger: #ff7f9b; --danger-soft: rgba(255, 127, 155, .14); --warn: #ecc85a; --warn-soft: rgba(236, 200, 90, .15); --ok: #74d8a8;
+  --info: #8fd0f5; --info-soft: rgba(143, 208, 245, .14); --lora: #c8b0ff; --star: #f5cf5a; --sel: #9eeeee; --focus: #d6fbff; --selection: rgba(158, 238, 238, .3);
+  --overlay: rgba(3, 9, 11, .72); --shadow: 0 20px 50px rgba(0, 8, 10, .6); --primary-line: transparent; --primary-shadow: 0 6px 18px rgba(255, 179, 138, .16);
+  --err-bg: #2b1620; --err-text: #ffd3dc; --err-pre: #ecb3c0;
+  --hl-art: #c8b0ff; --hl-hi: #ffa98c; --hl-hi2: #ff86a8; --hl-hi2-bg: rgba(255, 134, 168, .12); --hl-low: #8fbcff; --hl-neg: #5fd9cf; --hl-cm: #6a878c; --hl-esc: #93aeb2;
+  --chip-fixed: #8a9bff; --chip-extra: #bf94ff; --chip-outfit: #ff9fc8; --chip-bg: #8fd3ff; --ac-c3: #d59cff; --ac-c4: #6fd08a;
+  --r-xl: 20px; --r-lg: 16px; --r-md: 10px; --r-sm: 7px; --r-xs: 4px; --r-pill: 99px;
+  color-scheme: dark;
+}
+/* 칠판 (chalk) — 녹회색 · 분필 노랑 */
+:root[data-theme="chalk"], [data-theme="chalk"] > .thsw {
+  --bg: #1b2521; --panel: #222e29; --panel2: #2a3832; --panel3: #34453e; --stage: #151918; --pop-bg: #25322c;
+  --line: #32423b; --line2: #54685f; --ctl-line: #4c5f56; --float-line: #5c7168; --track: #82958c; --knob: #1b2521;
+  --text: #ecefe6; --muted: #b3bcb1; --faint: #8b978d;
+  --accent: #f0dc82; --accent-ink: #2b2606; --accent-text: #f0dc82; --accent-soft: rgba(240, 220, 130, .14); --ctl-accent: #f0dc82;
+  --on-line: #f0dc82; --on-text: #f3e29a; --seg-on: #3a4b43; --seg-on-ink: #f5e6a3; --seg-shadow: none; --hover-line: #c9d2c6;
+  --accent2: #f2a7b8; --danger: #ffa193; --danger-soft: rgba(255, 161, 147, .15); --warn: #f5b26b; --warn-soft: rgba(245, 178, 107, .15); --ok: #9fdcae;
+  --info: #a8d4ee; --info-soft: rgba(168, 212, 238, .14); --lora: #d2beff; --star: #f7c552; --sel: #ffffff; --focus: #9fd8ff; --selection: rgba(159, 216, 255, .3);
+  --overlay: rgba(10, 14, 12, .66); --shadow: 0 8px 22px rgba(0, 0, 0, .4); --primary-line: transparent; --primary-shadow: none;
+  --err-bg: #3b2624; --err-text: #ffd6cf; --err-pre: #efbbb2;
+  --hl-art: #d2beff; --hl-hi: #ffb09a; --hl-hi2: #ff9dba; --hl-hi2-bg: rgba(255, 157, 186, .12); --hl-low: #a3c8ff; --hl-neg: #76dcd4; --hl-cm: #8b978d; --hl-esc: #b3bcb1;
+  --chip-fixed: #9aadff; --chip-extra: #c9a6ff; --chip-outfit: #ffa5cb; --chip-bg: #95d6ff; --ac-c3: #dca8ff; --ac-c4: #84d99b;
+  --r-xl: 10px; --r-lg: 8px; --r-md: 6px; --r-sm: 4px; --r-xs: 3px; --r-pill: 6px;
+  color-scheme: dark;
+}
+/* 인화지 (print) — 순백 · 먹선 · 각진 */
+:root[data-theme="print"], [data-theme="print"] > .thsw {
+  --bg: #ffffff; --panel: #ffffff; --panel2: #f4f4f4; --panel3: #e8e8e8; --stage: #ececec; --pop-bg: #ffffff;
+  --line: #d6d6d6; --line2: #a3a3a3; --ctl-line: #8c8c8c; --float-line: #1a1a1a; --track: #767676; --knob: #ffffff;
+  --text: #1a1a1a; --muted: #595959; --faint: #7a7a7a;
+  --accent: #1a1a1a; --accent-ink: #ffffff; --accent-text: #1746b8; --accent-soft: rgba(24, 87, 224, .09); --ctl-accent: #1a1a1a;
+  --on-line: #1a1a1a; --on-text: #000000; --seg-on: #ffffff; --seg-on-ink: #000000; --seg-shadow: inset 0 -2px 0 #1a1a1a; --hover-line: #1a1a1a;
+  --accent2: #8a4b00; --danger: #b3261e; --danger-soft: rgba(179, 38, 30, .09); --warn: #855000; --warn-soft: rgba(133, 80, 0, .14); --ok: #17693a;
+  --info: #1c5a99; --info-soft: rgba(28, 90, 153, .12); --lora: #6336b8; --star: #8a5a00; --sel: #1857e0; --focus: #1857e0; --selection: rgba(24, 87, 224, .28);
+  --overlay: rgba(0, 0, 0, .45); --shadow: none; --primary-line: transparent; --primary-shadow: none;
+  --err-bg: #fbeceb; --err-text: #8a1f1a; --err-pre: #9b3a35;
+  --hl-art: #6a3fcf; --hl-hi: #b5391f; --hl-hi2: #a81446; --hl-hi2-bg: rgba(168, 20, 70, .1); --hl-low: #2259c4; --hl-neg: #0a7474; --hl-cm: #7a7a7a; --hl-esc: #595959;
+  --chip-fixed: #4560d8; --chip-extra: #8452d0; --chip-outfit: #bd3f7a; --chip-bg: #186aa6; --ac-c3: #8538bd; --ac-c4: #167532;
+  --r-xl: 0px; --r-lg: 0px; --r-md: 0px; --r-sm: 0px; --r-xs: 0px; --r-pill: 0px;
+  color-scheme: light;
+}
+/* 라일락 (lilac) — 연보라 · 둥근 면 */
+:root[data-theme="lilac"], [data-theme="lilac"] > .thsw {
+  --bg: #eceaf4; --panel: #f8f7fc; --panel2: #efedf7; --panel3: #e2dff0; --stage: #e3e2e9; --pop-bg: #fcfbff;
+  --line: #dcd8ec; --line2: #bbb5d6; --ctl-line: #c0badb; --float-line: #d2cde8; --track: #837ca6; --knob: #ffffff;
+  --text: #25213a; --muted: #5a5478; --faint: #7d779c;
+  --accent: #6a4fd0; --accent-ink: #ffffff; --accent-text: #5a3fc0; --accent-soft: rgba(106, 79, 208, .11); --ctl-accent: #6a4fd0;
+  --on-line: #6a4fd0; --on-text: #5238b5; --seg-on: #ffffff; --seg-on-ink: #5238b5; --seg-shadow: 0 2px 6px rgba(80, 60, 150, .2); --hover-line: #6a4fd0;
+  --accent2: #a8386e; --danger: #b8242f; --danger-soft: rgba(184, 36, 47, .09); --warn: #865300; --warn-soft: rgba(134, 83, 0, .14); --ok: #1a6e4a;
+  --info: #1f5c9c; --info-soft: rgba(31, 92, 156, .13); --lora: #8a2fa8; --star: #8a5e00; --sel: #6a4fd0; --focus: #3a2a9a; --selection: rgba(106, 79, 208, .28);
+  --overlay: rgba(34, 28, 62, .46); --shadow: 0 18px 44px rgba(72, 56, 140, .2); --primary-line: transparent; --primary-shadow: 0 4px 12px rgba(106, 79, 208, .3);
+  --err-bg: #fbe9ec; --err-text: #8a1c26; --err-pre: #9a3640;
+  --hl-art: #6d3fd0; --hl-hi: #b33a20; --hl-hi2: #a81446; --hl-hi2-bg: rgba(168, 20, 70, .1); --hl-low: #2259c4; --hl-neg: #0a7272; --hl-cm: #7d779c; --hl-esc: #5a5478;
+  --chip-fixed: #3f5ad2; --chip-extra: #8046c8; --chip-outfit: #b83c78; --chip-bg: #17689f; --ac-c3: #8a34b8; --ac-c4: #167232;
+  --r-xl: 18px; --r-lg: 14px; --r-md: 10px; --r-sm: 7px; --r-xs: 5px; --r-pill: 99px;
   color-scheme: light;
 }
 /* 시스템 설정 따르기: data-theme 없음 → 위 :root(어두운 테마) 그대로, 밝은 배색이면 밝은 테마 값 */
@@ -1072,7 +1152,10 @@ body[data-view="gallery"].galnoleft .left { display: none; }
 .cmdacts { display: flex; flex-direction: column; gap: 8px; }
 .cmdact { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; background: var(--panel2); }
 .cmdact.off { opacity: .55; }
-.cmdact.none { border-color: var(--warn); }
+.cmdact.none, .cmdact.danger { border-color: var(--warn); }
+.cmdbody input[type=number].w6 { width: 120px; }
+.cmdbody .hint[hidden] { display: none; }
+.cmdterm { margin: 8px 0 0; }
 .cmdhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .cmdbody { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .cmdbody label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
@@ -1082,6 +1165,12 @@ body[data-view="gallery"].galnoleft .left { display: none; }
 .cmdbody input[type=number] { width: 64px; }
 .cmdbody .hint { flex: 1 1 100%; margin: 2px 0 0; }
 .cmdbody p { margin: 0; }
+.cmdchars { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: var(--fs-sm); color: var(--muted); max-height: 168px; overflow-y: auto; padding: 4px 0; }
+.cmdchars .cmdclab { flex: 1 1 100%; }
+.cmdchars .cmdchipg { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.cmdchars .cmdfrom { flex: 1 1 100%; font-size: var(--fs-xs, 11px); opacity: .8; }
+.cmdchars label.ck { color: var(--text, inherit); }
+.cmdchars .cmdcadd { flex: 1 1 100%; }
 .cmdfoot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 @media (max-width: 900px) { .cmdbar { bottom: -12px; margin: 12px -12px -12px; padding: 8px 12px 10px; } }
 .cmdwarn { color: var(--warn); margin: 8px 0 0; }
@@ -1116,6 +1205,10 @@ body[data-view="chat"] .cmdbar:has(.cmdplan[hidden]):has(.cmdst:empty) { display
 .chathead #chatTitle { max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chathead .sep { flex: 1; }
 .chathead .check { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.chathead .chatopt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: 100%; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.chathead .chatopt select { width: auto; height: 26px; min-height: 26px; padding: 0 22px 0 7px; font-size: var(--fs-sm); }
+.chathead .chatopt input[type=number] { width: 74px; height: 26px; min-height: 26px; padding: 0 6px; font-size: var(--fs-sm); }
+.chathead .chatopt.off { opacity: .55; }
 .chatmodel { font-size: var(--fs-sm); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 .chatmodel small { color: var(--faint); }
 .chatmodel .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; }
@@ -1176,3 +1269,149 @@ body[data-view="chat"] .cmdbar:has(.cmdplan[hidden]):has(.cmdst:empty) { display
 .memcustom textarea { width: 100%; resize: vertical; font-family: inherit; margin: 4px 0; }
 @media (max-width: 1280px) { #side-chat.memopen .chatwrap { grid-template-columns: 170px minmax(0, 1fr) 240px; } }
 @media (max-width: 1000px) { .chatwrap, #side-chat.memopen .chatwrap { grid-template-columns: minmax(0, 1fr); } .chatside { max-height: 140px; } .chatmem { border-left: 0; padding-left: 0; max-height: 40vh; } }
+
+/* ---- 이미지 모델 받기·지우기 ---- */
+.mcard.none b { opacity: .55; }
+.mcard .notgot { position: absolute; top: 1px; right: 4px; font-size: var(--fs-xs); line-height: 1; color: var(--muted); font-weight: 700; }
+.modelneed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 2px; color: var(--warn); }
+.modelneed[hidden] { display: none; }
+.imlist { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.impack { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); padding: 8px 12px 10px; }
+.impack.none { background: var(--panel2); }
+.imhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-bottom: 6px; }
+.imhead b { font-size: var(--fs-lg); }
+.imsub { color: var(--muted); font-size: var(--fs-sm); min-width: 0; }
+.imuse { margin-left: auto; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.imhead .imall { min-height: 22px; padding: 0 9px; }
+.imrow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 76px minmax(0, 190px) 92px; gap: 4px 12px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-top: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; }
+.imrow.got { cursor: default; }
+.imrow.sel { background: var(--accent-soft); }
+.imrow .imok { color: var(--ok); font-weight: 700; text-align: center; }
+.imname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.imsize { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.imstate { font-size: var(--fs-sm); color: var(--muted); }
+.imstate.ok { color: var(--ok); font-weight: 700; }
+.imstate.warn { color: var(--warn); }
+.imrow > .imact { justify-self: end; min-height: 22px; padding: 0 9px; white-space: nowrap; }
+.imrow .llmdl { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-sm); color: var(--muted); }
+.imrow .llmdl.run .llmdltxt { flex: 1 1 240px; min-width: 0; word-break: break-all; }
+.imshared { display: flex; flex-wrap: wrap; gap: 3px 12px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: var(--fs-sm); color: var(--muted); }
+.imshl { font-weight: 600; color: var(--text); }
+.imsf.ok { color: var(--text); }
+.imsf i { font-style: normal; color: var(--muted); }
+@media (max-width: 720px) {
+  .imrow { grid-template-columns: 20px minmax(0, 1fr) 76px; }
+  .imrow .imstate { grid-column: 2; }
+  .imrow > .imact { grid-column: 3; }
+  .imrow .llmdl { grid-column: 2 / -1; }
+}
+/* 목록이 길어도 요약·받기 버튼이 늘 보이게 아래에 붙인다 */
+.imbox .mfoot { position: sticky; bottom: -18px; margin: 14px -18px -18px; padding: 10px 18px 14px; background: var(--pop-bg); border-top: 1px solid var(--line); border-radius: 0 0 var(--r-xl) var(--r-xl); z-index: 1; }
+
+.cmsg .ctext.muted { color: var(--muted); font-size: 12px; }
+
+/* ---- LLM 채팅: 롤플레이 · 깊이 생각 · 앞 대화 요약 (12-08) ---- */
+.chatside #chatRp { width: 100%; }
+.chatmain.rp .norp { display: none; }
+#side-chat #chatSum { color: var(--info); border-color: currentColor; }
+.cname { font-size: 11px; color: var(--muted); margin: 0 4px 2px; }
+.cmsg .ctext i { font-style: italic; color: var(--muted); }
+.cthink { font-size: 12px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; margin-bottom: 6px; }
+.cthink.live { max-height: 6em; overflow: hidden; border-left: 2px solid var(--line2); padding-left: 8px; display: flex; flex-direction: column; justify-content: flex-end; }
+.cthink summary { cursor: pointer; white-space: normal; }
+.cthink > div { margin-top: 4px; border-left: 2px solid var(--line2); padding-left: 8px; max-height: 260px; overflow: auto; }
+.modalbox.rpbox { width: min(760px, 96vw); }
+.rpbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 2px; font-size: var(--fs-sm); color: var(--muted); }
+.rpbar select { max-width: 190px; }
+.rpbar button, .rpbox .mfoot button { width: auto; }
+.rpbox textarea { width: 100%; resize: vertical; font-family: inherit; line-height: 1.5; }
+.rprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+.rpinfo { margin-right: auto; }
+.rpinfo.err { color: var(--danger); }
+
+/* ---------- UI 정리(6차, 2026-12-08): 잘림·겹침·상태 표시 다듬기 — 색은 전부 테마 변수, 테마별 예외 없음 ----------
+   style.css 맨 끝에 그대로 붙인다. 줄 번호는 새 테마 5종을 넣기 전(1,250줄) 기준 — 127줄 뒤는 80 을 더한다.
+   버튼·칸의 순서와 줄 수는 그대로다. 달라지는 치수는 항목마다 적었다.
+   확인: dark · light · gray · pop × 1920×1080 · 1366×768 (실제 앱에 <style id="uiopt"> 로 끼워 넣어 봄) */
+
+/* [1] '생성' 버튼이 '생/성' 두 줄로 꺾여 줄 높이가 44 → 61px 이 되고, 버튼 아래 5px 이 창 밖으로 잘렸다(왼쪽 폭 360 에서 2px 모자람).
+   원리 P01·P02(주 버튼이 가장 좁고 꺾여 있음)·깨짐 진단 '글자가 영역을 넘어간다'. 옆 여백만 줄여 한 줄로 만들고 생성 폭을 58 → 74px 로.
+   덮는 규칙: .primary(210) · .cancelbtn(217) · #leftPanel .genrow(640) · .genrow .prio(641). 취소 61 → 51px, 우선 예약 84 → 78px, 순서·오른쪽 끝은 그대로. */
+#leftPanel .genrow .primary { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+#leftPanel .genrow .cancelbtn { padding: 0 11px; white-space: nowrap; }
+#leftPanel .genrow .prio { padding: 0 9px; }
+
+/* [2] 세팅 프리셋 고르기 칸: 글자(125px)가 칸 안쪽(111px)보다 길어 끝 글자가 화살표에 잘렸다.
+   원리 P18·P26(같은 줄의 '저장·덮어쓰기·삭제' 가 12px 이므로 칸도 12px 로 맞춤) — 버튼은 움직이지 않는다. 덮는 규칙: select(168) · .presetrow select(797). */
+.presetrow select { font-size: var(--fs-sm); padding-left: 7px; padding-right: 2px; }
+
+/* [3] 대기열 줄의 '대기열 전체 취소' 가 창 폭 1366 에서 두 줄로 꺾였다(버튼만 키가 커짐).
+   원리 P18(한 줄 조작부의 높이 통일). 버튼 글자는 꺾지 않고, 줄어드는 몫은 이미 말줄임이 걸린 작업 제목이 맡는다. 덮는 규칙: .ghost(205) — .stline(391) 안에서만. */
+.stline > .ghost { white-space: nowrap; flex: none; }
+
+/* [4] 선별 갤러리 씬 목록의 마지막 2~3개가 아래 LLM 지시 칸(높이 94px, 12-07 추가)에 가려 끝까지 내려도 보이지 않았다.
+   원리 깨짐 진단 '겹친 요소가 사라진다'. 목록 상자를 지시 칸 위에서 끝나게 한다(항목 위치는 그대로, 상자 아래 끝만 90px 올라감). 덮는 규칙: .galside(570·895).
+   860px 아래에서는 603줄의 max-height: 200px 이 그대로 쓰이도록 폭 조건을 건다. */
+@media (min-width: 861px) {
+  .galside { max-height: calc(100vh - var(--toph) - 120px); }
+}
+
+/* [5] LLM 채팅 '대화 찾기' 칸(type=search)만 기본 입력 규칙(167~172)에서 빠져 브라우저 기본 모양(밝은 회색 상자·낮은 높이)이었다.
+   원리 P20·P26(같은 기능은 같은 모양). 다른 입력칸과 같은 변수로 맞춘다. 칸 높이 21 → 32px 이라 그 아래 대화 목록이 11px 내려간다. */
+input[type=search] { background: var(--panel2); border: 1px solid var(--ctl-line); border-radius: var(--r-md); padding: 4px 9px; color: var(--text); min-width: 0; min-height: var(--h); }
+input[type=search]:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
+
+/* [6] 11px 보다 작은 글자 2곳: 장기 기억의 '자동' 표식(10px), 모델 이름 옆 '(보내면 켜집니다)'(10px — <small> 기본값).
+   원리 점검 '판독성' · 이 앱의 글자 크기 단계(가장 작은 글자 11px, 148줄). 덮는 규칙: .mitem .mt em(1185) · .chatmodel small(1133). */
+.mitem .mt em, .chatmodel small { font-size: var(--fs-xs); }
+
+/* [7] 읽어야 하는 정보에 자리 표시용 색(--faint, 3:1 기준)을 썼다: 대화 날짜·답 아래 '5.7초 · 113토큰'·'(보내면 켜집니다)'.
+   대비 dark 4.28 · light 3.39 · 암실 3.66 · 한지 3.76 · 팝 4.01 → --muted 로 바꿔 모두 4.5 이상. 원리 P12·P13. 덮는 규칙: .citem .cd(1119) · .chatmodel small(1133) · .cmeta(1159). */
+.citem .cd, .cmeta, .chatmodel small { color: var(--muted); }
+
+/* [8] 채팅의 prompt·코드 상자 안 글자마다 띠 모양 바탕이 깔려 글자를 드래그해 고른 것처럼 보였다(공통 code 규칙 189줄의 바탕이 pre 안까지 적용됨).
+   원리 P12·P23(바탕은 상자 하나만). 상자 안에서는 code 바탕을 뺀다. */
+.ccode pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
+
+/* [9] LLM 답 말풍선 바탕(--panel2)이 밝은 테마 셋에서 화면 바탕(--bg)과 거의 같은 색이라(#f1f3f7 / #f2f3f6) 옅은 테두리로만 구분됐다.
+   원리 P23(전경과 배경). 일곱 테마 모두에서 --bg 와 구별되는 --pop-bg 로 바꾼다(어두운 테마에서는 지금과 비슷한 밝기). 덮는 규칙: .cmsg.bot .cbody(1149). */
+.cmsg.bot .cbody { background: var(--pop-bg); }
+
+/* [10] 크게 보기 정보 칸: 모델·크기·시드 줄, 고정·캐릭터·씬, 프롬프트가 모두 같은 크기·같은 색이라 캐릭터·씬을 찾기 어려웠다.
+   원리 P01·P19(위계·근접성). 사양 줄은 보조색으로 낮추고, 프롬프트는 구분선으로 떼어 줄 간격을 준다. 그림·버튼 쪽은 건드리지 않는다(넘김 속도와 무관).
+   덮는 규칙: #viewerMeta p(879) · #viewerMeta pre(880). */
+#viewerMeta > .vhead + p { color: var(--muted); }
+#viewerPrompt { padding-top: 8px; border-top: 1px solid var(--line); line-height: 1.6; }
+
+/* [11] 오른쪽 패널 탭 '히스토리' 는 글자가 칸에 꽉 차서 옆 여백이 0 이었다(네 칸을 똑같이 70px 로 나눔).
+   원리 P17(여백)·P11(비례). 모델 탭(841줄)과 같은 방식으로 글자 길이에 맞춰 나눈다: 73·61·61·85px. 순서는 같고 탭 경계가 3~15px 움직인다. 덮는 규칙: .subtabs(326). */
+body.libright #libTabs { grid-auto-columns: minmax(0, auto); }
+
+/* [12] 취소할 작업이 없을 때도 '취소' 가 붉은 면으로 남아 바로 옆 '생성' 과 시선을 다퉜다.
+   원리 P02·P04(강조는 지금 쓸 수 있을 때만). 꺼진 동안에는 중립 테두리 버튼으로 두고, 생성 중에만 붉게 켜져 '지금 취소할 수 있음' 이 색으로 읽힌다. 덮는 규칙: .cancelbtn:disabled(219). */
+.cancelbtn:disabled { background: transparent; border-color: var(--ctl-line); color: var(--muted); opacity: .55; }
+
+/* [13] 꺼진 입력칸이 켜진 칸과 똑같이 보였다(생성 파라미터의 시드 칸: '무작위' 를 켜면 못 쓰는데 모양은 그대로).
+   원리 P13·점검 '발견 가능성'. 꺼진 글·숫자 칸은 흐리게. 아무것도 고르지 않아 꺼진 작은 주 버튼(고른 씬 생성·받기)은 '기다리는 중' 커서 대신 '못 누름' 커서. 덮는 규칙: .primary:disabled(212). */
+input[type=text]:disabled, input[type=number]:disabled { opacity: .55; cursor: not-allowed; }
+.primary.small:disabled { cursor: not-allowed; }
+
+/* ---------- [선택] 기본으로 꺼 둠 — 결과 그림 크기와 그 아래 버튼 줄의 높이 위치가 달라지므로 쓰는 사람이 정한 뒤에 주석을 푼다 ----------
+   생성 탭: 가운데 내용(대기열 줄 + 그림 칸)이 아래 LLM 지시 칸만큼(92px) 길어, 대기열이 있을 때 결과 그림의 아래 71px 이 지시 칸 뒤에 가려진다
+   (1366×768 에서 그림 498px 가운데 427px 만 보임, 1920×1080 도 같은 크기만큼 가림). 그림 칸을 지시 칸 높이만큼 줄이면 그림 전체가 보인다
+   (그림 높이 768 에서 498 → 406px, 1080 에서 810 → 718px). '저장·폴더 열기·인페인트' 줄은 92px 위로 올라오지만 아직 37px 은 스크롤해야 한다.
+   덮는 규칙: .sidepane(389) · .imgwrap(399) · .imgwrap img(400).
+@media (min-width: 861px) {
+  #side-gen.sidepane { min-height: calc(100% - 92px); }
+  #side-gen .imgwrap { min-height: calc(100vh - var(--toph) - 302px); }
+  #side-gen .imgwrap img { max-height: calc(100vh - var(--toph) - 306px); }
+}
+*/
+
+/* ---------- 자동 검열(12-09): 선별 갤러리 더보기 → 자동 검열 창, 검열 창의 '자동으로 찾기' ---------- */
+.acparts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 10px; }
+.acparts .check { margin: 0; }
+.acrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.acresult:not(:empty) { color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel2); }
+.ipauto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ipauto .ghost { width: 100%; }

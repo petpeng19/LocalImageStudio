@@ -545,10 +545,14 @@ def build_moss(q, refs):
     return g.nodes, _effective(q, extra)
 
 # ------------------------------------------------------------------ 선택 기능: 프롬프트 번역·보강 (로컬 LLM)
+ASSIST_ENCODER_NAME = "qwen3vl_4b_fp8_scaled.safetensors"   # 프롬프트 도우미가 쓰는 Krea 2 텍스트 인코더
+ASSIST_ENCODER = "text_encoders/" + ASSIST_ENCODER_NAME
+
+
 def build_prompt_assist(q):
     """Krea 2 텍스트 인코더(Qwen3-VL-4B-Instruct FP8)를 ComfyUI TextGenerate 로 로컬 실행."""
     g = Graph()
-    clip = g.add("CLIPLoader", "보강용 LLM", clip_name="qwen3vl_4b_fp8_scaled.safetensors", type="krea2",
+    clip = g.add("CLIPLoader", "보강용 LLM", clip_name=ASSIST_ENCODER_NAME, type="krea2",
                  device="default")
     if q["prompt_assist"] == "krea_enhance":
         text = KREA_ENHANCE_PROMPT + q["prompt"]

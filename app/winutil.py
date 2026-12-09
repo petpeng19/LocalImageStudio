@@ -95,6 +95,23 @@ def system_memory():
             "commit_peak": pi.CommitPeak * ps}
 
 
+_KIDS = {"pid": None, "until": 0.0, "kids": []}   # 자식 프로세스 목록을 잠깐 기억해 둔다
+KIDS_TTL = 10.0
+
+
+def _children(p):
+    """자식 프로세스 목록. children() 은 PC 의 모든 프로세스를 훑어서 느리다(2026-12-07 실측: 서버 CPU 의 약 30%).
+    0.5초마다 재는 메모리 측정이 매번 훑지 않게 10초 동안 다시 쓴다."""
+    now = time.monotonic()
+    c = _KIDS
+    if c["pid"] == p.pid and c["until"] > now:
+        return c["kids"]
+    kids = p.children(recursive=True)
+    # 빈 목록은 기억하지 않는다(엔진이 막 켜져 자식이 아직 안 뜬 때를 10초 동안 믿지 않게)
+    _KIDS.update(pid=p.pid, kids=kids, until=now + KIDS_TTL if kids else 0.0)
+    return kids
+
+
 def process_memory(pid):
     try:
         import psutil
@@ -103,14 +120,14 @@ def process_memory(pid):
         out = {"rss": mi.rss}
         if hasattr(mi, "private"):
             out["private"] = mi.private  # Windows: 커밋(전용 바이트)
-        for c in p.children(recursive=True):
+        for c in _children(p):
             try:
                 cm = c.memory_info()
                 out["rss"] += cm.rss
                 if hasattr(cm, "private"):
                     out["private"] = out.get("private", 0) + cm.private
             except Exception:
-                pass
+                _KIDS["until"] = 0.0   # 자식이 사라졌다: 다음에 다시 훑는다
         return out
     except Exception:
         return {}

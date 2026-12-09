@@ -1,16 +1,18 @@
 # -*- coding: utf-8 -*-
-"""로컬 이미지 스튜디오 — 이전 버전 갱신.
+"""로컬 스튜디오 — 이전 버전 갱신.
 
 새 설치본(--src)에 들어 있는 앱 파일로 기존 설치 폴더(--dst)를 최신 버전으로 바꾼다.
   - 바꾸는 것: 이 설치본에 들어 있는 파일(앱 코드·설치 스크립트·안내문)만. 내용이 같은 파일은 건드리지 않는다.
   - 건드리지 않는 것: data(라이브러리·생성 기록·선별 상태), 출력 이미지, models, venv, comfyui 엔진,
     LoRA 학습 결과(trainer), 로그. 자동선별\\설정.yaml 처럼 사용자가 고쳐 쓰는 설정 파일도 그대로 둔다.
   - 덮어쓰기 전 파일은 기존 폴더의 _갱신_백업\\<날짜> 에 같은 경로로 보관한다(되돌리기용).
-  - 마지막으로 MOSS-Image 모델 파일이 없으면 받을지 묻는다(약 15.5GB, 이어받기·sha256 검증).
+  - 자동 검열 실행기(onnxruntime)가 venv 에 없으면 넣는다(다른 패키지는 건드리지 않음).
+  - 이미지 모델은 앱의 ☰ → '이미지 모델 받기·지우기' 에서 받는다(--moss yes 면 여기서 MOSS-Image 를 받음).
 기존 Python·GPU 드라이버·다른 AI 앱은 건드리지 않는다.
 """
 import argparse
 import filecmp
+import subprocess
 import json
 import os
 import shutil
@@ -29,7 +31,8 @@ SKIP_ROOT = {PATCH_INFO, "패치_읽어주세요.txt"}
 FULL_URL = "https://github.com/petpeng19/LocalImageStudio"
 # 사용자가 직접 고쳐 쓰는 설정: 기존 폴더에 있으면 그대로 둔다
 KEEP_IF_EXISTS = {"자동선별/설정.yaml"}
-SKIP_PARTS = {"__pycache__"}
+SKIP_PARTS = {"__pycache__", ".venv"}
+ONNX = "onnxruntime==1.32.0"
 APP_PORT = 7865
 
 
@@ -150,6 +153,39 @@ def install_lis_nodes(dst: Path, bak_root: Path, log):
         log(f"  앱 전용 엔진 노드 맞춤: {f.name}")
 
 
+# ------------------------------------------------------------------ 자동 검열 실행기
+def has_onnx(dst: Path):
+    py = dst / "venv" / "Scripts" / "python.exe"
+    try:
+        r = subprocess.run([str(py), "-c", "import onnxruntime"], capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0
+
+
+def step_onnx(dst: Path, log):
+    """자동 검열(선별 갤러리)이 검출 모델을 CPU 로 돌릴 때 쓰는 onnxruntime. 없을 때만, 의존성은 건드리지 않고 넣는다."""
+    if has_onnx(dst):
+        log("[자동 검열] 실행기(onnxruntime)가 이미 있어요 — 건너뜀")
+        return True
+    py = dst / "venv" / "Scripts" / "python.exe"
+    uv = dst / "tools" / "uv" / "uv.exe"
+    cmd = ([str(uv), "pip", "install", "--python", str(py), "--no-deps", ONNX] if uv.exists()
+           else [str(py), "-m", "pip", "install", "--disable-pip-version-check", "--no-deps", ONNX])
+    log(f"[자동 검열] 실행기 설치: {ONNX} (약 15MB, 다른 패키지는 그대로)")
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        rc, out = r.returncode, (r.stdout or "") + (r.stderr or "")
+    except (OSError, subprocess.SubprocessError) as e:
+        rc, out = -1, f"{type(e).__name__}: {e}"
+    if rc != 0 or not has_onnx(dst):
+        log("[자동 검열] 실행기를 넣지 못했어요. 앱은 그대로 쓸 수 있고, 자동 검열만 안 돼요. 인터넷 연결을 확인하고 이 갱신을 다시 실행하세요.")
+        log("   " + out.strip()[-400:])
+        return False
+    log("[자동 검열] 실행기 설치 완료")
+    return True
+
+
 # ------------------------------------------------------------------ MOSS-Image
 def moss_files(dst: Path):
     m = json.loads((dst / "setup" / "models_manifest.json").read_text(encoding="utf-8"))
@@ -181,13 +217,16 @@ def step_moss(dst: Path, mode, log):
     if not missing:
         log("[MOSS-Image] 모델 파일이 이미 다 있어요 — 건너뜀")
         return True
+    if mode == "no":
+        log("[MOSS-Image] 받지 않음 — 쓰려면 앱의 ☰ → '이미지 모델 받기·지우기' 에서 받으세요.")
+        return True
     if not comfy_has_moss(dst):
         log("[MOSS-Image] 이 설치의 ComfyUI 엔진이 MOSS-Image 를 지원하지 않는 예전 버전이에요.")
-        log("             기존 폴더의 설치.bat 을 실행하면 엔진을 최신으로 바꾸고 MOSS 모델도 받아요.")
+        log("             기존 폴더의 설치.bat 을 다시 실행하면 엔진을 최신으로 바꿔요(처음 묻는 목록에서 MOSS 를 고르면 모델도 받아요).")
         return True
-    if mode == "no" or (mode == "ask" and not ask_yes(
+    if (mode == "ask" and not ask_yes(
             "\nMOSS-Image 모델(글자·레이아웃에 강한 5B 모델, 약 15.5GB)을 지금 받을까요? [Y/n] ")):
-        log("[MOSS-Image] 받지 않음 — 나중에 이 갱신을 다시 실행하면 받을 수 있어요. (앱 목록에는 '파일 없음'으로 보여요)")
+        log("[MOSS-Image] 받지 않음 — 쓰려면 앱의 ☰ → '이미지 모델 받기·지우기' 에서 받으세요.")
         return True
     log("[MOSS-Image] 모델 다운로드 시작 (끊기면 다시 실행하면 이어받아요)")
     sys.path.insert(0, str(dst / "setup"))
@@ -208,7 +247,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
     ap.add_argument("--dst", required=True)
-    ap.add_argument("--moss", choices=["ask", "yes", "no"], default="ask")
+    ap.add_argument("--moss", choices=["ask", "yes", "no"], default="no")   # 이제 모델은 앱에서 골라 받는다
     a = ap.parse_args()
     src, dst = Path(a.src).resolve(), Path(a.dst).resolve()
 
@@ -221,11 +260,11 @@ def main():
         logf.flush()
 
     if not is_install(dst):
-        raise UpdateError(f"{dst} 는 로컬 이미지 스튜디오 설치 폴더가 아니에요(실행.bat · app · venv 가 있어야 해요).")
+        raise UpdateError(f"{dst} 는 로컬 스튜디오 설치 폴더가 아니에요(실행.bat · app · venv 가 있어야 해요).")
     if not (src / "app" / "server.py").exists() or not (src / "setup" / "update.py").exists():
         raise UpdateError("설치본 폴더를 찾지 못했어요. 압축을 모두 푼 뒤 그 안의 '이전 버전 갱신.bat' 을 실행해 주세요.")
     if app_running():
-        raise UpdateError("로컬 이미지 스튜디오가 켜져 있어요. 앱(검은 창)을 닫은 뒤 다시 실행해 주세요.")
+        raise UpdateError("로컬 스튜디오가 켜져 있어요. 앱(검은 창)을 닫은 뒤 다시 실행해 주세요.")
 
     # 패치 묶음(바뀐 파일만 든 것)은 정해진 이전 버전에만 쓴다. 더 옛날 버전은 전체 설치본으로 갱신해야 파일이 맞는다
     pinfo = src / PATCH_INFO
@@ -246,11 +285,11 @@ def main():
 
     bak = None
     if src == dst:
-        log("[1/2] 설치본을 기존 폴더에 바로 풀어 놓은 상태라 파일 복사는 건너뜀")
+        log("[1/3] 설치본을 기존 폴더에 바로 풀어 놓은 상태라 파일 복사는 건너뜀")
     else:
         steps = plan(src, dst, package_files(src))
         n = {k: sum(1 for _, x in steps if x == k) for k in ("changed", "new", "same", "kept")}
-        log(f"[1/2] 앱 파일: 바뀜 {n['changed']}개, 새 파일 {n['new']}개, 같음 {n['same']}개, 사용자 설정 유지 {n['kept']}개")
+        log(f"[1/3] 앱 파일: 바뀜 {n['changed']}개, 새 파일 {n['new']}개, 같음 {n['same']}개, 사용자 설정 유지 {n['kept']}개")
         for r, x in steps:
             if x in ("changed", "new", "kept"):
                 log(f"   {'바뀜' if x == 'changed' else '새 파일' if x == 'new' else '유지(사용자 설정)'}  {r}")
@@ -259,7 +298,9 @@ def main():
             log(f"   바꾸기 전 파일 보관: {bak}")
     install_lis_nodes(dst, bak or dst / "_갱신_백업" / time.strftime("%Y%m%d_%H%M%S"), log)
 
-    log("[2/2] MOSS-Image 확인")
+    log("[2/3] 자동 검열 실행기 확인")
+    onnx_ok = step_onnx(dst, log)
+    log("[3/3] MOSS-Image 확인")
     moss_ok = step_moss(dst, a.moss, log)
 
     log("")
@@ -267,7 +308,7 @@ def main():
     if bak:
         log(f"       되돌리려면 {bak} 안의 파일을 같은 위치에 다시 복사하면 돼요.")
     logf.close()
-    return 0 if moss_ok else 4
+    return 0 if moss_ok and onnx_ok else 4
 
 
 if __name__ == "__main__":

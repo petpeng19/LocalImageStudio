@@ -14,8 +14,10 @@
  10 ref_adapter  캐릭터 참조 노드·LoRA (검토해 고정한 커밋만, 파일 해시 확인 후 설치)
  11 autocurate   자동 선별 태거(timm + 태거 모델)
  12 trainer      LoRA 학습 도구(sd-scripts + 전용 가상환경)
- 13 shortcut     바탕화면 바로가기 생성
- 10~12 는 선택 기능이라 실패해도 앱 설치는 끝난 것으로 보고, 설치.bat 를 다시 실행하면 이어서 시도한다.
+ 13 censor_rt    자동 검열 실행기(onnxruntime, CPU 로만 돎 — 검출 모델은 앱에서 처음 쓸 때 받음)
+ 14 shortcut     바탕화면 바로가기 생성
+ 받을 이미지 모델은 설치를 시작할 때 한 번 묻는다(setup/choose_models.py, --only-models 로 미리 정할 수 있음).
+ 10~13 은 선택 기능이라 실패해도 앱 설치는 끝난 것으로 보고, 설치.bat 를 다시 실행하면 이어서 시도한다.
 """
 import argparse
 import json
@@ -257,7 +259,9 @@ def step_models(state, only=None):
     from download import process_manifest
     home = Path.home()
     reuse = [home / "Documents" / "ComfyUI" / "models"]
-    res = process_manifest(ROOT / "setup" / "models_manifest.json", only, reuse_dirs=reuse)
+    import choose_models  # 처음에 고른 모델만 받는다(나머지는 앱의 '이미지 모델 받기·지우기' 창에서)
+    man, only = choose_models.prepare(ROOT / "setup" / "models_manifest.json", only, state)
+    res = process_manifest(man, only, reuse_dirs=reuse)
     ok = [r for r in res if r.get("status") in ("downloaded", "already_present", "reused_copy")]
     bad = [r for r in res if r not in ok]
     log(f"모델 파일: 성공 {len(ok)}개, 실패/보류 {len(bad)}개")
@@ -391,8 +395,12 @@ def step_shortcut(state):
     ps.write_text(
         "$ErrorActionPreference='Stop'\n"
         "$desk=[Environment]::GetFolderPath('Desktop')\n"
-        "$lnk=Join-Path $desk '로컬 이미지 스튜디오.lnk'\n"
-        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($lnk)\n"
+        "$lnk=Join-Path $desk '로컬 스튜디오.lnk'\n"
+        "$old=Join-Path $desk '로컬 이미지 스튜디오.lnk'\n"
+        "$sh=New-Object -ComObject WScript.Shell\n"
+        f"if((Test-Path -LiteralPath $old) -and -not (Test-Path -LiteralPath $lnk) -and ($sh.CreateShortcut($old).TargetPath -eq '{target}'))"
+        "{ Move-Item -LiteralPath $old -Destination $lnk }\n"
+        "$s=$sh.CreateShortcut($lnk)\n"
         f"$s.TargetPath='{target}'\n"
         f"$s.WorkingDirectory='{ROOT}'\n"
         + (f"$s.IconLocation='{icon},0'\n" if icon.exists() else "")
@@ -405,15 +413,22 @@ def step_shortcut(state):
     return rc == 0
 
 
+def step_censor_rt(state):
+    """자동 검열: 검출 모델을 CPU 로 돌릴 onnxruntime(다른 패키지는 건드리지 않음). 모델 파일은 앱에서 처음 쓸 때 받는다."""
+    rc = uv("pip", "install", "--python", VENV_PY, "--no-deps", "onnxruntime==1.32.0", log_name="pip_onnxruntime")
+    return rc == 0
+
+
 STEPS = [("sysinfo", step_sysinfo), ("comfyui", step_comfyui), ("torch", step_torch),
          ("reqs", step_reqs), ("triton", step_triton), ("gpucheck", step_gpucheck), ("lock", step_lock),
          ("diag", step_diag), ("models", step_models), ("ref_adapter", step_ref_adapter),
-         ("autocurate", step_autocurate), ("trainer", step_trainer), ("shortcut", step_shortcut)]
-OPTIONAL = {"triton", "ref_adapter", "autocurate", "trainer"}  # 실패해도 앱은 쓸 수 있는 선택 기능
+         ("autocurate", step_autocurate), ("trainer", step_trainer), ("censor_rt", step_censor_rt),
+         ("shortcut", step_shortcut)]
+OPTIONAL = {"triton", "ref_adapter", "autocurate", "trainer", "censor_rt"}  # 실패해도 앱은 쓸 수 있는 선택 기능
 ALWAYS_RERUN = {"sysinfo", "gpucheck", "lock", "models", "diag", "shortcut"}
 DEPENDS = {"torch": ["comfyui"], "reqs": ["comfyui", "torch"], "triton": ["torch"],
            "gpucheck": ["torch"], "diag": ["reqs"], "ref_adapter": ["reqs"], "autocurate": ["reqs"],
-           "trainer": ["torch"]}
+           "trainer": ["torch"], "censor_rt": ["reqs"]}
 
 
 def main():
@@ -427,6 +442,9 @@ def main():
     log(f"로그 파일: {LOG_FILE}")
     state = load_state()
     state.setdefault("done", {})
+    if (not a.steps or "models" in a.steps) and "models" not in a.skip:
+        import choose_models  # 받을 이미지 모델은 설치를 시작할 때 한 번만 묻는다
+        choose_models.ask(ROOT / "setup" / "models_manifest.json", a.only_models, state)
     results = {}
     for name, fn in STEPS:
         if a.steps and name not in a.steps:
@@ -458,14 +476,15 @@ def main():
     log("설치 결과 요약: " + ", ".join(f"{k}={'OK' if v else 'FAIL'}" for k, v in results.items()))
     opt_failed = [k for k, v in results.items() if not v and k in OPTIONAL and k != "triton"]
     if opt_failed:
-        names = {"ref_adapter": "캐릭터 참조", "autocurate": "자동 선별", "trainer": "LoRA 학습 도구"}
+        names = {"ref_adapter": "캐릭터 참조", "autocurate": "자동 선별", "trainer": "LoRA 학습 도구",
+                 "censor_rt": "자동 검열 실행기"}
         log("선택 기능 중 설치하지 못한 것: " + ", ".join(names.get(k, k) for k in opt_failed)
             + " — 앱은 그대로 쓸 수 있고, 설치.bat 를 다시 실행하면 이어서 시도합니다.", "WARN")
     failed = [k for k, v in results.items() if not v and k not in OPTIONAL]
     if failed:
         log(f"실패한 단계: {failed}. 원인을 해결한 뒤 설치.bat 를 다시 실행하면 이어서 진행합니다.", "ERROR")
         return 1
-    log("설치가 끝났습니다. 바탕화면의 '로컬 이미지 스튜디오' 로 실행하세요.")
+    log("설치가 끝났습니다. 바탕화면의 '로컬 스튜디오' 로 실행하세요.")
     return 0
 
 

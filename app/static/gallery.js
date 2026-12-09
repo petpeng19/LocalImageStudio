@@ -18,7 +18,7 @@ window.GALLERY = (() => {
     return [...new Set((L.scenes || []).filter((s) => s.name === k && s.alias).map((s) => s.alias))].join(" / ");
   }
   const sceneLabel = (k) => (k === "__none__" ? "씬 없음" : (sceneAlias(k) ? `${k} · ${sceneAlias(k)}` : k));
-  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal", "llmModal", "importModal", "llmHelpModal"].some((id) => el(id) && !el(id).hidden);
+  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal", "acModal", "llmModal", "imModal", "importModal", "llmHelpModal", "rpModal"].some((id) => el(id) && !el(id).hidden);
 
   function renderChars(list, counts) {
     const s = el("galChar"), cur = s.value;
@@ -294,15 +294,15 @@ window.GALLERY = (() => {
     if (scene) {
       const x = sceneCounts[scene] || {}, n = (x.none || 0) + (x.reject || 0);
       cl.textContent = `이 씬 정리 (${n}장 삭제)`; cl.disabled = !n;
-      cl.title = `'${sceneLabel(scene)}' 에서 ★선별·보류는 남기고 미분류·제외 이미지를 휴지통으로 보냅니다`;
+      cl.title = `'${sceneLabel(scene)}' 에서 ★선별·보류는 남기고 미분류·제외 이미지를 휴지통으로 보냅니다 — 단축키 D(확인창이 뜹니다)`;
     } else {
       const n = Object.values(sceneCounts).reduce((a, x) => a + (x.none || 0) + (x.reject || 0), 0);
       cl.textContent = `모든 씬 정리 (${n}장 삭제)`; cl.disabled = !n;
-      cl.title = "모든 씬(씬 없음 포함)에서 ★선별·보류는 남기고 미분류·제외 이미지를 휴지통으로 보냅니다";
+      cl.title = "모든 씬(씬 없음 포함)에서 ★선별·보류는 남기고 미분류·제외 이미지를 휴지통으로 보냅니다 — 단축키 D(확인창이 뜹니다)";
     }
   }
   function setScene(name) { scene = name || ""; }
-  // [ ] : 왼쪽 씬 목록 순서대로 이전·다음 씬(맨 위 '모든 씬' 포함, 양 끝에서는 멈춤). 목록을 눌렀을 때와 똑같이 초점·선택을 비운다
+  // [ ] (또는 Q·E): 왼쪽 씬 목록 순서대로 이전·다음 씬(맨 위 '모든 씬' 포함, 양 끝에서는 멈춤). 목록을 눌렀을 때와 똑같이 초점·선택을 비운다
   let sceneJump = false;
   // 고른 씬이 씬 목록 밖에 있으면 목록만 스크롤한다(본문 스크롤은 건드리지 않음)
   function sceneIntoView() {
@@ -385,7 +385,7 @@ window.GALLERY = (() => {
     if (!el("viewer").hidden) el("viewer").hidden = true;
     selected.clear(); dropLocal(rels);
     toast(mode ? `${rels.length}장을 다시 갤러리에 보이게 했습니다` : `${rels.length}장을 갤러리에서 숨겼습니다(파일은 그대로) — '숨긴 이미지' 에서 되돌릴 수 있습니다`, 4000);
-    await send(() => api("/api/gallery/hide", { rels, hidden: !mode }));
+    return send(() => api("/api/gallery/hide", { rels, hidden: !mode }));
   }
   async function hideAll() {
     if (hidMode) {
@@ -408,7 +408,7 @@ window.GALLERY = (() => {
     if (["pick", "hold", "reject", "none"].includes(filter) && filter !== status) dropLocal(rels); else { mut++; paint(ch); }
     if (!el("viewer").hidden) showViewer();
     toast(`${rels.length}장을 '${ST[status] || "미분류"}' 로 표시했습니다`);
-    await send(() => api("/api/curate", { rels, status }));
+    return send(() => api("/api/curate", { rels, status }));   // 서버가 거부하면 빈 값(LLM 계획 실행이 성공으로 잘못 알리지 않게)
   }
   // ------------------------------------------------------------ 크게 보기
   // 목록에는 프롬프트를 싣지 않으므로(용량), 크게 보기·인페인트에서 필요할 때 받아 온다
@@ -505,7 +505,10 @@ window.GALLERY = (() => {
     else if (k === "ArrowLeft") { e.preventDefault(); move(-1); }
     else if (k === "ArrowDown" && !inViewer) { e.preventDefault(); moveRow(1); }
     else if (k === "ArrowUp" && !inViewer) { e.preventDefault(); moveRow(-1); }
-    else if ((k === "]" || k === "[") && !inViewer) { e.preventDefault(); stepScene(k === "]" ? 1 : -1); }
+    // 씬 넘기기: [ ] 와 왼손 Q(이전)·E(다음). Q·E·D 는 한글 입력 상태에서도 되도록 물리 키로 확인한다
+    else if ((k === "]" || k === "[" || e.code === "KeyE" || e.code === "KeyQ") && !inViewer) { e.preventDefault(); stepScene(k === "]" || e.code === "KeyE" ? 1 : -1); }
+    // D: 씬 정리(버튼과 같음 — 몇 장인지 확인창이 뜨고, 거기서 확인해야 휴지통으로 간다). 누르고 있어도 한 번만
+    else if (e.code === "KeyD" && !inViewer) { e.preventDefault(); if (!e.repeat) cleanScene(); }
     else if (k === "1" || k === " ") { e.preventDefault(); const r = rel() || targets(); const it = items[byRel.get(r[0])]; setStatus(it && it.status === "pick" && k === " " ? "none" : "pick", r); }
     else if (k === "2") setStatus("hold", rel());
     else if (k === "3" || e.code === "KeyX") setStatus("reject", rel());
@@ -563,19 +566,23 @@ window.GALLERY = (() => {
     }, 1200);
   }
   // ------------------------------------------------------------ 씬 정리 (★선별·보류 남기고 휴지통으로)
+  let cleaning = false;   // 장수를 세는 동안·확인창이 떠 있는 동안 다시 누른 것(D 키 연타)은 무시한다
   async function cleanScene() {
-    const target = scene || "__all__", where = scene ? `'${sceneLabel(scene)}'` : "모든 씬(씬 없음 포함)";
-    const fam = el("galFamily").value, gch = el("galChar").value;
-    const famLabel = (gch ? `캐릭터 '${gch}' ` : "") + (fam ? (CFG.families[fam]?.label || fam) + " " : "") + (fam || gch ? "이미지 중 " : "");
-    const r = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: true });
-    if (!r.count) return toast("지울 이미지가 없습니다(모두 ★선별 또는 보류)");
-    const ok = await askConfirm(`${where} ${famLabel}★선별·보류 ${r.keep}장은 남기고, 미분류·제외 ${r.count}장을 Windows 휴지통으로 보냅니다(.json·내보내기 사본 포함). 생성 기록도 같이 지워져서 갤러리에는 다시 나타나지 않습니다. 진행할까요?`);
-    if (!ok) return;
+    if (cleaning || el("galCleanScene").hidden) return;
+    cleaning = true;
     try {
+      const target = scene || "__all__", where = scene ? `'${sceneLabel(scene)}'` : "모든 씬(씬 없음 포함)";
+      const fam = el("galFamily").value, gch = el("galChar").value;
+      const famLabel = (gch ? `캐릭터 '${gch}' ` : "") + (fam ? (CFG.families[fam]?.label || fam) + " " : "") + (fam || gch ? "이미지 중 " : "");
+      const r = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: true });
+      if (!r.count) return toast("지울 이미지가 없습니다(모두 ★선별 또는 보류)");
+      const ok = await askConfirm(`${where} ${famLabel}★선별·보류 ${r.keep}장은 남기고, 미분류·제외 ${r.count}장을 Windows 휴지통으로 보냅니다(.json·내보내기 사본 포함). 생성 기록도 같이 지워져서 갤러리에는 다시 나타나지 않습니다. 진행할까요?`);
+      if (!ok) return;
       const d = await api("/api/curate/scene_cleanup", { scene: target, family: fam, char: gch, dry_run: false, expect: r.count });
       toast(`${d.images}장을 휴지통으로 보냅니다(파일 옮기기는 뒤에서 진행). ★선별·보류 ${d.keep}장은 그대로입니다.`, 5000);
       selected.clear(); focus = -1; mut++; await refresh(); if (window.loadHistory) loadHistory();
     } catch (e) { toast(e.message, 6000); }
+    finally { cleaning = false; }
   }
   // ------------------------------------------------------------ 자동 선별 (자동선별\auto_curate.py 를 앱이 대신 실행)
   let autoTimer = null;
@@ -714,5 +721,15 @@ window.GALLERY = (() => {
     document.addEventListener("keydown", onKey);
     const fs = el("galFamily"); for (const [k, F] of Object.entries(CFG.families)) fs.add(new Option(F.label, k));
   }
-  return { init: bind, refresh, setScene, current: () => items[viewerIdx] };
+  // LLM 명령줄(llmcmd.js)이 쓰는 것: 고른 이미지, 지금 보는 씬, 표시·숨기기·누끼
+  return { init: bind, refresh, setScene, current: () => items[viewerIdx],
+    targets, count: () => selected.size, scene: () => scene, label: (k) => sceneLabel(k), mark: setStatus, hide: hideSel, hidden: () => hidMode, nukki: (rels) => nukkiGo(rels || targets()),
+    // 자동 검열(censorauto.js)이 '확인 필요' 이미지를 골라 둘 때 쓴다: 지금 목록에 있는 것만 고르고 그 장수를 돌려준다
+    select: (rels) => {
+      const want = new Set(rels || []);
+      selected = new Set(items.filter((x) => want.has(x.rel)).map((x) => x.rel));
+      focus = selected.size ? items.findIndex((x) => selected.has(x.rel)) : focus; anchor = focus;
+      paint(); updateCountsSel();
+      return selected.size;
+    } };
 })();

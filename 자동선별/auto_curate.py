@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""로컬 이미지 스튜디오 자동 선별 도구.
+"""로컬 스튜디오 자동 선별 도구.
 
 흐름
-  1) 켜져 있는 로컬 이미지 스튜디오(127.0.0.1:7865)에서 이미지 목록·씬·선별 상태를 받는다.
+  1) 켜져 있는 로컬 스튜디오(127.0.0.1:7865)에서 이미지 목록·씬·선별 상태를 받는다.
   2) 미분류 이미지에 애니 태거(WD v3, 이 PC 의 GPU 에서 실행)로 단부루 태그 확률을 붙인다.
   3) 규칙(금지 태그·캐릭터별 필수 태그)에 걸린 이미지는 탈락시킨다.
   4) 씬 프롬프트와 맞는 정도(표정 점수)로 순위를 매기고, 비슷한 컷은 겹치지 않게 씬마다 N장 고른다.
@@ -119,7 +119,7 @@ class App:
         try:
             h = self.r.get(self.base + "/api/health", timeout=5).json()
         except Exception:
-            raise SystemExit("[오류] 로컬 이미지 스튜디오가 꺼져 있어요. 먼저 '로컬 이미지 스튜디오'를 실행한 뒤 다시 해 주세요.")
+            raise SystemExit("[오류] 로컬 스튜디오가 꺼져 있어요. 먼저 '로컬 스튜디오'를 실행한 뒤 다시 해 주세요.")
         cfg = self.r.get(self.base + "/api/config", timeout=10).json()
         self.token = cfg.get("token")
         self.output_dir = Path(cfg.get("output_dir") or (ROOT / "출력 이미지"))
@@ -574,7 +574,7 @@ def setup(args):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="로컬 이미지 스튜디오 자동 선별")
+    ap = argparse.ArgumentParser(description="로컬 스튜디오 자동 선별")
     ap.add_argument("--setup", action="store_true", help="태거 모델 내려받기·확인")
     ap.add_argument("--dry-run", action="store_true", help="앱에 표시하지 않고 보고서만 만들기")
     ap.add_argument("--scene", nargs="*", help="이 씬만 (예: --scene 001 014)")

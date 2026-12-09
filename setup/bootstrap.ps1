@@ -41,16 +41,18 @@ Log "설치 폴더: $Root"
 if (-not (Test-Path -LiteralPath (Join-Path $Root 'venv\Scripts\python.exe'))) {
     $Old = $null
     try {
-        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) '로컬 이미지 스튜디오.lnk'
+        $desk = [Environment]::GetFolderPath('Desktop')
+        $lnk = Join-Path $desk '로컬 스튜디오.lnk'
+        if (-not (Test-Path -LiteralPath $lnk)) { $lnk = Join-Path $desk '로컬 이미지 스튜디오.lnk' }   # 2026.12.07 판까지의 이름
         if (Test-Path -LiteralPath $lnk) {
             $Old = Split-Path -Parent ((New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath)
         }
     } catch { $Old = $null }
     if ($Old -and ($Old -ne $Root) -and (Test-Path -LiteralPath (Join-Path $Old 'venv\Scripts\python.exe'))) {
         Write-Host ''
-        Write-Host "이미 설치된 로컬 이미지 스튜디오가 있어요: $Old"
+        Write-Host "이미 설치된 로컬 스튜디오가 있어요: $Old"
         Write-Host "기존 라이브러리·기록·이미지를 그대로 두고 최신 버전으로 바꾸려면 이 창을 닫고 '이전 버전 갱신.bat' 을 실행하세요."
-        $ans = Read-Host '그래도 이 폴더에 따로 새로 설치할까요? (모델 약 70GB 를 새로 받아요) [y/N]'
+        $ans = Read-Host '그래도 이 폴더에 따로 새로 설치할까요? (고른 모델을 새로 받아요) [y/N]'
         if (-not ($ans -match '^\s*([Yy]|ㅛ|예|네|응)')) {
             Log '새 설치 취소 (기존 설치가 있음)'
             exit 3

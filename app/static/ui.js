@@ -8,7 +8,7 @@ window.UI = (() => {
   try { Object.assign(U, JSON.parse(localStorage.getItem("lis_ui") || "{}")); } catch (e) {}
   const save = () => { try { localStorage.setItem("lis_ui", JSON.stringify(U)); } catch (e) {} };
   // 뒤에 있을수록 위에 뜨는 창(Esc 는 위에서부터 닫는다)
-  const MODALS = ["paramModal", "fixedModal", "charEditor", "folderModal", "sceneEditor", "groupEditor", "importModal", "zipModal", "llmModal", "inpaintModal", "llmHelpModal"];
+  const MODALS = ["paramModal", "fixedModal", "charEditor", "folderModal", "sceneEditor", "groupEditor", "importModal", "zipModal", "llmModal", "imModal", "inpaintModal", "llmHelpModal", "rpModal", "autoModal", "acModal"];
   const HL_IDS = ["prompt", "negative", "fixedFront", "fixedBack", "fixedNeg", "charPrompt", "charNeg", "scenePrompt", "sceneNeg",
     "optPrompt", "optNeg", "ipPrompt", "ipNeg"];
 
@@ -248,13 +248,13 @@ window.UI = (() => {
         const pct = Math.round(parseFloat(w) || 0);
         if (b && b.total > 1) {
           q("topJobText").textContent = `생성 ${(b.done + b.failed).toLocaleString()} / ${b.total.toLocaleString()}장` + (b.eta_sec != null ? ` · 남은 약 ${fmtDur(b.eta_sec)}` : "");
-          document.title = `(${b.done + b.failed}/${b.total}) 로컬 이미지 스튜디오`;
+          document.title = `(${b.done + b.failed}/${b.total}) 로컬 스튜디오`;
         } else {
           q("topJobText").textContent = `생성 중 ${pct}%` + (qn ? ` · 대기 ${qn}` : "");
-          document.title = `(${pct}%) 로컬 이미지 스튜디오`;
+          document.title = `(${pct}%) 로컬 스튜디오`;
         }
         tj.title = q("jobTitle").textContent + (q("jobMsg").textContent ? " — " + q("jobMsg").textContent : "") + (qn ? ` · 대기 ${qn.toLocaleString()}개` : "");
-      } else document.title = "로컬 이미지 스튜디오";
+      } else document.title = "로컬 스튜디오";
     }, 400);
     q("topJob").onclick = () => topTab("gen");
     // 단축키: Ctrl+Enter 생성, Esc 창 닫기
@@ -276,7 +276,10 @@ window.UI = (() => {
       }
     });
     // 기억한 화면으로 시작
-    topTab(U.top || "gen"); subTab(U.sub || "chars");
+    // ?tab=gallery 처럼 열면 그 탭으로(로컬 스튜디오 덱의 '선별 갤러리' 버튼). 주소의 ?tab= 은 지운다.
+    const qp = new URLSearchParams(location.search), askTab = qp.get("tab");
+    if (askTab) { qp.delete("tab"); history.replaceState(null, "", location.pathname + (qp.toString() ? "?" + qp : "") + location.hash); }
+    topTab((askTab && document.querySelector(`#sideTabs .tab[data-tab="${CSS.escape(askTab)}"]`) ? askTab : "") || U.top || "gen"); subTab(U.sub || "chars");
     UI.ready = true;
   }
 

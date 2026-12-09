@@ -1,130 +1,196 @@
 {
- "_comment": "설치 대상 모델 파일. 저장소 리비전과 sha256 은 설치 시 Hugging Face API 로 조회해 lock/models.lock.json 에 기록한다. expected_sha256 은 조사 당시 공식 파일 페이지에서 확인한 값(없으면 원격 API 값으로만 검증).",
- "files": [
-  {
-   "model": "anima",
-   "role": "확산 모델 (Turbo v1.1, 기본: 빠른 생성)",
-   "repo": "circlestone-labs/Anima",
-   "path": "split_files/diffusion_models/anima-turbo-v1.1.safetensors",
-   "dest_dir": "diffusion_models",
-   "expected_sha256": "fba11953276b57edf59d1dc4f1857ac05aa079c56f982b4d7c20298d57d3f7eb"
-  },
-  {
-   "model": "anima",
-   "role": "확산 모델 (Aesthetic v1.1, 고품질·네거티브 프롬프트)",
-   "repo": "circlestone-labs/Anima",
-   "path": "split_files/diffusion_models/anima-aesthetic-v1.1.safetensors",
-   "dest_dir": "diffusion_models",
-   "expected_sha256": "3c1868387a3a1ff504bbb87c33678321965ead381fcf87afbd0264daa600c082"
-  },
-  {
-   "model": "anima",
-   "role": "확산 모델 (Base v1.0, 작가 화풍 재현용 — Anima 공식 작가 갤러리와 같은 모델)",
-   "repo": "circlestone-labs/Anima",
-   "path": "split_files/diffusion_models/anima-base-v1.0.safetensors",
-   "dest_dir": "diffusion_models"
-  },
-  {
-   "model": "anima",
-   "role": "텍스트 인코더 (Qwen3 0.6B base)",
-   "repo": "circlestone-labs/Anima",
-   "path": "split_files/text_encoders/qwen_3_06b_base.safetensors",
-   "dest_dir": "text_encoders",
-   "expected_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
-  },
-  {
-   "model": "anima",
-   "role": "VAE (Qwen-Image VAE)",
-   "repo": "circlestone-labs/Anima",
-   "path": "split_files/vae/qwen_image_vae.safetensors",
-   "dest_dir": "vae",
-   "expected_sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
-  },
-  {
-   "model": "krea2",
-   "role": "확산 모델 (Krea 2 Turbo FP8 scaled)",
-   "repo": "Comfy-Org/Krea-2",
-   "path": "diffusion_models/krea2_turbo_fp8_scaled.safetensors",
-   "dest_dir": "diffusion_models"
-  },
-  {
-   "model": "krea2",
-   "role": "텍스트 인코더 (Qwen3-VL 4B FP8 scaled)",
-   "repo": "Comfy-Org/Krea-2",
-   "path": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
-   "dest_dir": "text_encoders"
-  },
-  {
-   "model": "krea2",
-   "role": "VAE (Qwen-Image VAE, Anima 와 같은 파일이면 재사용)",
-   "repo": "Comfy-Org/Krea-2",
-   "path": "vae/qwen_image_vae.safetensors",
-   "dest_dir": "vae",
-   "dest_name": "qwen_image_vae.safetensors"
-  },
-  {
-   "model": "krea2",
-   "role": "스타일 참조 LoRA (ostris, Comfy-Org 공식 템플릿 사용)",
-   "repo": "Comfy-Org/Krea-2",
-   "path": "loras/krea2_style_reference.safetensors",
-   "dest_dir": "loras"
-  },
-  {
-   "model": "qwen21",
-   "role": "확산 모델 (Qwen-Image 2.1 Turbo INT8 ConvRot, 기본: 빠른 생성·편집)",
-   "repo": "Comfy-Org/Qwen-Image-2.1",
-   "path": "diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors",
-   "dest_dir": "diffusion_models"
-  },
-  {
-   "model": "qwen21",
-   "role": "확산 모델 (Qwen-Image 2.1 Base INT8 ConvRot, 고품질·네거티브 프롬프트)",
-   "repo": "Comfy-Org/Qwen-Image-2.1",
-   "path": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
-   "dest_dir": "diffusion_models"
-  },
-  {
-   "model": "qwen21",
-   "role": "텍스트 인코더 (Qwen3-VL 8B INT8 ConvRot)",
-   "repo": "Comfy-Org/Qwen-Image-2.1",
-   "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
-   "dest_dir": "text_encoders"
-  },
-  {
-   "model": "qwen21",
-   "role": "VAE (Qwen-Image 2.1 VAE, RGBA)",
-   "repo": "Comfy-Org/Qwen-Image-2.1",
-   "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
-   "dest_dir": "vae"
-  },
-  {
-   "model": "moss",
-   "role": "확산 모델 (MOSS-Image SFT INT8 ConvRot, 약 5.4GB)",
-   "repo": "Comfy-Org/MOSS-Image",
-   "path": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
-   "dest_dir": "diffusion_models"
-  },
-  {
-   "model": "moss",
-   "role": "텍스트 인코더 (Qwen3.5 9B INT8 ConvRot, 약 9.8GB)",
-   "repo": "Comfy-Org/MOSS-Image",
-   "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
-   "dest_dir": "text_encoders"
-  },
-  {
-   "model": "moss",
-   "role": "VAE (FLUX.2 VAE, 약 336MB)",
-   "repo": "Comfy-Org/MOSS-Image",
-   "path": "vae/flux2-vae.safetensors",
-   "dest_dir": "vae"
-  },
-  {
-   "model": "bgremove",
-   "role": "누끼(배경 제거) BiRefNet — 선별 갤러리에서 처음 쓸 때 받음",
-   "repo": "Comfy-Org/BiRefNet",
-   "path": "background_removal/birefnet.safetensors",
-   "dest_dir": "background_removal",
-   "optional": true
-  }
- ]
+  "_comment": "설치 대상 모델 파일. 저장소 리비전과 sha256 은 설치 시 Hugging Face API 로 조회해 lock/models.lock.json 에 기록한다. expected_sha256 은 조사 당시 공식 파일 페이지에서 확인한 값(없으면 원격 API 값으로만 검증). variant 는 그 파일이 어느 변형의 확산 모델인지(없으면 그 모델의 공통 파일), revision·size·expected_sha256 은 앱 안 '이미지 모델 받기·지우기' 창이 판을 고정해 받고 확인하는 데 쓴다(2026-12-07 조회).",
+  "files": [
+    {
+      "model": "anima",
+      "role": "확산 모델 (Turbo v1.1, 기본: 빠른 생성)",
+      "repo": "circlestone-labs/Anima",
+      "path": "split_files/diffusion_models/anima-turbo-v1.1.safetensors",
+      "dest_dir": "diffusion_models",
+      "expected_sha256": "fba11953276b57edf59d1dc4f1857ac05aa079c56f982b4d7c20298d57d3f7eb",
+      "variant": "turbo",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "size": 4182230656
+    },
+    {
+      "model": "anima",
+      "role": "확산 모델 (Aesthetic v1.1, 고품질·네거티브 프롬프트)",
+      "repo": "circlestone-labs/Anima",
+      "path": "split_files/diffusion_models/anima-aesthetic-v1.1.safetensors",
+      "dest_dir": "diffusion_models",
+      "expected_sha256": "3c1868387a3a1ff504bbb87c33678321965ead381fcf87afbd0264daa600c082",
+      "variant": "aesthetic",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "size": 4182230656
+    },
+    {
+      "model": "anima",
+      "role": "확산 모델 (Base v1.0, 작가 화풍 재현용 — Anima 공식 작가 갤러리와 같은 모델)",
+      "repo": "circlestone-labs/Anima",
+      "path": "split_files/diffusion_models/anima-base-v1.0.safetensors",
+      "dest_dir": "diffusion_models",
+      "variant": "base",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "size": 4182218328,
+      "expected_sha256": "bd43b7cffe1ed1153d9c41e7beb2f18cb1273eafbaa3af3edd6a173dc90a006e"
+    },
+    {
+      "model": "anima",
+      "role": "텍스트 인코더 (Qwen3 0.6B base)",
+      "repo": "circlestone-labs/Anima",
+      "path": "split_files/text_encoders/qwen_3_06b_base.safetensors",
+      "dest_dir": "text_encoders",
+      "expected_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "size": 1192135096
+    },
+    {
+      "model": "anima",
+      "role": "VAE (Qwen-Image VAE)",
+      "repo": "circlestone-labs/Anima",
+      "path": "split_files/vae/qwen_image_vae.safetensors",
+      "dest_dir": "vae",
+      "expected_sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "size": 253806246
+    },
+    {
+      "model": "krea2",
+      "role": "확산 모델 (Krea 2 Turbo FP8 scaled)",
+      "repo": "Comfy-Org/Krea-2",
+      "path": "diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+      "dest_dir": "diffusion_models",
+      "variant": "turbo",
+      "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+      "size": 13141730784,
+      "expected_sha256": "eb4dd8c612cfd10f64f25b057e6e6bbcb5737c94a7372177e456dbf7579502f1"
+    },
+    {
+      "model": "krea2",
+      "role": "텍스트 인코더 (Qwen3-VL 4B FP8 scaled)",
+      "repo": "Comfy-Org/Krea-2",
+      "path": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+      "dest_dir": "text_encoders",
+      "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+      "size": 5242467968,
+      "expected_sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094"
+    },
+    {
+      "model": "krea2",
+      "role": "VAE (Qwen-Image VAE, Anima 와 같은 파일이면 재사용)",
+      "repo": "Comfy-Org/Krea-2",
+      "path": "vae/qwen_image_vae.safetensors",
+      "dest_dir": "vae",
+      "dest_name": "qwen_image_vae.safetensors",
+      "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+      "size": 253806246,
+      "expected_sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+    },
+    {
+      "model": "krea2",
+      "role": "스타일 참조 LoRA (ostris, Comfy-Org 공식 템플릿 사용)",
+      "repo": "Comfy-Org/Krea-2",
+      "path": "loras/krea2_style_reference.safetensors",
+      "dest_dir": "loras",
+      "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+      "size": 457111760,
+      "expected_sha256": "f50df5a9e62e4be8aa926a63dd5bb1a64770c4004f763c1208007ae13daa82b8"
+    },
+    {
+      "model": "qwen21",
+      "role": "확산 모델 (Qwen-Image 2.1 Turbo INT8 ConvRot, 기본: 빠른 생성·편집)",
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "path": "diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors",
+      "dest_dir": "diffusion_models",
+      "variant": "turbo",
+      "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+      "size": 7256787829,
+      "expected_sha256": "8144a0182964aa8403ad6dbc011db837304167d235161b9aabaa8532e967314c"
+    },
+    {
+      "model": "qwen21",
+      "role": "확산 모델 (Qwen-Image 2.1 Base INT8 ConvRot, 고품질·네거티브 프롬프트)",
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "path": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+      "dest_dir": "diffusion_models",
+      "variant": "base",
+      "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+      "size": 7256783064,
+      "expected_sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d"
+    },
+    {
+      "model": "qwen21",
+      "role": "텍스트 인코더 (Qwen3-VL 8B INT8 ConvRot)",
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "dest_dir": "text_encoders",
+      "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+      "size": 9350798360,
+      "expected_sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f"
+    },
+    {
+      "model": "qwen21",
+      "role": "VAE (Qwen-Image 2.1 VAE, RGBA)",
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+      "dest_dir": "vae",
+      "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+      "size": 675509688,
+      "expected_sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9"
+    },
+    {
+      "model": "moss",
+      "role": "확산 모델 (MOSS-Image SFT INT8 ConvRot, 약 5.4GB)",
+      "repo": "Comfy-Org/MOSS-Image",
+      "path": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
+      "dest_dir": "diffusion_models",
+      "variant": "sft",
+      "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+      "size": 5413698958,
+      "expected_sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f"
+    },
+    {
+      "model": "moss",
+      "role": "텍스트 인코더 (Qwen3.5 9B INT8 ConvRot, 약 9.8GB)",
+      "repo": "Comfy-Org/MOSS-Image",
+      "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+      "dest_dir": "text_encoders",
+      "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+      "size": 9748121532,
+      "expected_sha256": "32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a"
+    },
+    {
+      "model": "moss",
+      "role": "VAE (FLUX.2 VAE, 약 336MB)",
+      "repo": "Comfy-Org/MOSS-Image",
+      "path": "vae/flux2-vae.safetensors",
+      "dest_dir": "vae",
+      "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+      "size": 336211292,
+      "expected_sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+    },
+    {
+      "model": "bgremove",
+      "role": "누끼(배경 제거) BiRefNet — 선별 갤러리에서 처음 쓸 때 받음",
+      "repo": "Comfy-Org/BiRefNet",
+      "path": "background_removal/birefnet.safetensors",
+      "dest_dir": "background_removal",
+      "optional": true,
+      "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+      "size": 444473596,
+      "expected_sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
+    },
+    {
+      "model": "censor",
+      "role": "자동 검열 검출 모델(애니 그림의 성기·유두 위치) — 선별 갤러리에서 처음 쓸 때 받음",
+      "repo": "deepghs/anime_censor_detection",
+      "path": "censor_detect_v1.0_s/model.onnx",
+      "dest_dir": "censor_detect",
+      "dest_name": "anime_censor_detect_v1.0_s.onnx",
+      "optional": true,
+      "revision": "0cf62fd6b28213b40ae0c0055f92e7ae6a96bdc2",
+      "size": 44586353,
+      "expected_sha256": "2c2524824d7d320c5619a0a73702a2e2186f619067c823d211e94f7cfe489cba"
+    }
+  ]
 }

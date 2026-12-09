@@ -4,6 +4,7 @@ import datetime
 import hashlib
 import json
 import os
+import queue
 import shutil
 import threading
 import time
@@ -38,7 +39,7 @@ def ko_error(msg, exc_type="", node_type=""):
             or "memoryerror" in low:
         return "시스템 RAM 이 부족합니다. 다른 프로그램을 닫거나 저메모리 프리셋을 사용하세요."
     if "value not in list" in low or "not in list" in low or "no such file" in low or "filenotfound" in low:
-        return "필요한 모델 파일이 없거나 이름이 다릅니다. 설치.bat 를 다시 실행해 모델 다운로드를 완료하세요."
+        return "필요한 모델 파일이 없거나 이름이 다릅니다. ☰ → '이미지 모델 받기·지우기' 에서 그 모델을 받으세요(LoRA 파일이면 models/loras 폴더에 있는지 확인)."
     if "invalid quantization" in low or "quant" in low and "unsupported" in low:
         return "이 PC 의 실행 환경이 해당 양자화 형식을 지원하지 않습니다. 설명서의 대체 설정을 확인하세요."
     if "interrupted" in low:
@@ -88,7 +89,7 @@ def image_check(path):
         return {"ok": False, "flags": [f"이미지를 열 수 없음: {e}"]}
 
 
-def flatten_opaque_alpha(path):
+def flatten_opaque_alpha(path, level=9):
     """Qwen-Image 2.1 VAE 는 RGBA 로 출력한다. 의도한 투명 영역이 없는데 알파가 246~255 처럼
     살짝 비는 경우(실측) 다른 프로그램에서 희미하게 비쳐 보이지 않도록 알파를 떼고 RGB 로 저장한다.
     알파 200 미만 픽셀이 0.5% 이상이면 '투명 배경 이미지'로 보고 RGBA 를 그대로 둔다."""
@@ -106,7 +107,7 @@ def flatten_opaque_alpha(path):
             info["kept_rgba"] = True
             return info
         rgb = im.convert("RGB")
-    rgb.save(path, "PNG", compress_level=PNG_LEVEL)
+    rgb.save(path, "PNG", compress_level=level)
     info["kept_rgba"] = False
     info["note"] = "의도한 투명 영역이 없어 알파 채널을 제거하고 RGB 로 저장"
     return info
@@ -152,30 +153,51 @@ def prepare_anima_ref(ids):
 
 
 PNG_LEVEL = 9  # PNG 최대 압축(무손실 — 화질은 같고 용량만 줄어듦)
+PNG_QUICK = 4  # 먼저 빨리 저장할 때(엔진 기본과 같음). 최대 압축은 뒤에서 다시 한다
 
 
 def recompress_png(path):
     """엔진(ComfyUI)이 기본 압축(4)으로 쓴 PNG 를 최대 압축으로 다시 저장. 픽셀·텍스트 정보·색 프로필은 그대로."""
     from PIL import Image, PngImagePlugin
     path = Path(path)
-    before = path.stat().st_size
-    with Image.open(path) as im:
-        im.load()
-        pi = PngImagePlugin.PngInfo()
-        for k, v in (getattr(im, "text", None) or {}).items():
-            pi.add_text(k, v)
-        kw = {"pnginfo": pi, "compress_level": PNG_LEVEL}
-        if im.info.get("icc_profile"):
-            kw["icc_profile"] = im.info["icc_profile"]
-        tmp = path.with_suffix(".tmp.png")
-        im.save(tmp, "PNG", **kw)
-    after = tmp.stat().st_size
-    if after < before:
-        os.replace(tmp, path)
-    else:
-        tmp.unlink()
-        after = before
-    return {"png_level": PNG_LEVEL, "bytes_before": before, "bytes_after": after}
+    st0 = path.stat()
+    before = st0.st_size
+    # 임시 파일 이름은 .png 로 끝나지 않게(중간에 앱이 꺼져도 갤러리에 그림으로 잡히지 않는다)
+    tmp = path.with_name(path.name + ".recompress.tmp")
+    try:
+        with Image.open(path) as im:
+            im.load()
+            pi = PngImagePlugin.PngInfo()
+            for k, v in (getattr(im, "text", None) or {}).items():
+                pi.add_text(k, v)
+            kw = {"pnginfo": pi, "compress_level": PNG_LEVEL}
+            if im.info.get("icc_profile"):
+                kw["icc_profile"] = im.info["icc_profile"]
+            im.save(tmp, "PNG", **kw)
+        after = tmp.stat().st_size
+        if after >= before:
+            return {"png_level": PNG_LEVEL, "bytes_before": before, "bytes_after": before}
+        # 파일 날짜는 그대로 둔다(미리보기를 다시 만들거나 정렬이 바뀌지 않게)
+        os.utime(tmp, ns=(st0.st_atime_ns, st0.st_mtime_ns))
+        # 뒤에서 도는 동안 사용자가 그 그림을 옮기거나 지우거나 고쳤으면 건드리지 않는다
+        for _ in range(6):
+            try:
+                st1 = path.stat()
+            except OSError:
+                return {"png_level": PNG_LEVEL, "skipped": "파일이 옮겨졌거나 지워짐"}
+            if (st1.st_size, st1.st_mtime_ns) != (before, st0.st_mtime_ns):
+                return {"png_level": PNG_LEVEL, "skipped": "그 사이 파일이 바뀜"}
+            try:
+                os.replace(tmp, path)
+                return {"png_level": PNG_LEVEL, "bytes_before": before, "bytes_after": after}
+            except PermissionError:   # 다른 곳에서 읽는 중: 잠깐 뒤 다시
+                time.sleep(0.5)
+        return {"png_level": PNG_LEVEL, "skipped": "다른 프로그램이 파일을 쓰는 중"}
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 
 def composite_inpaint(result_path, orig_path, mask_path):
     """마스크 바깥은 원본 픽셀 그대로 두고 칠한 곳만 새 결과로 바꾼다(VAE 를 거치며 생기는 미세한 색 변화 방지).
@@ -277,7 +299,27 @@ class JobManager:
         self._wait = {}
         # 이번 묶음(대기열이 비어 있다가 새로 채워진 뒤부터) 진행 현황: 완료/전체, 장당 시간
         self.batch = {"total": 0, "done": 0, "failed": 0, "start": None, "durs": []}
+        self._png_q = queue.Queue()   # 뒤에서 최대 압축할 결과 파일
+        threading.Thread(target=self._png_worker, daemon=True).start()
         threading.Thread(target=self._worker, daemon=True).start()
+
+    # ------------------------------------------------------------ PNG 최대 압축(뒤에서)
+    def _png_worker(self):
+        while True:
+            path = self._png_q.get()
+            try:
+                recompress_png(path)
+            except Exception as e:   # 압축에 실패해도 원본(빠른 압축)은 그대로 남는다
+                print(f"[PNG 압축] {Path(path).name}: {type(e).__name__}: {e}")
+            finally:
+                self._png_q.task_done()
+
+    def png_flush(self, timeout=8.0):
+        """남은 압축이 끝나길 잠깐 기다린다(앱 종료 직전). 다 끝났으면 True."""
+        end = time.time() + timeout
+        while self._png_q.unfinished_tasks and time.time() < end:
+            time.sleep(0.05)
+        return not self._png_q.unfinished_tasks
 
     # ------------------------------------------------------------ history
     def _load_history(self):
@@ -814,13 +856,11 @@ class JobManager:
                 except Exception as e:
                     inpaint_info = {"error": f"원본 합성 실패(결과는 그대로 저장): {e}"}
             try:
-                alpha_info = flatten_opaque_alpha(dst)
+                alpha_info = flatten_opaque_alpha(dst, level=PNG_QUICK)
             except Exception as e:  # 후처리 실패는 결과 저장을 막지 않는다
                 alpha_info = {"error": str(e)}
-            try:
-                png_info = recompress_png(dst)
-            except Exception as e:  # 압축 실패해도 원본 그대로 둔다
-                png_info = {"error": str(e)}
+            # 최대 압축(장당 약 0.6초)은 뒤에서 한다. 그동안 GPU 가 쉬지 않게 다음 장을 바로 시작한다(2026-12-07 실측)
+            png_info = {"png_level": PNG_LEVEL, "deferred": True}
             rec = {"file": str(dst), "rel": str(dst.relative_to(OUTPUT_DIR)).replace("\\", "/"),
                    "check": image_check(dst)}
             if alpha_info:
@@ -845,6 +885,7 @@ class JobManager:
                     "workflow_api": job.get("graph")}
             dst.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
             res.append(rec)
+            self._png_q.put(dst)
         return res
 
     def _record(self, job):

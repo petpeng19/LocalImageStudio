@@ -26,10 +26,13 @@ import library  # noqa: E402
 import auto_curate_api  # noqa: E402  선별 갤러리 '자동 선별' 버튼
 import loras  # noqa: E402
 import nukki  # noqa: E402  선별 갤러리 '누끼 따기'
+import censor_auto  # noqa: E402  선별 갤러리 '자동 검열'
 import llm  # noqa: E402  ☰ → 로컬 LLM 추가 다운로드
+import imgmodels  # noqa: E402  ☰ → 이미지 모델 받기·지우기
 import llm_run  # noqa: E402  LLM 도우미(llama-server 켜기·지시)
 import llm_plan  # noqa: E402  LLM 명령줄(지시 → 할 일 계획)
 import llm_chat  # noqa: E402  LLM 채팅 탭(대화 저장·장기 기억)
+import llm_tags  # noqa: E402  LLM 이 쓴 프롬프트를 단부루 태그 목록에 맞추기
 import trainer  # noqa: E402
 library.lora_set_restore()  # 마지막으로 고른 LoRA 데이터셋 폴더
 import winutil  # noqa: E402
@@ -137,6 +140,28 @@ def model_files_status():
                                                                 "krea2_style_reference.safetensors").exists()
         out[fam] = items
     return out
+
+
+def model_missing(p):
+    """고른 모델·변형의 파일이 없으면 안내 문구, 다 있으면 None."""
+    fam = (p or {}).get("family")
+    f = workflows.CONFIG["families"].get(fam)
+    im = STATE.get("imgmodels")
+    if not f or not im:
+        return None
+    var = p.get("variant") or next(iter(f["variants"]))
+    if var not in f["variants"]:
+        return None
+    miss = im.missing(fam, var)
+    assist = p.get("prompt_assist") or "none"
+    if not miss and (assist == "translate" or (assist == "krea_enhance" and fam == "krea2")) \
+            and not (MODELS_DIR / workflows.ASSIST_ENCODER).is_file():
+        return ("프롬프트 도우미(영어로 번역·보강)는 Krea 2 의 텍스트 인코더를 씁니다. ☰ → '이미지 모델 받기·지우기' 에서 "
+                "Krea 2 를 받거나, 생성 파라미터의 프롬프트 도우미를 '사용 안 함'으로 바꾸세요.")
+    if not miss:
+        return None
+    return (f"{f['label']} {f['variants'][var]['label'].split(' — ')[0]} 모델 파일을 받지 않았습니다({', '.join(miss)}). "
+            "☰ → '이미지 모델 받기·지우기' 에서 받은 뒤 다시 시도하세요.")
 
 
 THUMB_DIR = DATA_DIR / "thumbs"
@@ -287,6 +312,33 @@ def _char_group(chars):
     return "+".join(sorted(names)) or "캐릭터 없음"
 
 
+def llm_tagfix(R, prompts=None, acts=None, instruction="", notes=None, ask=True):
+    """LLM 이 쓴 프롬프트를 단부루 태그 목록에 맞춘다(llm_tags). 별칭·어순은 바로 고치고, 목록에 없는 말은
+    실제 태그 후보를 LLM 에게 주고 그 안에서 고르게 한다. 잘못되면 원래 것을 그대로 둔다(이 일 때문에 계획·답이 깨지면 안 된다).
+    → {"res": [{"prompt", "changed", "unknown"}…](prompts 를 줬을 때), "sec": LLM 에 쓴 초, "asked": 물은 태그 수}"""
+    used = {"sec": 0.0}
+
+    def complete(msgs, fmt):
+        r = R.complete(msgs, max_tokens=500, temperature=0.0, response_format=fmt)
+        used["sec"] += r.get("sec") or 0
+        return r["text"]
+
+    out = {"res": None, "sec": 0, "asked": 0}
+    try:
+        keep, said = llm_tags.keep_tags(library.load()), llm_tags.notes_text(notes)
+        go = complete if ask and R.status().get("state") == "ready" else None   # 모델이 꺼져 있으면 바로 고칠 수 있는 것만
+        if acts is not None:
+            out["asked"] = llm_tags.fix_actions(acts, go, instruction, keep, said)
+        else:
+            out["res"], out["asked"] = llm_tags.fix_many(prompts or [], go, instruction, keep, said)
+    except Exception as e:   # noqa: BLE001 — 태그 맞추기는 덤이다
+        print(f"[llm_tags] 태그 맞추기를 건너뜀: {e!r}", flush=True)
+        if acts is None:
+            out["res"] = [{"prompt": str(p or ""), "changed": [], "unknown": []} for p in (prompts or [])]
+    out["sec"] = round(used["sec"], 1)
+    return out
+
+
 def make_censor(rel, upload, move_status=True):
     """흰색 검열본: 화면에서 흰색으로 칠한 결과(원본과 같은 크기)를 원본 옆에 새 이미지로 저장하고 갤러리에 올린다.
     원본 파일은 건드리지 않는다. move_status 면 원본의 선별 상태를 검열본으로 옮기고 원본은 '제외'로 둔다."""
@@ -396,7 +448,8 @@ def scene_cleanup_targets(scene, fam="", char=""):
             continue
         p = h.get("params") or {}
         ci = p.get("compose_info") or {}
-        if (scene != "__all__" and (ci.get("scene") or "__none__") != scene) or (fam and p.get("family") != fam):
+        key = ci.get("scene") or "__none__"
+        if (scene != "__all__" and (key not in scene if isinstance(scene, list) else key != scene)) or (fam and p.get("family") != fam):
             continue
         if char and _char_group(ci.get("characters")) != char:
             continue
@@ -462,10 +515,31 @@ class Handler(BaseHTTPRequestHandler):
             with J.lock:
                 qn, running = len(J.queue), bool(J.current)
             jobs = f"{'생성 중, ' if running else ''}대기 {qn:,}장" if (qn or running) else "비어 있음"
-            mem = llm_chat.memory_get()
-            msgs, dropped = llm_chat.build_messages(b.get("msgs"), library.load(), b.get("ctx"), jobs, mem,
-                                                    use_ctx=b.get("use_ctx", True) is not False,
-                                                    ctx_size=llm_run.CTX)
+            ctx_size = R.ctx_for(b.get("n_ctx"), bool(b.get("id") and b.get("quant")))
+            rp_mode = str(b.get("mode") or "").lower() == "rp"   # 롤플레이 대화: 앱 설명·규칙·장기 기억 없이 캐릭터 설정만 보낸다
+            # 추론 단계(끔·최소·중간·높음·최대·커스텀)와 답 길이는 화면에서 고른다. 롤플레이는 생각 없이, 답 분량은 캐릭터 설정을 따른다
+            think = None if rp_mode else llm_run.think_spec(b.get("think"), b.get("think_tokens"), ctx_size)
+            reserve = think["budget"] + llm_run.THINK_PAD if think else 0
+            reply = None
+            sampler, temp0, n_mem = None, 0.5, 0
+            if rp_mode:
+                msgs, info, max_reply = llm_chat.build_rp_messages(b.get("msgs"), b.get("rp"), b.get("sum"), ctx_size, reserve)
+                sampler, temp0 = llm_chat.rp_sampler(b.get("rp")), llm_chat.RP_TEMP
+            else:
+                mem = llm_chat.memory_get()
+                n_mem = sum(1 for i in mem["items"] if i.get("on", True)) if mem["use"] else 0
+                reply = llm_chat.reply_spec(b.get("reply"), b.get("reply_tokens"), ctx_size, reserve)
+                max_reply = reply["tokens"]
+                msgs, info = llm_chat.build_messages(b.get("msgs"), library.load(), b.get("ctx"), jobs, mem,
+                                                     use_ctx=b.get("use_ctx", True) is not False, max_reply=max_reply,
+                                                     ctx_size=ctx_size, summary=b.get("sum"), reserve=reserve,
+                                                     reply_level=reply["level"])
+                max_reply = info["reply"]   # 이번 말이 안 들어가면 build_messages 가 답 자리를 더 줄인다
+            info = {**info, "reply": max_reply, "think": think["budget"] if think else 0}
+            if reply and max_reply < reply["asked"]:
+                info["reply_asked"] = reply["asked"]   # 문맥이 모자라 답 자리를 줄였다
+            if think and "asked" in think and think["asked"] != think["budget"]:
+                info["think_asked"] = think["asked"]
         except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
             return self._json({"error": str(e)}, 400)
 
@@ -487,15 +561,19 @@ class Handler(BaseHTTPRequestHandler):
         g = None
         try:
             if b.get("id") and b.get("quant"):
-                R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)
+                R.start(str(b["id"]), str(b["quant"]), b.get("build") or None, b.get("n_ctx"))
             if R.status()["state"] == "starting":
                 emit({"state": "starting"})
             R.wait_ready()
-            emit({"state": "ready", "dropped": dropped, "memory": sum(1 for i in mem["items"] if i.get("on", True)) if mem["use"] else 0})
+            emit({"state": "ready", **info, "memory": n_mem, "ctx": R.ctx_for()})
             t = b.get("temperature")
-            g = R.stream(msgs, temperature=min(1.2, max(0.0, float(t))) if isinstance(t, (int, float)) else 0.5)
+            g = R.stream(msgs, max_tokens=max_reply, think=think, sampler=sampler,
+                         temperature=min(1.5, max(0.0, float(t))) if isinstance(t, (int, float)) and not isinstance(t, bool) else temp0)
             for piece in g:
-                emit({"done": True, **piece} if isinstance(piece, dict) else {"d": piece})
+                if isinstance(piece, dict) and "think" in piece:   # 생각 글(답과 따로 보낸다)
+                    emit({"t": piece["think"]})
+                else:
+                    emit({"done": True, **piece} if isinstance(piece, dict) else {"d": piece})
         except Gone:
             pass
         except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
@@ -559,9 +637,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(library.lora_summary())
             if path == "/api/nukki/status":
                 return self._json(STATE["nukki"].status())
+            if path == "/api/censor/auto/status":
+                return self._json(STATE["censor_auto"].status())
+            if path == "/api/imgmodels/status":
+                return self._json(STATE["imgmodels"].status())
             if path == "/api/llm/status":
                 st = STATE["llm"].status()
-                st["run"] = STATE["llm_run"].status()
+                st["run"] = run = STATE["llm_run"].status()
+                run["reply_levels"] = llm_chat.reply_levels(run["ctx"] if run["state"] in ("starting", "ready") else run["ctx_want"])
+                run["reply_min"] = llm_chat.REPLY_MIN
+                run["reply_max"] = max(llm_chat.REPLY_FLOOR, (run["ctx"] if run["state"] in ("starting", "ready") else run["ctx_want"]) - llm_chat.REPLY_KEEP)
                 return self._json(st)
             if path == "/api/llm/chats":   # LLM 채팅 탭: 대화 목록, ?id= 이면 그 대화 전체
                 cid = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("id") or [""])[0]
@@ -576,6 +661,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/llm/memory":
                 try:
                     return self._json({**llm_chat.memory_get(), "notice": llm_chat.pop_notice()})
+                except RuntimeError as e:
+                    return self._json({"error": str(e)}, 503)
+            if path == "/api/llm/rp_cards":   # 저장해 둔 롤플레이 캐릭터 설정
+                try:
+                    return self._json({"cards": llm_chat.rp_cards(), "notice": llm_chat.pop_notice()})
                 except RuntimeError as e:
                     return self._json({"error": str(e)}, 503)
             if path == "/api/train/status":
@@ -620,6 +710,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/status":
                 c = STATE["comfy"]
                 snap = STATE["jobs"].snapshot()
+                if (qs.get("lite") or [""])[0]:   # 덱 등 가벼운 상태 읽기: 대기열은 앞 40개와 개수만(전체는 수 MB)
+                    snap["queue_count"] = len(snap["queue"])
+                    snap["queue"] = snap["queue"][:40]
                 return self._json({"engine": {"state": c.state, "detail": c.state_detail, "port": c.port,
                                               "profile": c.profile, "profile_label": PROFILES[c.profile]["label"],
                                               "ready_seconds": c.ready_seconds, "pid": c.pid,
@@ -684,7 +777,28 @@ class Handler(BaseHTTPRequestHandler):
                 info["source_path"] = str(p)
                 return self._json(info)
             if path == "/api/nukki/download":
+                if STATE["imgmodels"].busy_with("bgremove"):
+                    return self._json({"error": "누끼 모델은 '이미지 모델 받기·지우기' 창에서 이미 받는 중입니다"}, 409)
                 return self._json(STATE["nukki"].start_download())
+            if path in ("/api/imgmodels/download", "/api/imgmodels/cancel", "/api/imgmodels/delete"):
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                M = STATE["imgmodels"]
+                fam = str(b["family"]) if isinstance(b.get("family"), str) and b["family"] else None
+                var = b["variant"] if isinstance(b.get("variant"), str) else None
+                try:
+                    if path == "/api/imgmodels/download":
+                        return self._json(M.start(b.get("items") or []))
+                    if path == "/api/imgmodels/cancel":
+                        if not fam and ("family" in b or "variant" in b):   # 전부 취소는 둘 다 안 적었을 때만
+                            return self._json({"error": "취소할 모델을 고르지 않았습니다"}, 400)
+                        return self._json(M.cancel(fam, var))
+                    if not fam:
+                        return self._json({"error": "지울 모델을 고르지 않았습니다"}, 400)
+                    return self._json(M.remove(fam, var, dry=bool(b.get("dry"))))
+                except (LookupError, RuntimeError, OSError) as e:
+                    return self._json({"error": str(e)}, 400)
             if path in ("/api/llm/download", "/api/llm/cancel", "/api/llm/remove"):
                 b = self._jbody()
                 if not isinstance(b, dict):
@@ -698,7 +812,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(L.remove(str(b.get("id") or ""), str(b.get("quant") or "")))
                 except (LookupError, RuntimeError, OSError) as e:
                     return self._json({"error": str(e)}, 400)
-            if path in ("/api/llm/run", "/api/llm/chat", "/api/llm/plan"):
+            if path in ("/api/llm/run", "/api/llm/chat", "/api/llm/plan", "/api/llm/tags"):
                 b = self._jbody()
                 if not isinstance(b, dict):
                     return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
@@ -707,37 +821,73 @@ class Handler(BaseHTTPRequestHandler):
                     if path == "/api/llm/run":
                         act = b.get("action")
                         if act == "start":
-                            return self._json(R.start(str(b.get("id") or ""), str(b.get("quant") or ""), b.get("build") or None))
+                            return self._json(R.start(str(b.get("id") or ""), str(b.get("quant") or ""), b.get("build") or None, b.get("n_ctx")))
                         if act == "stop":
                             return self._json(R.stop("껐습니다"))
                         if act == "idle":
                             return self._json(R.set_idle(b.get("minutes", 10)))
                         return self._json({"error": "없는 동작입니다"}, 400)
+                    if path == "/api/llm/tags":   # 프롬프트들을 단부루 목록에 맞춰 돌려준다(채팅의 prompt 블록)
+                        ps = b.get("prompts")
+                        if not isinstance(ps, list) or len(ps) > 24:
+                            return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                        ps = [str(p or "") for p in ps]   # 자르지 않는다(너무 긴 것은 llm_tags 가 손대지 않고 그대로 돌려준다)
+                        mem = llm_chat.memory_get()
+                        notes = [i["text"] for i in mem["items"] if i.get("on", True)] if mem.get("use") else []
+                        f = llm_tagfix(R, prompts=ps, instruction=str(b.get("instruction") or "")[:2000], notes=notes,
+                                       ask=b.get("ask") is not False)
+                        return self._json({"prompts": f["res"], "sec": f["sec"], "asked": f["asked"]})
                     if path == "/api/llm/plan":   # 명령줄: 계획만 돌려주고 실행은 화면이 확인을 받은 뒤 한다
-                        msgs = llm_plan.build_messages(b.get("text"), library.load(), b.get("ctx"))
+                        mem = llm_chat.memory_get()   # 장기 기억(켜 둔 것)도 알려 준다 — '낱말 = 태그' 풀이 포함
+                        notes = [i["text"] for i in sorted(mem["items"], key=lambda i: (not i.get("pin"), -(i.get("t") or 0)))
+                                 if i.get("on", True)] if mem.get("use") else []
+                        lib_now = library.load()
+                        # 이번 지시와 낱말이 겹치는 기억만(먼저 거르고 20개로 자른다)
+                        notes = llm_plan.relevant_notes(notes, f"{b.get('text') or ''} " + " ".join(
+                            str(m.get("content") or "")[:300] for m in (b.get("history") or [])[-4:] if isinstance(m, dict) and m.get("role") == "user"), lib_now)[:20]
+                        msgs = llm_plan.build_messages(b.get("text"), lib_now, b.get("ctx"), b.get("history"), notes)
                         if b.get("id") and b.get("quant"):
-                            R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)
+                            R.start(str(b["id"]), str(b["quant"]), b.get("build") or None, b.get("n_ctx"))
                         R.wait_ready()
-                        r = R.complete(msgs, max_tokens=1500, temperature=0.2, response_format=llm_plan.RESPONSE_FORMAT)
-                        r["actions"] = llm_plan.parse(r["text"])
+                        think = b.get("think") if b.get("think") in (True, "low") else False   # 답을 쓰기 전에 지시를 따져 보게 한다(느려짐)
+                        r = R.complete(msgs, max_tokens=1200, temperature=0.2, response_format=llm_plan.RESPONSE_FORMAT, think=think)
+                        try:
+                            acts = llm_plan.parse(r["text"])
+                        except RuntimeError:   # 가끔 모양이 깨진다 — 한 번만 다시 쓰게 한다
+                            sec = r.get("sec") or 0
+                            r = R.complete(msgs, max_tokens=1200, temperature=0.5, response_format=llm_plan.RESPONSE_FORMAT)
+                            r["sec"] = round(sec + (r.get("sec") or 0), 1)
+                            acts = llm_plan.parse(r["text"])
+                        r["actions"] = llm_plan.normalize(acts, b.get("text"), b.get("history"), library.load())
+                        if b.get("tagfix") is not False:   # 프롬프트 칸의 태그를 단부루 목록에 맞춘다(고친 것은 카드에 보인다)
+                            f = llm_tagfix(R, acts=r["actions"], instruction=str(b.get("text") or ""), notes=notes)
+                            r["sec"] = round((r.get("sec") or 0) + f["sec"], 1)
+                        r["terms"] = llm_plan.terms_used(b.get("text"), b.get("history"), notes)   # 카드에 '이 말은 이 태그로 풀었다' 를 보여 준다
                         return self._json(r)
                     task, style = str(b.get("task") or ""), ("nl" if b.get("style") == "nl" else "tags")
                     msgs = llm_run.build_messages(task, b.get("text") or "", b.get("instruction") or "", style)
                     if b.get("id") and b.get("quant"):
-                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)   # 꺼져 있으면 켠다(같은 모델이면 그대로)
+                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None, b.get("n_ctx"))   # 꺼져 있으면 켠다(같은 모델이면 그대로)
                     R.wait_ready()
                     r = R.complete(msgs, max_tokens=1500 if task == "free" else 800,
                                    temperature=0.6 if task == "free" else 0.3)
                     r["raw"] = r["text"]
                     r["text"] = llm_run.clean_output(task, r["text"], style)
+                    if style == "tags" and task != "free" and b.get("tagfix") is not False and r["text"].strip():
+                        f = llm_tagfix(R, prompts=[r["text"]], instruction=f"{b.get('text') or ''}\n{b.get('instruction') or ''}")
+                        if f["res"] and f["res"][0]["changed"]:
+                            r["text"], r["tagfix"] = f["res"][0]["prompt"], f["res"][0]["changed"]
+                            r["sec"] = round((r.get("sec") or 0) + f["sec"], 1)
                     return self._json(r)
                 except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
                     return self._json({"error": str(e)}, 400)
-            if path in ("/api/llm/chat_save", "/api/llm/chat_meta", "/api/llm/chat_delete", "/api/llm/memory"):
+            if path in ("/api/llm/chat_save", "/api/llm/chat_meta", "/api/llm/chat_delete", "/api/llm/memory", "/api/llm/rp_card"):
                 b = self._jbody()
                 if not isinstance(b, dict):
                     return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
                 try:
+                    if path == "/api/llm/rp_card":
+                        return self._json(llm_chat.rp_card_op(b))
                     if path == "/api/llm/chat_save":
                         return self._json(llm_chat.chat_save(b.get("chat")))
                     if path == "/api/llm/chat_meta":
@@ -755,12 +905,33 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     msgs = llm_chat.memorize_messages(b.get("msgs"), llm_chat.memory_get())
                     if b.get("id") and b.get("quant"):
-                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None)
+                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None, b.get("n_ctx"))
                     R.wait_ready()
                     r = R.complete(msgs, max_tokens=500, temperature=0.2, response_format=llm_chat.MEM_FORMAT)
                     found = llm_chat.parse_memory(r["text"])
                     added = llm_chat.memory_add_auto(found, str(b.get("chat") or "")[:40])
                     return self._json({"found": found, "added": added, "sec": r["sec"]})
+                except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            if path == "/api/llm/summarize":   # 긴 대화의 앞부분을 요약한다(저장은 화면이 대화 기록에 한다)
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                R = STATE["llm_run"]
+                try:
+                    rp_sum = str(b.get("mode") or "").lower() == "rp"
+                    if rp_sum and not isinstance(b.get("rp"), dict):
+                        raise ValueError("롤플레이 설정이 없습니다")
+                    msgs, n = llm_chat.summary_messages(b.get("msgs"), b.get("prev"), b.get("rp") if rp_sum else None,
+                                                        R.ctx_for(b.get("n_ctx"), bool(b.get("id") and b.get("quant"))))
+                    if b.get("id") and b.get("quant"):
+                        R.start(str(b["id"]), str(b["quant"]), b.get("build") or None, b.get("n_ctx"))
+                    R.wait_ready()
+                    r = R.complete(msgs, max_tokens=900, temperature=0.3)
+                    text = llm_chat.clean_summary(r["text"])
+                    if not text:
+                        raise RuntimeError("요약을 만들지 못했습니다")
+                    return self._json({"text": text, "n": n, "sec": r["sec"]})
                 except (LookupError, RuntimeError, OSError, ValueError, TypeError) as e:
                     return self._json({"error": str(e)}, 400)
             if path == "/api/llm/talk":   # LLM 채팅: 답을 한 줄짜리 JSON 조각으로 흘려보낸다
@@ -773,6 +944,32 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"error": str(e), "need_model": True}, 409)
                 except ValueError as e:
                     return self._json({"error": str(e)}, 400)
+            if path in ("/api/censor/auto", "/api/censor/auto/cancel", "/api/censor/detect"):
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                A = STATE["censor_auto"]
+                try:
+                    if path == "/api/censor/auto/cancel":
+                        return self._json(A.cancel())
+                    if path == "/api/censor/detect":
+                        rel = b.get("rel")
+                        if not isinstance(rel, str) or not rel:
+                            return self._json({"error": "이미지를 고르세요"}, 400)
+                        return self._json(A.detect_rel(rel, b.get("opts")))
+                    rels = b.get("rels")
+                    if not isinstance(rels, list):
+                        return self._json({"error": "자동 검열할 이미지를 고르세요"}, 400)
+                    return self._json(A.submit(rels, b.get("opts")))
+                except censor_auto.NeedModel as e:
+                    return self._json({"error": str(e), "need_model": True}, 409)
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
+                except RuntimeError as e:
+                    return self._json({"error": str(e)}, 500)
+                except Exception as e:  # noqa: BLE001  뜻밖의 오류: 영어 예외 글 대신 종류만 알린다(자세한 것은 콘솔)
+                    traceback.print_exc()
+                    return self._json({"error": f"자동 검열 중 오류가 났습니다 ({type(e).__name__})"}, 500)
             if path == "/api/censor":
                 b = self._jbody()
                 try:
@@ -850,6 +1047,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/curate/scene_cleanup":
                 b = self._jbody()
                 scene = b.get("scene") or ""
+                if isinstance(b.get("scenes"), list):   # 여러 씬을 한 번에(LLM 계획의 '그룹 정리')
+                    scene = [str(x) for x in b["scenes"] if isinstance(x, str) and x][:2000]
                 if not scene:
                     return self._json({"error": "씬을 먼저 고르세요"}, 400)
                 rels, keep = scene_cleanup_targets(scene, b.get("family") or "", b.get("char") or "")
@@ -968,6 +1167,9 @@ class Handler(BaseHTTPRequestHandler):
                     scenes = sorted([x for x in lib["scenes"] if x.get("group_id") == gid], key=lambda x: x.get("sort", 0))
                 if not scenes:
                     return self._json({"error": "고른 씬이 없습니다" if b.get("scene_ids") else "이 그룹에 씬이 없습니다"}, 400)
+                miss = model_missing(b)
+                if miss:
+                    return self._json({"error": miss, "need_model": True}, 400)
                 each = int(b["count_each"]) if b.get("count_each") else None  # 왼쪽 '생성' 에서 여러 씬: 씬마다 같은 개수
                 keep_seed = bool(b.get("keep_seed")) and b.get("seed") not in (None, "")
                 n_of = lambda x: max(1, min(50, each)) if each else max(1, int(x.get("count") or 1))
@@ -998,6 +1200,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"jobs": jobs, "scenes": len(scenes)})
             if path == "/api/generate":
                 b = apply_compose(self._jbody())
+                miss = model_missing(b)
+                if miss:
+                    return self._json({"error": miss, "need_model": True}, 400)
                 if b.get("mode") == "inpaint":
                     # 인페인트 결과도 원본과 같은 씬·캐릭터로 묶이게 원본 작업의 조합 정보를 이어받는다
                     src = (b.get("inpaint_of") or {}).get("job")
@@ -1177,6 +1382,10 @@ def shutdown():
         pass
     time.sleep(0.5)
     try:
+        STATE["jobs"].png_flush(8)   # 뒤에서 하던 PNG 압축이 끝나길 잠깐 기다린다
+    except Exception:
+        pass
+    try:
         STATE["comfy"].stop()
     except Exception:
         pass
@@ -1244,6 +1453,8 @@ def main():
     STATE["jobs"] = jm
     STATE["nukki"] = nukki.Nukki(jm, library)
     STATE["llm"] = llm.LLMDownloads()
+    STATE["censor_auto"] = censor_auto.AutoCensor(jm, library)
+    STATE["imgmodels"] = imgmodels.ImageModels(jm, comfy, STATE["nukki"], STATE["censor_auto"])
     STATE["llm_run"] = llm_run.LLMRunner(STATE["llm"])
     class LISServer(ThreadingHTTPServer):
         # Windows 의 SO_REUSEADDR 는 다른 프로그램 포트를 함께 점유할 수 있어 끈다

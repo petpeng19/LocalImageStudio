@@ -440,7 +440,11 @@ def compose(family, sel, lib=None, escape_parens=False):
     outfit_sel, bg_sel, seen_outfit = {}, [], set()
     ovr = sel.get("outfit_override")   # LLM 명령줄: 이번 생성에만 쓸 의상 id 목록(캐릭터 설정은 바꾸지 않음)
     for c in chars:
-        oids = ovr if isinstance(ovr, list) else (c.get("outfit_ids") or [])
+        # 목록 = 모든 캐릭터에 같은 의상, {캐릭터 id: 목록} = 그 캐릭터만(적히지 않은 캐릭터 — 씬에 붙은 캐릭터 등 — 는 설정대로)
+        if isinstance(ovr, dict):
+            oids = ovr[c["id"]] if isinstance(ovr.get(c["id"]), list) else (c.get("outfit_ids") or [])
+        else:
+            oids = ovr if isinstance(ovr, list) else (c.get("outfit_ids") or [])
         avail = (lib.get("outfits") or []) + (c.get("outfits") or [])  # 공유 의상 + 이 캐릭터 전용
         sel_o = []
         for o in avail:

@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 set "PY=%~dp0..\venv\Scripts\python.exe"
 if not exist "%PY%" (
-  echo [오류] 로컬 이미지 스튜디오가 아직 설치되지 않았어요. 앱의 설치.bat 을 먼저 실행해 주세요.
+  echo [오류] 로컬 스튜디오가 아직 설치되지 않았어요. 앱의 설치.bat 을 먼저 실행해 주세요.
   pause
   exit /b 1
 )

@@ -1,4 +1,4 @@
-﻿# 로컬 이미지 스튜디오 — 이전 버전 갱신 (Windows PowerShell 5.1 호환)
+﻿# 로컬 스튜디오 — 이전 버전 갱신 (Windows PowerShell 5.1 호환)
 # 기존 설치 폴더를 찾아 그 폴더의 venv Python 으로 setup\update.py 를 실행한다.
 #  찾는 순서: bat 에 끌어다 놓은 폴더 → 이 설치본을 기존 폴더에 바로 푼 경우 → 바탕화면 바로가기 → 폴더 고르기 창
 param([Parameter(ValueFromRemainingArguments = $true)] $Rest)
@@ -26,7 +26,9 @@ foreach ($a in @($Rest)) {
 if (-not $Dst -and (Test-Install $Src)) { $Dst = $Src }
 if (-not $Dst) {
     try {
-        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) '로컬 이미지 스튜디오.lnk'
+        $desk = [Environment]::GetFolderPath('Desktop')
+        $lnk = Join-Path $desk '로컬 스튜디오.lnk'
+        if (-not (Test-Path -LiteralPath $lnk)) { $lnk = Join-Path $desk '로컬 이미지 스튜디오.lnk' }   # 2026.12.07 판까지의 이름
         if (Test-Path -LiteralPath $lnk) {
             $t = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
             $cand = Split-Path -Parent $t

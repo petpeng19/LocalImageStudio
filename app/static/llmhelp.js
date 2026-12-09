@@ -26,6 +26,7 @@ window.LLMHELP = (() => {
   let sending = false, sendT0 = 0, pollT = null, tickT = null;
   const isOpen = () => !q("llmHelpModal").hidden;
   const visible = (el) => !!(el && el.offsetParent !== null && !el.disabled && !el.readOnly);
+  const nctx = () => ([8192, 16384, 32768].includes(P.ctx) ? { n_ctx: P.ctx } : {});   // 고른 기억 길이(문맥)
 
   // ------------------------------------------------------------ 상태 읽기
   async function loadCat() {
@@ -117,6 +118,11 @@ window.LLMHELP = (() => {
     const idle = q("lhIdle");
     if (R && document.activeElement !== idle) idle.value = String(R.idle_min);
     idle.disabled = !R;
+    const cx = q("lhCtx");
+    if (cx) {
+      if (R && document.activeElement !== cx) cx.value = String(P.ctx || R.ctx_want || 16384);
+      cx.disabled = !R || !R.ctx_choices;   // 앱을 다시 켜기 전(옛 서버)에는 못 바꾼다
+    }
   }
 
   function renderTask() {
@@ -165,7 +171,7 @@ window.LLMHELP = (() => {
     const on = R.state === "starting" || R.state === "ready";
     try {
       if (on) await api("/api/llm/run", { action: "stop" });
-      else await api("/api/llm/run", { action: "start", id: P.id, quant: P.quant, build: P.build || null });
+      else await api("/api/llm/run", { action: "start", id: P.id, quant: P.quant, build: P.build || null, ...nctx() });
     } catch (e) { toast(e.message); }
     refresh();
   }
@@ -189,9 +195,14 @@ window.LLMHELP = (() => {
     clearInterval(tickT); tickT = setInterval(renderSend, 1000);
     setTimeout(refresh, 300);
     try {
-      const r = await api("/api/llm/chat", { task: P.task, text, instruction: ins, style, id: P.id, quant: P.quant, build: P.build || null });
+      const r = await api("/api/llm/chat", { task: P.task, text, instruction: ins, style, id: P.id, quant: P.quant, build: P.build || null, ...nctx() });
       q("lhOut").value = r.text;
       q("lhInfo").textContent = `${r.sec < 1 ? "1초 안에 끝남" : r.sec + "초"}${r.tokens ? ` · ${r.tokens} 토큰` : ""}${r.finish === "length" ? " · 길이 제한에 걸려 끝이 잘렸을 수 있습니다" : ""}`;
+      if (Array.isArray(r.tagfix) && r.tagfix.length) {   // 서버가 단부루 목록에 맞춰 고친 태그
+        const t = r.tagfix.map((x) => `${x[0]} → ${x[1]}`).join(" · ");
+        q("lhInfo").textContent += ` · 단부루 태그로 맞춤 ${r.tagfix.length}개: ${t.length > 160 ? t.slice(0, 160) + "…" : t}`;
+        q("lhInfo").title = t;
+      } else q("lhInfo").title = "";
       checkUnknown();
     } catch (e) {
       q("lhInfo").textContent = "";
@@ -293,6 +304,11 @@ window.LLMHELP = (() => {
     q("btnLlmHelp").onclick = () => open();
     q("lhModel").onchange = (e) => { [P.id, P.quant] = e.target.value.split("|"); save(); renderBar(); };
     q("lhPower").onclick = power;
+    if (q("lhCtx")) q("lhCtx").onchange = (e) => {
+      P.ctx = Number(e.target.value); save();
+      toast(D && D.run && (D.run.state === "ready" || D.run.state === "starting") && D.run.ctx !== P.ctx
+        ? "기억 길이를 바꿨습니다. 다음에 LLM 을 쓸 때 모델을 다시 올려 적용합니다(약 10초)" : "기억 길이를 바꿨습니다");
+    };
     q("lhIdle").onchange = async (e) => {
       P.idle = Number(e.target.value); save();
       try { await api("/api/llm/run", { action: "idle", minutes: P.idle }); } catch (err) { toast(err.message); }
