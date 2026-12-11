@@ -6,7 +6,7 @@
 <title>로컬 스튜디오</title>
 <link rel="icon" href="/static/icon.png">
 <script>try { var t = JSON.parse(localStorage.getItem("lis_ui") || "{}").theme || "dark"; if (t === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", typeof t === "string" && /^(dark|light|oled|gray|study|paper|pop|neon|deep|chalk|print|lilac)$/.test(t) ? t : "dark"); } catch (e) {}</script>
-<link rel="stylesheet" href="/static/style.css?v=20261209a">
+<link rel="stylesheet" href="/static/style.css?v=20261212a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -338,6 +338,7 @@
                   <button class="ghost small" id="galExport">선별 이미지 폴더로 복사</button>
                   <button class="ghost small" id="galMoveRej">제외 이미지 정리(이동)</button>
                   <button class="ghost small" id="galAutoCensor" title="고른 이미지에서 가릴 자리(성기·유두)를 자동으로 찾아 가린 사본('…_검열.png')을 만듭니다. 원본은 그대로 둡니다">자동 검열…</button>
+                  <button class="ghost small" id="galDetail" title="고른 이미지의 얼굴·손을 찾아 다시 그린 사본('…_보정.png')을 만듭니다. 그 그림을 만든 설정으로 생성 대기열에서 돕니다. 원본은 그대로 둡니다">얼굴·손 보정…</button>
                 </span>
               </span>
               <span class="menuwrap">
@@ -517,6 +518,20 @@
       </div>
     </div>
     <p class="hint">정확한 규격(예: 1080×1920)을 고르면 모델 규격으로 생성한 원본은 그대로 두고, 확대·중앙 자르기한 사본을 따로 저장합니다. 프롬프트 자동 번역·보강은 기본으로 쓰지 않으며, 결과 정보에서 실제 전달된 문장을 확인할 수 있습니다.</p>
+    <h4>후보정 (얼굴·손)</h4>
+    <div class="checks dtchecks">
+      <label class="check sw" title="생성한 그림에서 얼굴을 찾아, 그 자리를 크게 키워 같은 모델·프롬프트로 다시 그린 뒤 붙입니다(ADetailer·FaceDetailer 와 같은 방식). 전신 그림처럼 얼굴이 작을수록 효과가 큽니다"><input type="checkbox" id="dtFace"> 얼굴 보정</label>
+      <label class="check sw" title="손도 같은 방식으로 다시 그립니다. 손가락 개수가 틀린 그림을 늘 고치지는 못합니다"><input type="checkbox" id="dtHand"> 손 보정</label>
+    </div>
+    <div id="dtOpts">
+      <div class="slider labeled" title="다시 그리는 세기(denoise). 낮으면 원래 얼굴을 거의 그대로 두고 또렷하게만, 높으면 더 많이 바꿉니다. 0.3~0.45 권장"><label for="dtDenoise">세기</label><input type="range" id="dtDenoise" min="0.1" max="0.8" step="0.05" value="0.4"><output id="dtDenoiseVal">0.40</output></div>
+      <div class="slider labeled" title="찾은 얼굴(손) 둘레를 얼마나 넓게 함께 잘라 다시 그릴지(상자의 배수). 넓으면 주변과 잘 이어지고, 좁으면 더 크게 키워 자세히 그립니다"><label for="dtCrop">둘레</label><input type="range" id="dtCrop" min="1.5" max="4" step="0.25" value="2.5"><output id="dtCropVal">2.5배</output></div>
+      <details class="dtmore"><summary>보정 프롬프트 따로 쓰기 (비우면 생성 프롬프트 그대로)</summary>
+        <label class="sub" for="dtFacePrompt">얼굴</label><textarea id="dtFacePrompt" rows="2" spellcheck="false" maxlength="600" placeholder="예: detailed eyes, smile"></textarea>
+        <label class="sub" for="dtHandPrompt">손</label><textarea id="dtHandPrompt" rows="2" spellcheck="false" maxlength="600" placeholder="예: detailed hands, five fingers"></textarea>
+      </details>
+    </div>
+    <p class="hint" id="dtNote">켜면 한 장을 만든 뒤 얼굴(손)마다 한 번씩 더 그려서 장당 시간이 늘어납니다. 찾기는 이 PC 의 CPU 로 하고(장당 약 0.6초), 찾기 모델(약 90MB)은 처음 켤 때 받습니다. 인페인트·편집 모드에는 쓰지 않습니다. 여러 캐릭터를 영역으로 나눈 그림은 다시 그릴 때 영역별 프롬프트·캐릭터 LoRA 를 쓰지 않아 얼굴이 섞일 수 있습니다.</p>
     <div class="mfoot"><button class="primary small" data-close="paramModal">완료</button></div>
   </div>
 </div>
@@ -809,6 +824,23 @@
   </div>
 </div>
 
+<div class="modal" id="dtModal" hidden>
+  <div class="modalbox narrow" role="dialog" aria-labelledby="dtTitle">
+    <div class="mhead"><h3 id="dtTitle">얼굴·손 보정</h3><button class="iconbtn" id="dtClose" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <p class="hint" id="dtTarget"></p>
+    <label class="sub">보정할 자리</label>
+    <div class="checks"><label class="check"><input type="checkbox" id="dgFace"> 얼굴</label><label class="check"><input type="checkbox" id="dgHand"> 손</label></div>
+    <div class="slider labeled" title="다시 그리는 세기(denoise). 0.3~0.45 권장. 생성 파라미터의 후보정과 같은 값을 씁니다"><label for="dgDenoise">세기</label><input type="range" id="dgDenoise" min="0.1" max="0.8" step="0.05" value="0.4"><output id="dgDenoiseVal">0.40</output></div>
+    <div class="checks">
+      <label class="check" title="원본이 ★선별이면 보정본이 ★선별, 원본은 제외로 바뀝니다"><input type="checkbox" id="dgMove" checked> 선별 상태를 보정본으로 옮기기 (원본은 제외)</label>
+      <label class="check" title="생성 대기열 맨 앞에 넣습니다(지금 그리는 한 장은 끝낸 뒤)"><input type="checkbox" id="dgPrio"> 대기열 맨 앞에 넣기</label>
+    </div>
+    <p class="hint">그 그림을 만든 모델·프롬프트·LoRA·시드로(생성 파라미터의 '둘레' 값도 같이) 얼굴(손) 자리만 다시 그린 <b>새 이미지(원본이름_보정.png)</b>를 같은 씬에 만들고 원본 파일은 그대로 둡니다. GPU 를 쓰므로 생성 대기열에 들어가 차례대로 돕니다. 찾은 자리가 없으면 사본을 만들지 않습니다. 검열본·누끼 사본과 편집 모드 그림은 건너뜁니다.</p>
+    <p class="hint acresult" id="dtResult" aria-live="polite"></p>
+    <div class="mfoot"><button class="primary small" id="dtGo">대기열에 넣기</button></div>
+  </div>
+</div>
+
 <div class="modal" id="llmHelpModal" hidden>
   <div class="modalbox lhbox" role="dialog" aria-labelledby="lhTitle">
     <div class="mhead"><h3 id="lhTitle">LLM 도우미</h3><button class="iconbtn" data-close="llmHelpModal" title="닫기 (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -940,12 +972,12 @@
 </div>
 <div class="toast" id="toast"></div>
 <script src="/static/lib.js?v=20261206b"></script>
-<script src="/static/gallery.js?v=20261209a"></script>
+<script src="/static/gallery.js?v=20261212b"></script>
 <script src="/static/inpaint.js?v=20261209c"></script>
 <script src="/static/loras.js"></script>
 <script src="/static/autocomplete.js?v=20261207b"></script>
-<script src="/static/ui.js?v=20261209c"></script>
-<script src="/static/app.js?v=20261208t"></script>
+<script src="/static/ui.js?v=20261212a"></script>
+<script src="/static/app.js?v=20261212b"></script>
 <script src="/static/presets.js"></script>
 <script src="/static/nai.js?v=20261207b"></script>
 <script src="/static/llm.js?v=20261208b"></script>
@@ -955,5 +987,6 @@
 <script src="/static/llmrp.js?v=20261208t"></script>
 <script src="/static/llmchat.js?v=20261208t"></script>
 <script src="/static/censorauto.js?v=20261209c"></script>
+<script src="/static/detailer.js?v=20261212b"></script>
 </body>
 </html>

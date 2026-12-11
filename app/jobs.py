@@ -22,6 +22,10 @@ LOADER_NODES = {"UNETLoader", "CLIPLoader", "DualCLIPLoader", "VAELoader", "Lora
 ENCODE_HINT = ("TextEncode", "CLIPTextEncode")
 
 
+class _Cancelled(Exception):
+    """후보정(얼굴·손) 중에 취소를 눌렀을 때."""
+
+
 def ko_error(msg, exc_type="", node_type=""):
     """ComfyUI 오류를 이해하기 쉬운 한국어 안내로 바꾼다. (원문은 따로 보존)"""
     m = (msg or "") + " " + (exc_type or "")
@@ -385,6 +389,11 @@ class JobManager:
     def submit(self, params, front=None):
         """front 가 숫자면 대기열 그 자리(0 = 맨 앞)에 넣는다(우선 예약)."""
         q = workflows.validate(params)
+        import detailer
+        # 인페인트·편집(지시문 프롬프트)에서는 후보정을 쓰지 않는다
+        q["detailer"] = None if q["mode"] in ("inpaint", "edit") else detailer.norm_opts(params.get("detailer"))
+        if params.get("detail_src") and not q["detailer"]:
+            raise workflows.ParamError("보정할 자리(얼굴·손)를 고르세요")
         jid = uuid.uuid4().hex[:12]
         job = {"id": jid, "params": q, "status": "queued", "created": time.time(),
                "message": "대기 중", "progress": None, "events": []}
@@ -688,6 +697,8 @@ class JobManager:
             after = winutil.NVML.memory().get("vram_used")
             switch = {"from": self.loaded_family, "to": fam, "vram_before": before, "vram_after": after,
                       "sec": round(time.time() - t0, 1)}
+        if q.get("detail_src"):
+            return self._run_detail_src(job, q, switch, desc)
         ref_files = self._prepare_refs(q)
         if q.get("prompt_assist", "none") != "none":
             self._run_assist(job, q)
@@ -787,12 +798,174 @@ class JobManager:
                     images.append(im)
         if not images:
             raise RuntimeError("결과 이미지가 만들어지지 않았습니다")
+        det = q.get("detailer")
+        if det and q["mode"] not in ("inpaint", "edit"):
+            # 얼굴·손 후보정: 생성한 그림을 저장하기 전에 고친다. 실패하면 고치기 전 그림을 그대로 저장한다
+            infos = []
+            try:
+                for k, im in enumerate(images):
+                    src = COMFY_OUTPUT / (im.get("subfolder") or "") / im["filename"]
+                    infos.append(self._detail_one(job, q, det, src, f"det_{job['id']}_{k}"))
+            except _Cancelled:
+                # 생성은 끝났으니 그림을 잃지 않게 저장한다(후보정한 앞 장은 고친 채, 나머지는 고치기 전 그대로)
+                infos += [{"error": "취소해서 후보정하지 않음", "cancelled": True}] * (len(images) - len(infos))
+                job["detail_cancelled"] = True
+            job["detailer"] = infos
+            if job.get("effective") is not None:
+                import detailer
+                job["effective"]["detailer"] = {"opts": det, "summary": [detailer.summary(x) for x in infos]}
         self.first_run_done.add(fam + ":" + q["variant"])
         self.loaded_desc = desc + " (GPU/RAM 캐시)"
         job["outputs"] = self._store_outputs(job, images)
+        if job.get("detailer"):
+            if job.get("detail_cancelled"):
+                job["detail_note"] = "후보정 취소됨 — 고치기 전 그림을 저장함"
+            elif any(x.get("error") for x in job["detailer"]):
+                job["detail_note"] = "후보정 실패 — 고치기 전 그림을 저장함"
         job["status"] = "done"
         bad = [o for o in job["outputs"] if not o["check"]["ok"]]
         job["message"] = "완료" if not bad else "완료(결과 이미지 이상 의심: " + ", ".join(bad[0]["check"]["flags"]) + ")"
+        if job.get("detail_note"):
+            job["message"] += f" ({job['detail_note']})"
+
+    # ------------------------------------------------------------ 얼굴·손 후보정
+    def _redraw(self, job, q2, label):
+        """후보정 한 자리: 잘라 낸 그림을 엔진에서 다시 그리고(인페인트 그래프) 결과 파일 경로를 돌려준다."""
+        if job.get("cancel_requested"):
+            raise _Cancelled()
+        graph, _ = workflows.build(q2, q2["refs"])
+        for node in graph.values():
+            if node.get("class_type") == "SaveImage":   # 같은 그래프가 캐시로 옛 파일 이름을 돌려주지 않게 매번 다르게
+                node["inputs"]["filename_prefix"] = f"lis_detail_{job['id']}_{uuid.uuid4().hex[:6]}"
+        code, resp = self.comfy.queue_prompt(graph)
+        if code != 200 or "prompt_id" not in resp:
+            raise RuntimeError("후보정 워크플로 검증 실패: " + json.dumps(resp.get("error") or resp, ensure_ascii=False)[:600])
+        pid = resp["prompt_id"]
+        w = {"done": threading.Event(), "node_times": [], "progress": [], "cached": [], "error": None,
+             "interrupted": False, "success": False, "current_node": None, "ws_outputs": {}}
+        self._wait[pid] = w
+        with self.lock:
+            job["prompt_id"] = pid
+            cancel = job.get("cancel_requested")
+        if cancel:   # 넣는 사이에 취소를 눌렀다(취소는 옛 prompt_id 로 갔다)
+            try:
+                self.comfy.delete_from_queue(pid)
+                self.comfy.interrupt(pid)
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            while not w["done"].wait(0.5):
+                if w["progress"]:
+                    v, mx, _, _ = w["progress"][-1]
+                    job["progress"] = {"value": v, "max": mx}
+                    job["message"] = f"{label} {v}/{mx}"
+                if not self.comfy.alive() and not w["done"].is_set():
+                    w["error"] = {"exception_message": "내부 엔진 프로세스가 종료되었습니다", "exception_type": "EngineExit"}
+                    break
+        finally:
+            self._wait.pop(pid, None)
+        if w.get("interrupted") or job.get("cancel_requested"):
+            raise _Cancelled()
+        if w.get("error"):
+            e = w["error"]
+            raw = (e.get("exception_message") or "").strip()
+            ko = ko_error(raw, e.get("exception_type", ""), e.get("node_type", ""))
+            raise RuntimeError(ko + (f" (원문: {raw[:200]})" if raw and raw not in ko else ""))
+        outs = (self.comfy.history(pid).get(pid, {}) or {}).get("outputs") or w.get("ws_outputs") or {}
+        for out in outs.values():
+            for im in out.get("images", []):
+                if im.get("type", "output") == "output":
+                    return COMFY_OUTPUT / (im.get("subfolder") or "") / im["filename"]
+        raise RuntimeError("후보정 결과 이미지가 만들어지지 않았습니다")
+
+    def _detail_one(self, job, q, det, src, tag):
+        """그림 한 장 후보정. 취소는 _Cancelled 로 올리고, 그 밖의 실패는 기록에 남기고 고치기 전 그림을 둔다."""
+        import detailer
+        lab = {"t": "후보정"}
+
+        def progress(i, n, kind):
+            lab["t"] = f"후보정({kind}) {i + 1}/{n}"
+            job["message"] = lab["t"]
+            job["progress"] = None
+
+        job["message"] = "후보정: 얼굴·손 찾는 중"
+        try:
+            return detailer.process(src, q, det, lambda q2, c, m: self._redraw(job, q2, lab["t"]), progress, tag)
+        except _Cancelled:
+            raise
+        except Exception as e:  # noqa: BLE001
+            msg = str(e) if isinstance(e, (RuntimeError, ValueError)) else f"{type(e).__name__}: {e}"
+            return {"error": msg[:400]}
+
+    def _run_detail_src(self, job, q, switch, desc):
+        """선별 갤러리의 '얼굴·손 보정': 이미 만든 그림을 고쳐 '원본이름_보정.png' 사본으로 저장한다(원본은 그대로)."""
+        import detailer
+        fam = q["family"]
+        job["model_switch"] = switch
+        srcf = Path(q.get("detail_src_file") or "")
+        try:
+            srcf.resolve().relative_to(OUTPUT_DIR.resolve())
+        except Exception:  # noqa: BLE001
+            raise workflows.ParamError("출력 폴더 안의 그림만 보정할 수 있습니다")
+        if not srcf.is_file():
+            raise workflows.ParamError("원본 그림 파일이 없습니다(옮겼거나 지웠을 수 있습니다)")
+        rel = q["detail_src"]
+        src_h = next((h for h in reversed(self.history) if h.get("status") == "done"
+                      and any(o.get("rel") == rel for o in h.get("outputs") or [])), None)
+        job["effective"] = dict((src_h or {}).get("effective") or {}, detail_of=rel)
+        COMFY_OUTPUT.mkdir(parents=True, exist_ok=True)
+        tmp = COMFY_OUTPUT / f"lis_detailsrc_{job['id']}.png"
+        shutil.copy2(srcf, tmp)
+        self.loaded_family = fam
+        self.loaded_desc = desc + " (적재 중)"
+        try:
+            info = self._detail_one(job, q, q["detailer"], tmp, f"dsrc_{job['id']}")
+        except _Cancelled:
+            tmp.unlink(missing_ok=True)
+            job["status"] = "cancelled"
+            job["message"] = "취소됨"
+            return
+        self.loaded_desc = desc + " (GPU/RAM 캐시)"
+        job["detailer"] = [info]
+        job["effective"]["detailer"] = {"opts": q["detailer"], "summary": [detailer.summary(info)]}
+        if info.get("error") or not info.get("done"):
+            tmp.unlink(missing_ok=True)
+            job["outputs"] = []
+            if info.get("error"):
+                raise RuntimeError(info["error"])
+            job["status"] = "done"
+            job["message"] = "고칠 얼굴·손을 찾지 못해 사본을 만들지 않았습니다"
+            return
+        base = srcf.stem + "_보정"
+        dst, n = srcf.with_name(base + ".png"), 2
+        while dst.exists() or dst.with_suffix(".json").exists():
+            dst, n = srcf.with_name(f"{base}_{n}.png"), n + 1
+        shutil.move(str(tmp), str(dst))
+        new_rel = str(dst.relative_to(OUTPUT_DIR)).replace("\\", "/")
+        try:
+            meta = json.loads(srcf.with_suffix(".json").read_text(encoding="utf-8")) if srcf.with_suffix(".json").exists() else {}
+        except Exception:  # noqa: BLE001
+            meta = {}
+        if not isinstance(meta, dict):
+            meta = {}
+        meta.update({"detail_of": rel, "detailer": info, "detail_job": job["id"],
+                     "detail_created": datetime.datetime.now().isoformat(timespec="seconds")})
+        dst.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        rec = {"file": str(dst), "rel": new_rel, "check": image_check(dst), "detail_of": rel, "detailer": info,
+               "png": {"png_level": PNG_LEVEL, "deferred": True}}
+        job["outputs"] = [rec]
+        self._png_q.put(dst)
+        job["status"] = "done"
+        job["message"] = "완료 — " + detailer.summary(info)
+        if q.get("detail_move"):
+            try:
+                import library
+                st = (library.cur_view()["items"].get(rel) or {}).get("status", "none")
+                if st != "none":
+                    library.curate([new_rel], st)
+                    library.curate([rel], "reject")
+            except Exception as e:  # noqa: BLE001
+                job["message"] += f" (선별 상태를 옮기지 못함: {type(e).__name__})"
 
     def _timing(self, graph, w, t_submit, t_done):
         nt = w["node_times"]
@@ -869,6 +1042,9 @@ class JobManager:
                 rec["inpaint"] = inpaint_info
             if png_info:
                 rec["png"] = png_info
+            dinfo = (job.get("detailer") or [None] * (i + 1))[i] if i < len(job.get("detailer") or []) else None
+            if dinfo:
+                rec["detailer"] = dinfo
             exp = job["params"].get("export")
             if exp and exp.get("w") and exp.get("h"):
                 edst = dst.with_name(dst.stem + f"_export_{exp['w']}x{exp['h']}.png")
@@ -882,7 +1058,7 @@ class JobManager:
                     "memory": job.get("memory"), "first_run": job.get("first_run"),
                     "assist": job.get("assist"), "model_switch": job.get("model_switch"),
                     "engine_profile": self.comfy.profile, "image_check": rec["check"],
-                    "workflow_api": job.get("graph")}
+                    "detailer": rec.get("detailer"), "workflow_api": job.get("graph")}
             dst.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
             res.append(rec)
             self._png_q.put(dst)

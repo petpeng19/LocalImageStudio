@@ -20,9 +20,10 @@ import workflows
 from lis_paths import MODELS_DIR, ROOT
 
 MANIFEST = ROOT / "setup" / "models_manifest.json"
-EXTRA_LABEL = {"bgremove": "누끼(배경 제거)", "censor": "자동 검열(가릴 자리 찾기)"}
+EXTRA_LABEL = {"bgremove": "누끼(배경 제거)", "censor": "자동 검열(가릴 자리 찾기)", "detailer": "얼굴·손 보정(자리 찾기)"}
 EXTRA_SUB = {"bgremove": "선별 갤러리의 누끼 따기(B 키)에 쓰는 BiRefNet",
-             "censor": "선별 갤러리의 자동 검열에 쓰는 검출 모델(성기·유두 위치, CPU 로 돎)"}
+             "censor": "선별 갤러리의 자동 검열에 쓰는 검출 모델(성기·유두 위치, CPU 로 돎)",
+             "detailer": "얼굴·손 후보정(ADetailer 방식)에 쓰는 검출 모델 2개(얼굴·손 위치, CPU 로 돎)"}
 
 
 class ImageModels:
@@ -429,6 +430,15 @@ class ImageModels:
             ns = self.nukki.status()
             if ns["run"].get("busy") or ns["download"].get("state") == "downloading":
                 raise RuntimeError("누끼를 따는 중이거나 누끼 모델을 받는 중입니다. 끝난 뒤에 지우세요")
+        if fam == "detailer" and jm:
+            with jm.lock:
+                n_det = sum(1 for j in list(jm.queue) + ([jm.current] if jm.current else [])
+                            if ((jm.jobs.get(j) or {}).get("params") or {}).get("detailer"))
+            if n_det:
+                raise RuntimeError(f"생성 대기열에 얼굴·손 후보정을 켠 작업이 {n_det}개 있습니다. 끝나거나 취소한 뒤에 지우세요")
+            if not dry:
+                import detailer
+                detailer.unload()   # 모델 파일을 잡고 있으면 휴지통으로 못 보낸다
         if fam == "censor" and self.censor:
             if self.censor.busy():
                 raise RuntimeError("자동 검열을 하는 중입니다. 끝난 뒤에 지우세요")
@@ -457,7 +467,7 @@ class ImageModels:
                 pass
         idle = bool(jm) and jm.current is None
         # 자동 검열 모델은 엔진이 아니라 앱(onnxruntime)이 쓰고 파일을 잡고 있지 않다: 엔진 메모리를 내릴 이유가 없다
-        if idle and self.comfy and fam != "censor" and (getattr(jm, "loaded_family", None) == fam
+        if idle and self.comfy and fam not in ("censor", "detailer") and (getattr(jm, "loaded_family", None) == fam
                                                         or fam not in workflows.CONFIG["families"]):
             self._free()   # 엔진이 올려 둔 모델 파일은 잠겨 있을 수 있어 먼저 내린다
         import library  # Windows 휴지통 보내기(되살릴 수 있음)

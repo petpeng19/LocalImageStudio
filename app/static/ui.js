@@ -69,6 +69,7 @@ window.UI = (() => {
     if (exl) parts.push("출력 " + exl.split(" ")[0]);
     if (q("qualityPrefix").checked && !q("qualityPrefixRow").hidden) parts.push("품질 태그");
     if ((q("assist").value || "none") !== "none") parts.push("도우미");
+    try { const dl = window.DETAILUI && DETAILUI.label(); if (dl) parts.push(dl); } catch (e) {}
     q("paramText").textContent = parts.join(" · ");
     let badge = "";
     try { badge = fam().variants[cur().variant].label.split(" — ")[0]; } catch (e) {}

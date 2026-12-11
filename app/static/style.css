@@ -1415,3 +1415,11 @@ input[type=text]:disabled, input[type=number]:disabled { opacity: .55; cursor: n
 .acresult:not(:empty) { color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel2); }
 .ipauto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ipauto .ghost { width: 100%; }
+
+/* 얼굴·손 후보정(2026-12-12): 생성 파라미터 칸·선별 갤러리 표시 */
+.dtchecks { display: flex; gap: 18px; flex-wrap: wrap; }
+#dtOpts.dim { opacity: .55; }
+.dtmore { margin: 6px 0 2px; }
+.dtmore summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); }
+.dtmore textarea { width: 100%; }
+.gitem .ipmark.dtmark { background: #5b46c9; color: #fff; }

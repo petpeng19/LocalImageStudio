@@ -27,6 +27,7 @@ import auto_curate_api  # noqa: E402  선별 갤러리 '자동 선별' 버튼
 import loras  # noqa: E402
 import nukki  # noqa: E402  선별 갤러리 '누끼 따기'
 import censor_auto  # noqa: E402  선별 갤러리 '자동 검열'
+import detailer  # noqa: E402  얼굴·손 후보정(생성 옵션·선별 갤러리)
 import llm  # noqa: E402  ☰ → 로컬 LLM 추가 다운로드
 import imgmodels  # noqa: E402  ☰ → 이미지 모델 받기·지우기
 import llm_run  # noqa: E402  LLM 도우미(llama-server 켜기·지시)
@@ -156,6 +157,12 @@ def model_missing(p):
     if var not in f["variants"]:
         return None
     miss = im.missing(fam, var)
+    if not miss and p.get("mode") not in ("inpaint", "edit") and detailer.norm_opts(p.get("detailer")):
+        if not detailer.model_ready():
+            return ("얼굴·손 후보정을 켰는데 찾기 모델을 아직 받지 않았습니다. ☰ → '이미지 모델 받기·지우기' 에서 "
+                    "'얼굴·손 보정'을 받거나, 생성 파라미터의 후보정을 끄세요.")
+        if detailer.runtime_error():
+            return "얼굴·손 후보정에 쓰는 실행 패키지(onnxruntime)를 쓸 수 없습니다. 설치.bat 을 다시 실행하거나 후보정을 끄세요."
     assist = p.get("prompt_assist") or "none"
     if not miss and (assist == "translate" or (assist == "krea_enhance" and fam == "krea2")) \
             and not (MODELS_DIR / workflows.ASSIST_ENCODER).is_file():
@@ -165,6 +172,87 @@ def model_missing(p):
         return None
     return (f"{f['label']} {f['variants'][var]['label'].split(' — ')[0]} 모델 파일을 받지 않았습니다({', '.join(miss)}). "
             "☰ → '이미지 모델 받기·지우기' 에서 받은 뒤 다시 시도하세요.")
+
+
+def detail_status():
+    return {"model_ready": detailer.model_ready(), "runtime_error": detailer.runtime_error(),
+            "kinds": [{"id": k, "label": v["label"], "src": v["src"]} for k, v in detailer.KINDS.items()],
+            "defaults": detailer.DEFAULTS, "family": detailer.FAMILY}
+
+
+DETAIL_MAX = 5000
+
+
+def detail_submit(b):
+    """선별 갤러리 '얼굴·손 보정': 고른 그림마다 그 그림을 만든 설정(모델·프롬프트·LoRA·시드)으로 보정 작업을 대기열에 넣는다."""
+    o = detailer.norm_opts(b.get("opts"))
+    if not o:
+        raise ValueError("얼굴과 손 가운데 하나 이상 고르세요")
+    if not detailer.model_ready():
+        raise detailer.NeedModel("얼굴·손 보정 찾기 모델이 아직 없습니다. ☰ → 이미지 모델 받기·지우기 에서 '얼굴·손 보정'을 받으세요")
+    if detailer.runtime_error():
+        raise ValueError("실행 패키지(onnxruntime)를 쓸 수 없습니다: " + detailer.runtime_error())
+    rels = b.get("rels")
+    if not isinstance(rels, list) or not rels or not all(isinstance(r, str) and r for r in rels):
+        raise ValueError("보정할 이미지를 고르세요")
+    if len(rels) > DETAIL_MAX:
+        raise ValueError(f"한 번에 {DETAIL_MAX}장까지 넣을 수 있습니다")
+    cur = library.cur_view()
+    by_rel = {}
+    for h in STATE["jobs"].history:
+        if h.get("status") == "done":
+            for x in h.get("outputs") or []:
+                if x.get("rel"):
+                    by_rel[x["rel"]] = h
+    prio = bool(b.get("priority"))
+    move = b.get("move_status") is True
+    jobs, skipped, errors = [], [], []
+    for rel in dict.fromkeys(rels):
+        h = by_rel.get(rel)
+        if not h:
+            skipped.append({"rel": rel, "why": "만든 기록이 없음"})
+            continue
+        p0 = h.get("params") or {}
+        if p0.get("censor_of") or p0.get("nukki_of"):
+            skipped.append({"rel": rel, "why": "검열본·누끼는 보정하지 않음"})
+            continue
+        if p0.get("mode") == "edit":
+            skipped.append({"rel": rel, "why": "편집 모드 그림은 프롬프트가 지시문이라 보정하지 않음"})
+            continue
+        try:
+            f = OUTPUT_DIR / library.resolve_rel(rel, cur)
+            f.resolve().relative_to(OUTPUT_DIR.resolve())
+        except Exception:  # noqa: BLE001
+            skipped.append({"rel": rel, "why": "출력 폴더 밖"})
+            continue
+        if not f.is_file():
+            skipped.append({"rel": rel, "why": "파일 없음"})
+            continue
+        eff = h.get("effective") or {}
+        p = {k: v for k, v in p0.items() if k not in (
+            "refs", "refs_info", "mask", "mask_file", "anima_ref_file", "anima_refs", "char_refs", "detailer", "detail_src",
+            "detail_src_file", "detail_move", "export", "priority", "count")}
+        p["prompt_assist"] = "none"
+        if not p.get("assisted_prompt") and (h.get("assist") or {}).get("result"):
+            p["assisted_prompt"] = h["assist"]["result"]
+        p["mode"] = "t2i"
+        p["random_seed"] = False
+        p["seed"] = eff.get("seed") if eff.get("seed") is not None else p0.get("seed")
+        if eff.get("prompt_effective") and not p.get("prompt"):
+            p["prompt"] = eff["prompt_effective"]
+        p.update(detailer=o, detail_src=rel, detail_src_file=str(f), detail_move=move)
+        miss = model_missing(p)
+        if miss:
+            errors.append({"rel": rel, "error": miss})
+            continue
+        try:
+            j = STATE["jobs"].submit(p, front=len(jobs) if prio else None)
+        except workflows.ParamError as e:
+            errors.append({"rel": rel, "error": str(e)})
+            continue
+        jobs.append(j["id"])
+    return {"queued": len(jobs), "jobs": jobs, "skipped": skipped[:200], "n_skipped": len(skipped),
+            "errors": errors[:50], "n_errors": len(errors)}
 
 
 THUMB_DIR = DATA_DIR / "thumbs"
@@ -293,7 +381,8 @@ def gallery_items(qs):
                           "negative": eff.get("negative_effective") or p.get("negative") or ""} if full else {}),
                       "steps": eff.get("steps"), "cfg": eff.get("cfg"), "sampler": eff.get("sampler"),
                       "scheduler": eff.get("scheduler"), "inpaint": bool(p.get("mode") == "inpaint"), "lora": in_lora,
-                      "censor": bool(p.get("censor_of")), "nukki": bool(p.get("nukki_of")), "char": ck})
+                      "censor": bool(p.get("censor_of")), "nukki": bool(p.get("nukki_of")), "char": ck,
+                      "detail": bool(p.get("detail_src"))})
     scenes = sorted(k for k in scene_counts if k != "__none__")
     chars = sorted(char_counts, key=lambda k: (k == "캐릭터 없음", k))
     return {"items": items, "counts": counts, "scenes": scenes, "scene_counts": scene_counts,
@@ -642,6 +731,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(STATE["nukki"].status())
             if path == "/api/censor/auto/status":
                 return self._json(STATE["censor_auto"].status())
+            if path == "/api/detail/status":
+                return self._json(detail_status())
             if path == "/api/imgmodels/status":
                 return self._json(STATE["imgmodels"].status())
             if path == "/api/llm/status":
@@ -979,6 +1070,18 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as e:  # noqa: BLE001  뜻밖의 오류: 영어 예외 글 대신 종류만 알린다(자세한 것은 콘솔)
                     traceback.print_exc()
                     return self._json({"error": f"자동 검열 중 오류가 났습니다 ({type(e).__name__})"}, 500)
+            if path == "/api/detail":
+                b = self._jbody()
+                if not isinstance(b, dict):
+                    return self._json({"error": "요청 형식이 틀렸습니다"}, 400)
+                if trainer.ST["phase"] in ("caching", "training", "converting"):
+                    return self._json({"error": "LoRA 학습 중에는 GPU 를 학습이 쓰고 있어 보정할 수 없습니다"}, 409)
+                try:
+                    return self._json(detail_submit(b))
+                except detailer.NeedModel as e:
+                    return self._json({"error": str(e), "need_model": True}, 409)
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
             if path == "/api/censor":
                 b = self._jbody()
                 try:

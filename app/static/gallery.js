@@ -18,7 +18,7 @@ window.GALLERY = (() => {
     return [...new Set((L.scenes || []).filter((s) => s.name === k && s.alias).map((s) => s.alias))].join(" / ");
   }
   const sceneLabel = (k) => (k === "__none__" ? "씬 없음" : (sceneAlias(k) ? `${k} · ${sceneAlias(k)}` : k));
-  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal", "acModal", "llmModal", "imModal", "importModal", "llmHelpModal", "rpModal"].some((id) => el(id) && !el(id).hidden);
+  const blocking = () => ["inpaintModal", "zipModal", "askModal", "autoModal", "acModal", "llmModal", "imModal", "importModal", "llmHelpModal", "rpModal", "dtModal"].some((id) => el(id) && !el(id).hidden);
 
   function renderChars(list, counts) {
     const s = el("galChar"), cur = s.value;
@@ -65,7 +65,7 @@ window.GALLERY = (() => {
     if (!a.length || k < 0 || k > PAGE) return -1;
     for (let i = 0; i < a.length; i++) {
       const x = a[i], y = b[i + k];
-      if (x.rel !== y.rel || x.path !== y.path || x.censor !== y.censor || x.nukki !== y.nukki || x.inpaint !== y.inpaint || x.scene !== y.scene) return -1;
+      if (x.rel !== y.rel || x.path !== y.path || x.censor !== y.censor || x.detail !== y.detail || x.nukki !== y.nukki || x.inpaint !== y.inpaint || x.scene !== y.scene) return -1;
     }
     return k;
   }
@@ -323,7 +323,7 @@ window.GALLERY = (() => {
   function tile(it, i) {
     const d = document.createElement("div");
     d.className = tileClass(it, i);
-    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.censor ? '<span class="ipmark crmark">검열</span>' : it.nukki ? '<span class="ipmark nkmark">누끼</span>' : it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
+    d.innerHTML = `<img loading="lazy" decoding="async" src="/thumbs/${encodeURI(it.path)}" alt=""><span class="st">${ST[it.status] || ""}</span>${it.censor ? '<span class="ipmark crmark">검열</span>' : it.nukki ? '<span class="ipmark nkmark">누끼</span>' : it.detail ? '<span class="ipmark dtmark">보정</span>' : it.inpaint ? '<span class="ipmark">인페인트</span>' : ""}${it.lora ? '<span class="loramark" title="LoRA 데이터셋에 있음">LoRA</span>' : ""}<span class="cap">${esc((it.scene ? sceneLabel(it.scene) + " · " : "") + (CFG.families[it.family]?.label || "") + " · " + it.seed)}</span>`;
     d.dataset.i = i;
     return d;
   }
@@ -462,7 +462,7 @@ window.GALLERY = (() => {
     el("viewerLora").classList.toggle("on", !!it.lora);
     el("viewer").dataset.st = it.status;
     for (const b of vcurBtns) b.classList.toggle("on", b.dataset.vcur === it.status);
-    el("viewerMeta").innerHTML = `<p class="vhead"><b class="vst">${ST[it.status] || "미분류"}</b><span class="vpos">${(viewerIdx + 1).toLocaleString()} / ${items.length.toLocaleString()}</span><span class="vflags">${it.censor ? "흰색 검열본" : it.nukki ? "누끼(투명 배경)" : it.inpaint ? "인페인트 결과" : ""}${it.lora ? ((it.censor || it.nukki || it.inpaint) ? " · " : "") + "LoRA 데이터셋" : ""}</span></p>
+    el("viewerMeta").innerHTML = `<p class="vhead"><b class="vst">${ST[it.status] || "미분류"}</b><span class="vpos">${(viewerIdx + 1).toLocaleString()} / ${items.length.toLocaleString()}</span><span class="vflags">${it.censor ? "흰색 검열본" : it.nukki ? "누끼(투명 배경)" : it.detail ? "얼굴·손 보정본" : it.inpaint ? "인페인트 결과" : ""}${it.lora ? ((it.censor || it.nukki || it.detail || it.inpaint) ? " · " : "") + "LoRA 데이터셋" : ""}</span></p>
       <p>${esc(CFG.families[it.family]?.label || "")} · ${esc(it.variant)} · ${esc(it.mode)} · ${it.size?.join("×")} · 시드 ${it.seed}</p>
       <p>고정: ${esc(it.fixed || "-")}<br>캐릭터: ${esc((it.characters || []).join(", ") || "-")}<br>씬: ${esc(it.scene ? sceneLabel(it.scene) : "-")}</p>
       <pre id="viewerPrompt">${esc(it.prompt ?? "불러오는 중…")}</pre><p class="hint">${esc(it.path)}</p>`;

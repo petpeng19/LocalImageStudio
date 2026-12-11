@@ -191,6 +191,30 @@
       "revision": "0cf62fd6b28213b40ae0c0055f92e7ae6a96bdc2",
       "size": 44586353,
       "expected_sha256": "2c2524824d7d320c5619a0a73702a2e2186f619067c823d211e94f7cfe489cba"
+    },
+    {
+      "model": "detailer",
+      "role": "얼굴·손 후보정 — 얼굴 위치 찾기(애니 그림, CPU 로 돎). 후보정을 처음 쓸 때 받음",
+      "repo": "deepghs/anime_face_detection",
+      "path": "face_detect_v1.4_s/model.onnx",
+      "dest_dir": "detail_detect",
+      "dest_name": "anime_face_detect_v1.4_s.onnx",
+      "optional": true,
+      "revision": "784dc4c0bb692351ddcdbe6131a050b17d3025d5",
+      "size": 44583229,
+      "expected_sha256": "403b5bc93b6ff789b7d183418df4a1364049bac00c24acd927604a7ff6891483"
+    },
+    {
+      "model": "detailer",
+      "role": "얼굴·손 후보정 — 손 위치 찾기(애니 그림, CPU 로 돎)",
+      "repo": "deepghs/anime_hand_detection",
+      "path": "hand_detect_v1.0_s/model.onnx",
+      "dest_dir": "detail_detect",
+      "dest_name": "anime_hand_detect_v1.0_s.onnx",
+      "optional": true,
+      "revision": "dba2c5bec15fcee9ac4909b244a84e8783cf46a2",
+      "size": 44583229,
+      "expected_sha256": "408750ad39645fcdc0c5e774aa45a73941b2e785fc5611fb7d3d9790a41899c0"
     }
   ]
 }

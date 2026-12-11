@@ -365,7 +365,7 @@ function baseBody() {
     export: ex && ex.w ? { w: ex.w, h: ex.h } : null, preset: c.preset, prompt_assist: c.assist || "none",
     compose: cr.compose, escape_parens: cr.escape_parens, ref_guidance: S.family === "anima" ? Number($("refGuide").value) : null,
     ref_strength: S.family === "anima" ? Number($("refStr").value) : null, ref_end: S.family === "anima" ? Number($("refEnd").value) : null,
-    loras: LORAUI.request() };
+    loras: LORAUI.request(), detailer: window.DETAILUI ? DETAILUI.request() : null };
 }
 // 일괄 생성 확인 창에 붙이는 요약(변형·캐릭터·고정 프롬프트·LoRA): 몇 시간짜리 묶음을 엉뚱한 설정으로 돌리는 일을 줄인다
 function batchSummary() {
@@ -415,7 +415,7 @@ async function generate(priority) {
     export: ex && ex.w ? { w: ex.w, h: ex.h } : null, preset: c.preset, prompt_assist: c.assist || "none",
     ref_guidance: S.family === "anima" ? Number($("refGuide").value) : null,
     ref_strength: S.family === "anima" ? Number($("refStr").value) : null, ref_end: S.family === "anima" ? Number($("refEnd").value) : null,
-    loras: LORAUI.request(), priority };
+    loras: LORAUI.request(), detailer: window.DETAILUI && c.mode !== "inpaint" && c.mode !== "edit" ? DETAILUI.request() : null, priority };
   const cr = LIBUI.composeRequest(); body.compose = cr.compose; body.escape_parens = cr.escape_parens;
   $("btnGenerate").disabled = $("btnPriority").disabled = true;
   const pre = priority ? "우선 예약: 대기열 맨 앞에 " : "";
@@ -575,6 +575,12 @@ function renderInfo(job) {
     ["시드", e.seed],
     ["입력 프롬프트(원문)", `<pre>${esc(e.prompt_original)}</pre>`],
     ["프롬프트 조합", (() => { const ci = (job.params || {}).compose_info; if (!ci) return "추가 프롬프트만"; return `고정: ${esc(ci.fixed || "-")} · 캐릭터: ${esc((ci.characters || []).join(", ") || "-")} · 씬: ${esc(ci.scene || "-")}${ci.escape_parens ? " · 괄호 글자 처리" : ""}` + (ci.notes || []).map((n) => `<br>${n.level === "warn" ? "⚠" : "ℹ"} ${esc(n.text)}`).join(""); })()],
+    ["후보정", (() => { const d = e.detailer; if (!d) return "사용 안 함"; const o = d.opts || {};
+      const ks = [o.face ? "얼굴" : "", o.hand ? "손" : ""].filter(Boolean).join("·");
+      const det = (job.outputs || [])[0] && job.outputs[0].detailer;
+      const sec = det && det.sec != null ? ` · ${det.sec}s` : "";
+      const sk = det && (det.skipped || []).length ? ` · 건너뜀 ${det.skipped.length}(${[...new Set(det.skipped.map((x) => x.why))].join(", ")})` : "";
+      return `${ks} · 세기 ${o.denoise} · 둘레 ${o.crop}배 — ${esc((d.summary || []).join(" / "))}${sec}${sk}`; })()],
     ["프롬프트 도우미", job.assist ? `${esc(job.assist.label)} (${job.assist.sec}s, ${esc(job.assist.llm)})` : "사용 안 함(원문 그대로)"],
     ["실제 전달 프롬프트", `<pre>${esc(e.prompt_effective)}</pre>`],
     ["네거티브", e.negative_used ? `<pre>${esc(e.negative_effective)}</pre>` : "적용 안 됨(CFG 1 또는 미지원)"],
