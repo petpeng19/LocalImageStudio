@@ -1,0 +1,382 @@
+/* 화면 배치 A·B·C (layout.js 와 짝). 모든 규칙이 body.nx 아래에만 있어 '기존' 배치에는 닿지 않는다.
+   색은 전부 style.css 의 테마 변수만 쓴다(테마별 예외 없음). 배치별 규칙은 body[data-lay="A|B|C"] 로 나눈다. */
+
+/* ===== 공통: 단계가 있는 버튼 — 채움(주 동작 하나) / 면 / 글자만 ===== */
+body.nx { --toph: 48px; }
+.nx .ghost, .nx .btn { background: var(--panel3); border-color: transparent; }
+.nx .ghost:hover:not(:disabled), .nx .btn:hover { background: var(--accent-soft); color: var(--on-text); border-color: transparent; }
+.nx .ghost.on, .nx .hidpill.on, .nx #chatMemBtn.on { background: var(--accent-soft); color: var(--on-text); border-color: var(--on-line); }
+.nx .ghost:disabled { background: transparent; border-color: transparent; }
+.nx .dangerbtn, .nx #btnCancelAll { color: var(--danger); }
+.nx .dangerbtn:hover:not(:disabled), .nx #btnCancelAll:hover { background: var(--danger-soft); color: var(--danger); }
+.nx .nxt3, .nx .presetrow .ghost, .nx .galinfo .acts .ghost, .nx .galactions > .grp:not(.segbtns) > .ghost, .nx .galactions > .ghost, .nx #resultBtns > .ghost, .nx .stline > .ghost, .nx .nxdots,
+.nx #groupNew, .nx #groupEdit, .nx #sceneNew, .nx #sceneSelAll, .nx #galReset, .nx .nxln > .ghost, .nx .galbar > .ghost { background: transparent; }
+.nx .nxt3:hover, .nx .presetrow .ghost:hover, .nx .galinfo .acts .ghost:hover:not(:disabled), .nx .galactions > .grp:not(.segbtns) > .ghost:hover, .nx .galactions > .ghost:hover, .nx #resultBtns > .ghost:hover, .nx .nxdots:hover,
+.nx #groupNew:hover, .nx #groupEdit:hover, .nx #sceneNew:hover, .nx #sceneSelAll:hover, .nx .nxln > .ghost:hover, .nx .galbar > .ghost:hover { background: var(--accent-soft); }
+.nx .galinfo .acts .dangerbtn:hover:not(:disabled), .nx .stline > #btnCancelAll:hover { background: var(--danger-soft); }
+.nx .nxback.on { background: var(--accent-soft) !important; display: none; }
+.nx.galhidmode .nxback.on { display: inline-flex; white-space: nowrap; }
+.nx .nxln > .ghost, .nx .galbar > .ghost { white-space: nowrap; flex: none; }
+.nx.galhidmode #galSelAll::after { display: none; }
+.nx .seg, .nx .subtabs, .nx .segbtns { border-color: transparent; background: var(--panel3); }
+.nx .segbtns button { font-weight: 600; font-size: var(--fs-md); }
+.nx .segbtns button.on { background: var(--seg-on); color: var(--seg-on-ink); box-shadow: var(--seg-shadow); }
+
+/* 펼침 메뉴: 화면 좌표로 띄워 스크롤 칸에 잘리지 않게 */
+.nxpw { display: inline-flex; flex: none; }
+.nxpop { position: fixed; z-index: 35; right: auto; min-width: 200px; max-width: min(620px, calc(100vw - 16px)); max-height: calc(100vh - 24px); overflow-y: auto; background: var(--pop-bg); border: 1px solid var(--float-line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; font-size: var(--fs-md); font-weight: 400; color: var(--text); white-space: normal; text-align: left; }
+.nx .nxpop.menu > .ghost { display: flex; justify-content: flex-start; min-height: 34px; padding: 6px 10px; background: transparent; font-size: var(--fs-md); }
+.nx .nxpop.menu > .ghost:hover:not(:disabled) { background: var(--accent-soft); }
+.nxpop.menu > .ghost[data-key]::after { margin-left: auto; }
+.nxpop .check { margin: 0; padding: 7px 8px; }
+.nxnote { padding: 10px 12px; width: 312px; }
+.nxnote.nxpop:has(.check) { width: auto; }
+.nx .nxnote .clamp { display: block; white-space: normal; -webkit-line-clamp: unset; cursor: default; margin: 0; }
+.nx .nxnote .clamp + .clamp:not(:empty) { margin-top: 8px; }
+.nxpw > button.on { display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nxopt { width: 380px; padding: 12px; }
+.nxopt .opts { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.nxopt .bulk { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.nxopt .bulk select { flex: 1; min-width: 0; }
+.nxopt .check { padding: 0; }
+.nx .nxopt #sceneBatchNote { display: block; white-space: normal; -webkit-line-clamp: unset; border-top: 1px solid var(--line); padding-top: 10px; margin: 12px 0 0; }
+.nxqpop { width: 460px; padding: 8px; }
+.nx .nxqpop .queue { margin: 0; max-height: min(320px, 60vh); list-style: none; }
+.nxqpop #btnCancelAll { margin-top: 8px; width: 100%; }
+.nxqb { min-width: 0; max-width: 100%; color: var(--muted); font-size: var(--fs-sm); }
+.nxqb > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nxqb i { font-style: normal; flex: none; }
+.stline .nxpw { flex: 0 1 auto; min-width: 70px; }
+.nxcaret.iconbtn { width: 20px; height: var(--h-s); margin-left: -4px; }
+.nxcaret .ic { width: 12px; height: 12px; }
+.nxpw.busy > button { color: var(--accent-text); box-shadow: inset 0 -2px 0 var(--ctl-accent); }
+.nxinfo b { width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 11px/15px Georgia, serif; text-align: center; }
+.nxlora.menu .lorasum { margin: 0; padding: 2px; border: 0; background: transparent; }
+.nxlora.menu .lorasum .ghost, .nxlora.menu .lorasum button { display: inline-flex; width: auto; }
+.nxlora.menu .lorasum.folded .lshead { gap: 4px; }
+.nxlora.menu .lorasum.folded #loraFoldBtn { background: transparent; padding: 6px 8px; min-height: 34px; font-size: var(--fs-md); }
+.nx .nxlora .lorasum .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--primary-line); }
+.nxlora.lsopen { width: 600px; }
+.nxlora.lsopen .lorasum { padding: 8px; }
+
+/* 한 줄 열 수 */
+.nx .colsw { display: none; }
+.nxst { display: inline-flex; align-items: center; height: var(--h); background: var(--panel2); border: 1px solid var(--ctl-line); border-radius: var(--r-md); flex: none; }
+.nxst button { width: 26px; height: 100%; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; font-size: var(--fs-lg); }
+.nxst button:hover:not(:disabled) { color: var(--text); background: var(--accent-soft); }
+.nxst button:disabled { opacity: .35; cursor: default; }
+.nxst b { min-width: 32px; text-align: center; font-size: var(--fs-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* ===== 공통: 상단 ===== */
+.nx .top { gap: 10px; padding: 0 8px 0 14px; }
+.nx .pilltabs { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; gap: 0; height: 47px; }
+.nx .pilltabs .tab { border-radius: 0; padding: 0 14px; }
+.nx .pilltabs .tab.on { background: transparent; box-shadow: inset 0 -2px 0 var(--on-line); color: var(--on-text); }
+.nx .topjob { position: relative; overflow: hidden; height: 32px; border: 0; border-radius: var(--r-md); padding: 0 12px; background: var(--panel2); font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+.nx .topjob:hover { background: var(--accent-soft); }
+.nx .topjob .mini { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 3px; border-radius: 0; }
+.nx .topjob .mini i { background: var(--ctl-accent); }
+.nx .net:not(.alert) { color: var(--muted); }
+.nx .meter .bar { width: 34px; height: 4px; }
+
+/* ===== 공통: 왼쪽(입력) 패널 ===== */
+.nx .lscroll { display: flex; flex-direction: column; padding: 12px 14px 0; }
+.nx .lscroll > .blk { flex: none; margin: 0; border: 0 !important; padding: 0 !important; }
+.nx .lscroll > .blk + .blk { margin-top: 10px; }
+.nx .lscroll .row.tight { margin-top: 8px; }
+.nx .presetrow { gap: 2px; }
+.nx .presetrow .ghost { padding: 2px 7px; }
+.nx .modes { flex-wrap: nowrap; gap: 2px; margin-top: 8px; background: var(--panel3); border-radius: var(--r-md); padding: 3px; }
+.nx .modes:empty { display: none; }
+.nx .mode { border: 0; border-radius: var(--r-sm); padding: 3px 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; min-height: 26px; }
+.nx .mode.on { background: var(--seg-on); color: var(--seg-on-ink); box-shadow: var(--seg-shadow); font-weight: 700; }
+.nx .lscroll > .blk:has(> .row > #fixedSel) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: center; }
+.nx .blk:has(> .row > #fixedSel) > .blkhead { margin: 0; width: auto; }
+.nx .blk:has(> .row > #fixedSel) > .row { margin: 0; }
+.nx .fixedsum { grid-column: 1 / -1; padding: 5px 8px; }
+.nx .fixedsum .v { -webkit-line-clamp: 1; }
+.nx .lscroll > .blk:has(> #promptBody) { flex: 1 0 auto; display: flex; flex-direction: column; }
+.nx .lscroll > .blk:has(> #promptBody[hidden]) { flex: none; }
+.nx #promptBody { flex: 1 0 auto; display: flex; flex-direction: column; }
+.nx #promptBody > .hlwrap { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 110px; }
+.nx #promptBody > .hlwrap > textarea { flex: 1 0 auto; }
+.nx .blkhead.fold { min-height: 24px; }
+.nx .lscroll > #negBlock, .nx .lscroll > #loraBlock { border-top: 1px solid var(--line) !important; margin: 10px -14px 0; padding: 0 14px !important; }
+.nx .lscroll > #loraBlock { margin-top: 0; }
+.nx #negBlock > .blkhead, .nx #loraBlock > .blkhead, .nx [data-fold="nxModelBody"] { min-height: 38px; margin: 0; font-size: var(--fs-md); color: var(--text); font-weight: 600; letter-spacing: 0; }
+.nx #negBody, .nx #loraBody { padding-bottom: 12px; }
+.nx #nxModelBody { padding-bottom: 4px; }
+.nx #nxModelBody > :first-child { margin-top: 0; }
+.nx .blkhead .cnt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nx .lscroll > #libSlotLeft + .blk { border-top: 1px solid var(--line) !important; padding: 12px 0 8px !important; margin-top: 0; }
+.nx #sceneSelLine { display: flex; flex-wrap: wrap; gap: 4px; max-height: 88px; overflow-y: auto; flex: none; } /* 씬을 수십 개 골라도 입력칸이 밀려나지 않게 */
+.nx #sceneSelLine > * { flex: none; white-space: nowrap; }
+.nx .lfoot { padding: 8px 14px 12px; }
+
+/* ===== 공통: 가운데 — 도구 줄은 고정, 그림·카드만 스크롤 ===== */
+.nx .app { position: relative; }
+.nx .center, .nx[data-view="gallery"] .center, .nx[data-view="scene"] .center, .nx[data-view="chat"] .center { display: flex; flex-direction: column; overflow: hidden; padding: 0; position: relative; min-width: 0; }
+.nx .sidepane { flex: 1; min-height: 0; gap: 8px; }
+.nx #side-gen, .nx #side-scene { padding: 8px 14px 6px; }
+.nx #side-gallery { padding: 0; }
+.nx .nxgv { flex: 1; min-height: 0; overflow-y: auto; }
+.nx .statusbar { flex: none; border: 0; border-radius: 0; background: transparent; padding: 0; }
+.nx .stline { min-height: 32px; }
+.nx .stline > b { font-size: var(--fs-lg); flex: 0 1 auto; min-width: 60px; }
+.nx .stline > .msg { flex: 0 10 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx .stline > .qstat { margin-left: auto; }
+.nx .progress { height: 3px; margin: 2px 0 0; }
+.nx #qCount, .nx #qEta { display: none; } /* 완료/전체·남은 시간은 상단에 크게 있다 */
+.nx .stage { min-height: 160px; flex: 1 1 0; }
+.nx .imgwrap { position: relative; min-height: 0; border: 0; border-radius: var(--r-md); }
+.nx .imgwrap img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: scale-down; }
+.nx .resultbtns { flex: none; gap: 4px; align-items: center; }
+.nx #side-gen { overflow-y: auto; }
+.nx .info { position: relative; border: 0; background: transparent; padding: 0; }
+.nx .info summary { list-style: none; padding: 0 10px; min-height: 32px; display: flex; align-items: center; border-radius: var(--r-md); white-space: nowrap; font-size: 0; }
+.nx .info summary::before { content: "생성 정보"; font-size: var(--fs-base); }
+.nx .info summary::-webkit-details-marker { display: none; }
+.nx .info summary:hover, .nx .info[open] summary { background: var(--accent-soft); color: var(--on-text); }
+.nx .info #infoBody { white-space: normal; position: fixed; z-index: 34; right: 24px; bottom: 100px; width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 170px); overflow: auto; background: var(--pop-bg); border: 1px solid var(--float-line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 8px 14px 12px; }
+
+/* 씬 */
+.nx #side-scene > .panehead { flex: none; gap: 6px; flex-wrap: nowrap; }
+.nx #side-scene > .panehead > .ghost, .nx #side-scene .fchip, .nx #side-scene .acts > * { flex: none; white-space: nowrap; }
+.nx #groupSel { flex: 0 1 250px; min-width: 110px; }
+@media (max-width: 1500px) { .nx #groupSel { flex-basis: 170px; } }
+.nx #side-scene .grp { flex-wrap: nowrap; gap: 4px; }
+.nx #sceneSelOther { flex: none; }
+.nx #side-scene .grp.acts { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+.nx #side-scene .acts > .nxpw { flex: 0 1 auto; min-width: 56px; } /* 배경 이름이 길면 이 단추만 줄어든다 */
+.nx .smeta { flex-wrap: wrap; gap: 0 6px; }
+.nx .smeta > * { white-space: nowrap; }
+.nx #side-scene > .panehead > .sep { flex: 0 0 0; }
+.nx #side-scene > .panehead.sub.toolbar { position: static; border: 0; background: transparent; padding: 0; }
+.nx .scenestat { flex: 1 1 0; min-width: 0; border: 0; background: transparent; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx .scenestat .sbar { display: none; }
+.nx #side-scene .fchip { border-color: transparent; border-radius: var(--r-sm); }
+.nx #side-scene .fchip.on { border-color: transparent; }
+
+/* 선별 갤러리 */
+.nx .galwrap { flex: 1; min-height: 0; grid-template-columns: 184px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; align-items: stretch; position: relative; }
+.nx .galside { position: static; max-height: none; display: flex; flex-direction: column; overflow: hidden; border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 0; }
+.nx .galsidehead { flex: none; display: flex; justify-content: space-between; padding: 10px 14px 6px; }
+.nx .galsidehead::after { content: "Q · E"; font-weight: 400; font-size: var(--fs-xs); }
+.nxlst { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 8px; }
+.nxft { flex: none; border-top: 1px solid var(--line); padding: 6px; }
+.nx .nxft .ghost { width: 100%; justify-content: flex-start; background: transparent; padding: 2px 4px; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; }
+.nx .nxft .ghost:hover:not(:disabled) { background: var(--danger-soft); }
+.nx .galmain { gap: 6px; padding: 8px 12px 0; min-height: 0; position: relative; }
+.nx .galbar { flex: none; flex-wrap: nowrap; gap: 6px; }
+.nx .galbar select { min-width: 0; flex: 0 1 130px; }
+.nx .galbar input[type=text] { flex: 1 1 90px; min-width: 70px; }
+.nx .galinfo { flex: none; flex-wrap: nowrap; gap: 8px; }
+.nx .galinfo .galcounts { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx .galinfo .acts { gap: 0; }
+.nx .galactions { position: static; top: auto; flex: none; background: transparent; border: 0; padding: 0; margin: 0; gap: 4px; flex-wrap: nowrap; z-index: auto; }
+.nx .segbtns { height: 34px; }
+.nx .galactions .grp { gap: 0; }
+.nx .galactions .selinfo { margin-left: auto; }
+.nx .gitem { border-radius: var(--r-sm); }
+.nx #galSearch, .nx .galbar select { height: var(--h); }
+
+/* LLM 지시 칸: 쉬는 동안 한 줄, 쓰는 동안 위로 늘어난다(그림은 밀리지 않음) */
+.nx:not([data-view="chat"]) .cmdbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; margin: 0; padding: 6px 12px; background: var(--panel); }
+.nx:not([data-view="chat"]) .center { padding-bottom: 45px; }
+.nx .cmdrow textarea#cmdIn { min-height: 0; height: 32px; padding: 5px 9px; overflow: hidden; }
+.nx .cmdrow .cmdico { padding-top: 7px; }
+.nx .cmdrow textarea#cmdIn:focus, .nx .cmdrow textarea#cmdIn:not(:placeholder-shown) { height: calc(3 * 1.45em + 14px); overflow: auto; }
+.nx .cmdbar:focus-within { box-shadow: 0 -8px 24px rgba(0, 0, 0, .22); }
+.nx[data-view="chat"] .cmdbar { margin: 0; padding: 8px 16px 10px; }
+
+/* 채팅 */
+.nx .chatwrap { gap: 0; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.nx #side-chat.memopen .chatwrap { grid-template-columns: 210px minmax(0, 1fr) 272px; }
+.nx .chatside { background: var(--panel); border-right: 1px solid var(--line); padding: 10px; }
+.nx .chatmem { background: var(--panel); padding: 10px 12px; }
+.nx .chatmain { padding: 0 16px 8px; min-width: 0; }
+.nx .chathead { flex-wrap: nowrap; min-height: 45px; padding: 0; gap: 8px; }
+.nx .chathead > * { flex: none; white-space: nowrap; }
+@media (max-width: 1200px) { .nx .chathead { gap: 4px; } .nx .chathead .chatopt { font-size: 0; } }
+.nx .chathead #chatTitle { flex: 0 1 auto; max-width: none; min-width: 60px; }
+.nx .chathead .chatmodel { flex: 0 2 auto; min-width: 40px; overflow: hidden; }
+.nx .chathead .sep { flex: 1 1 0; }
+.nx .chatopt { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.nx .chatopt select { width: auto; height: 28px; min-height: 28px; padding: 0 4px 0 7px; font-size: var(--fs-sm); }
+.nx .chatopt input[type=number] { width: 70px; height: 28px; min-height: 28px; padding: 0 6px; font-size: var(--fs-sm); }
+.nx .chatopt.off { opacity: .55; }
+.nx .chatwrap:has(.chatmain.rp) .norp { display: none; }
+.nx #side-chat button.tiny { min-height: 28px; }
+.nx .chatlog { padding: 8px 6px 8px 0; }
+
+/* 창: 제목 줄과 아래 버튼을 붙여, 긴 창에서도 저장·닫기가 늘 보이게 */
+.nx .modalbox:not(.imbox):not(.lhbox):not(.ipbox) > .mhead:first-child { position: sticky; top: -16px; margin: -16px -18px 4px; padding: 14px 18px 8px; background: var(--pop-bg); z-index: 3; }
+.nx .modalbox:not(.imbox):not(.lhbox):not(.ipbox) > .mfoot:last-child { position: sticky; bottom: -18px; margin: 14px -18px -18px; padding: 10px 18px 14px; background: var(--pop-bg); border-top: 1px solid var(--line); border-radius: 0 0 var(--r-xl) var(--r-xl); z-index: 3; }
+
+/* 왼쪽 패널이 필요 없는 탭에서 접기 */
+body.nx.nxnoleft .left { display: none; }
+
+/* ===== A ===== */
+body[data-lay="A"].nxnoleft .app, body[data-lay="A"][data-view].nxnoleft .app { grid-template-columns: minmax(0, 1fr) !important; }
+@media (min-width: 1700px) { body[data-lay="A"] .galwrap { grid-template-columns: 210px minmax(0, 1fr); } }
+@media (max-width: 1500px) {
+  body[data-lay="A"]:not(.nxnoleft) .galactions [data-key]::after { display: none; }
+  body[data-lay="A"]:not(.nxnoleft) .segbtns button { padding: 0 8px; }
+  body[data-lay="A"]:not(.nxnoleft) .galactions .ghost { padding: 2px 6px; }
+}
+
+/* ===== B · C 공통 ===== */
+.nxrail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); position: relative; z-index: 20; }
+.nxsp { flex: 1; }
+.nxrb, .nx .nxgen > button, .nx .nxtabs .tab { width: 48px; border: 1px solid transparent; background: transparent; box-shadow: none; border-radius: var(--r-md); padding: 7px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 var(--fs-xs)/1.25 var(--font); color: var(--muted); cursor: pointer; word-break: keep-all; text-align: center; flex: none; white-space: normal; }
+.nxrb:hover, .nx .nxtabs .tab:hover, .nx .nxgen > .prio:hover:not(:disabled) { background: var(--panel2); color: var(--text); }
+.nxrb.on { background: var(--accent-soft); color: var(--on-text); }
+.nxrb > span { font-size: 15px; line-height: 18px; }
+.nxgen { display: flex; flex-direction: column; gap: 6px; }
+.nx .nxgen > .primary { min-height: 48px; justify-content: center; background: var(--accent); color: var(--accent-ink); border-color: var(--primary-line); font-size: var(--fs-md); }
+.nx .nxgen > .cancelbtn { min-height: 34px; justify-content: center; }
+.nx .nxgen > .cancelbtn:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.nxchips { display: inline-flex; gap: 1px; flex: none; }
+.nxchips button { border: 0; background: transparent; border-radius: var(--r-sm); min-height: 30px; padding: 0 8px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; cursor: pointer; }
+.nxchips b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nxchips button:hover { background: var(--panel2); }
+.nxchips button.on { background: var(--accent-soft); color: var(--on-text); } .nxchips button.on b { color: inherit; }
+body[data-lay="B"] #galStatus, body[data-lay="C"] #galStatus, body[data-lay="B"] #galLeftToggle, body[data-lay="C"] #galLeftToggle, body[data-lay="B"] .galinfo, body[data-lay="C"] .galinfo { display: none; }
+body[data-lay="B"] .gitem img, body[data-lay="C"] .gitem img { aspect-ratio: 2 / 3; }
+body[data-lay="B"] .galgrid, body[data-lay="C"] .galgrid { gap: 6px; }
+/* 떠 있는 선별 막대(B, 그리고 큰 그림을 접은 C) */
+body[data-lay="B"] .galactions, body[data-lay="C"].nxnoloupe .galactions { position: absolute; z-index: 11; bottom: 10px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 16px); background: var(--pop-bg); border: 1px solid var(--float-line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 5px 8px; }
+body[data-lay="B"] .galactions .segbtns, body[data-lay="C"].nxnoloupe .galactions .segbtns { height: 40px; }
+body[data-lay="B"] .galactions .segbtns button, body[data-lay="C"].nxnoloupe .galactions .segbtns button { font-size: 14px; padding: 0 12px; }
+body[data-lay="B"] .galactions .ghost, body[data-lay="C"].nxnoloupe .galactions .ghost { min-height: 40px; }
+body[data-lay="B"] .galactions .selinfo, body[data-lay="C"].nxnoloupe .galactions .selinfo { margin: 0 4px 0 0; min-width: 96px; justify-content: center; }
+body[data-lay="B"] .galgrid, body[data-lay="C"].nxnoloupe .galgrid { padding-bottom: 72px; }
+@media (max-width: 1500px) { body[data-lay="B"] .galactions { right: 132px; } } /* 오른쪽 아래 LLM 지시 버튼과 겹치지 않게 */
+#side-gallery .nxgv { scroll-padding: 4px 0; }
+body[data-lay="B"] #side-gallery .nxgv, body[data-lay="C"].nxnoloupe #side-gallery .nxgv { scroll-padding-bottom: 72px; } /* 키로 옮긴 칸이 떠 있는 막대에 가리지 않게 */
+/* 펼친 입력 패널(선별·채팅) */
+body.nx.nxfly .left { display: flex; position: absolute; top: 0; bottom: 0; width: 372px; z-index: 18; box-shadow: var(--shadow); }
+
+/* ===== B ===== */
+body[data-lay="B"] .app { grid-template-columns: 372px minmax(0, 1fr) var(--rightw); }
+body[data-lay="B"].nohist .app { grid-template-columns: 372px minmax(0, 1fr); }
+body[data-lay="B"][data-view="gallery"] .app, body[data-lay="B"][data-view="chat"] .app { grid-template-columns: 56px minmax(0, 1fr); }
+body[data-lay="B"]:not([data-view="gallery"]):not([data-view="chat"]) .nxrail { display: none; }
+body[data-lay="B"].nxfly .left { left: 56px; border-right: 1px solid var(--float-line); }
+body[data-lay="B"] .galwrap { grid-template-columns: 196px minmax(0, 1fr); }
+body[data-lay="B"] .galbar select { flex: 0 1 112px; }
+/* 생성: 결과 버튼은 그림 오른쪽 세로 */
+body[data-lay="B"] #side-gen { display: grid; grid-template: "s s" auto "i b" minmax(160px, 1fr) "e e" auto / minmax(0, 1fr) auto; }
+body[data-lay="B"] .statusbar { grid-area: s; } body[data-lay="B"] .stage { grid-area: i; } body[data-lay="B"] .errbox { grid-area: e; }
+body[data-lay="B"] .resultbtns { grid-area: b; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; width: 158px; }
+body[data-lay="B"] .resultbtns > * { justify-content: flex-start; font-size: var(--fs-sm); padding: 3px 8px; white-space: nowrap; }
+body[data-lay="B"] .resultbtns .info { padding: 0; } body[data-lay="B"] .info summary { padding: 0 8px; } body[data-lay="B"] .info summary::before { font-size: var(--fs-sm); }
+/* 선별: LLM 지시 칸은 오른쪽 아래 버튼 */
+body[data-lay="B"][data-view="gallery"] .center { padding-bottom: 0; }
+body[data-lay="B"][data-view="gallery"] .cmdbar { left: auto; right: 12px; bottom: 10px; z-index: 13; padding: 0; border: 0; background: transparent; box-shadow: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(640px, calc(100% - 24px)); }
+body[data-lay="B"][data-view="gallery"] .cmdbar > .cmdplan { margin: 0; width: min(640px, 80vw); }
+body[data-lay="B"][data-view="gallery"] .cmdrow { display: none; width: min(480px, 60vw); padding: 10px; background: var(--pop-bg); border: 1px solid var(--float-line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+body[data-lay="B"][data-view="gallery"].nxcmd .cmdrow { display: flex; }
+body[data-lay="B"][data-view="gallery"] .cmdst:not(:empty) { padding: 5px 10px; background: var(--pop-bg); border: 1px solid var(--float-line); border-radius: var(--r-md); margin: 0; }
+body.nx.nxcmd .cmdrow textarea#cmdIn { height: calc(3 * 1.45em + 14px); overflow: auto; }
+#nxPill { display: none; }
+body[data-lay="B"][data-view="gallery"] #nxPill { display: inline-flex; min-height: 40px; background: var(--pop-bg); border: 1px solid var(--float-line); box-shadow: var(--shadow); }
+body[data-lay="B"][data-view="gallery"] #nxPill.on, body[data-lay="B"][data-view="gallery"] #nxPill:hover { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--pop-bg); }
+/* 채팅: 말 쓰는 칸 아래에 추론·답 길이 */
+.nxcomp { flex: none; border: 1px solid var(--ctl-line); border-radius: var(--r-lg); background: var(--panel2); padding: 6px; }
+.nxcomp:focus-within { border-color: var(--focus); }
+.nxcomp .chatin textarea { border: 0; background: transparent; outline: 0; resize: none; }
+.nxopts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 4px 2px 0 8px; }
+.nxopts .check { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.nxopts #chatStop, .nxopts #chatSend { width: auto; min-height: 34px; padding: 3px 16px; font-size: var(--fs-md); margin-left: auto; }
+
+/* ===== C ===== */
+body[data-lay="C"] { --toph: 0px; }
+body[data-lay="C"] .top, body[data-lay="C"] .right { display: none !important; }
+body[data-lay="C"] .app, body[data-lay="C"].nohist .app { grid-template-columns: 68px minmax(0, 1fr) 108px 368px; }
+body[data-lay="C"].nxnoinsp .app { grid-template-columns: 68px minmax(0, 1fr) 108px; } body[data-lay="C"].nxnoinsp .left { display: none; }
+body[data-lay="C"][data-view="scene"] .app { grid-template-columns: 68px minmax(0, 1fr) 368px; } body[data-lay="C"][data-view="scene"].nxnoinsp .app { grid-template-columns: 68px minmax(0, 1fr); }
+body[data-lay="C"][data-view="gallery"] .app, body[data-lay="C"][data-view="chat"] .app { grid-template-columns: 68px minmax(0, 1fr); }
+body[data-lay="C"] .center { order: 1; } body[data-lay="C"] .nxfilm { order: 2; } body[data-lay="C"] .left { order: 3; border-right: 0; border-left: 1px solid var(--line); }
+body[data-lay="C"].nxfly .left { right: 0; border-left: 1px solid var(--float-line); }
+body[data-lay="C"]:not([data-view="gen"]) .nxfilm { display: none; }
+.nx .nxtabs .pilltabs { flex-direction: column; height: auto; gap: 2px; }
+.nxtabs .nxrb, .nx .nxtabs .tab { width: 60px; }
+.nx .nxtabs .tab .ic { width: 20px; height: 20px; }
+.nx .nxtabs .tab.on { background: var(--accent-soft); color: var(--on-text); box-shadow: inset 2px 0 0 var(--on-line); }
+.nxtabs .tab .badge { background: none; padding: 0; color: var(--star); min-width: 0; }
+.nxtabs .menuwrap { position: relative; }
+.nx .nxtabs .menu { left: calc(100% + 8px); right: auto; top: auto; bottom: 0; max-height: calc(100vh - 60px); overflow-y: auto; }
+.nxfoot { flex: none; height: 30px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 0; background: var(--panel); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; position: relative; z-index: 19; }
+.nxfoot > * { flex: none; }
+.nx .nxfoot .topjob { height: 29px; border-radius: 0; font-size: var(--fs-sm); }
+.nxfoot > #jobTitle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+.nxfoot > .topjob[hidden] + #jobTitle { padding-left: 12px; }
+.nxfoot > #jobMsg { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nxfoot > .engine { flex: 0 1 auto; }
+.nxcst { flex: 0 3 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; border: 0; background: transparent; color: var(--accent-text); font: inherit; cursor: pointer; padding: 0 6px; height: 24px; }
+.nxcst.err { color: var(--danger); }
+body.nxcmd .nxcst, body[data-view="chat"] .nxcst { display: none; }
+.nxsett { margin-right: 4px; } .nxsett + b { margin-right: auto; }
+.nxfoot .nxqb { min-height: 24px; padding: 0 8px; }
+body[data-lay="C"] .statusbar { display: none; }
+.nxinsp { flex: none; display: flex; border-bottom: 1px solid var(--line); }
+.nxinsp > .nxin, .nx .nxinsp .subtabs .tab { min-height: 42px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--muted); font-size: var(--fs-md); font-weight: 600; cursor: pointer; padding: 0 6px; }
+.nxinsp > .nxin { flex: 1; } .nxinsp .subtabs { flex: 3.4; border: 0; border-radius: 0; background: transparent; padding: 0; margin: 0; gap: 0; }
+.nxinsp > .nxin:hover, .nx .nxinsp .subtabs .tab:hover { color: var(--text); }
+.nxinsp > .nxin.on, .nx[data-insp="lib"] .nxinsp .subtabs .tab.on { color: var(--on-text); box-shadow: inset 0 -2px 0 var(--on-line); }
+.nxinsp #histTab { display: none; }
+body[data-lay="C"][data-insp="in"] #libBlock, body[data-lay="C"][data-insp="lib"] .lscroll > .blk:not(#libBlock) { display: none; }
+body[data-lay="C"][data-insp="lib"] .lscroll > #libBlock { border: 0 !important; padding-top: 0 !important; }
+.nxfilm { min-height: 0; display: flex; background: var(--panel); border-left: 1px solid var(--line); }
+body[data-lay="C"] #pane-hist, body[data-lay="C"] #pane-hist[hidden] { display: flex !important; flex-direction: column; min-width: 0; width: 100%; }
+.nxfilm .histhead { flex: none; padding: 6px 2px 2px 8px; margin: 0; } .nxfilm .histhead b { font-size: 0; } .nxfilm .histhead b::before { content: "최근"; font-size: var(--fs-sm); color: var(--muted); } .nxfilm .histhead b .ic, .nxfilm .histhead .cnt { display: none; }
+.nxfilm .hbtns .iconbtn { width: 26px; height: 28px; }
+.nxfilm .histgrid { flex: 1; min-height: 0; overflow-y: auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; margin: 0; padding: 0 8px 8px; }
+.nxfilm #histRestore { font-size: var(--fs-xs); white-space: normal; margin: 0 6px 6px; width: auto; }
+body[data-lay="C"] #side-gen { background: var(--stage); }
+body[data-lay="C"] .galwrap { grid-template-columns: 196px minmax(0, 1fr) auto; }
+body[data-lay="C"] .galmain { padding: 6px 8px 0 10px; }
+@media (max-width: 1500px) { .nxln #galSelAll::after { display: none; } } /* 폭이 좁으면 작업 버튼이 큰 그림에 가리지 않게 */
+.nxln { flex: none; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.nx .nxloupe .galactions { width: auto; flex-wrap: wrap; gap: 6px 2px; justify-content: center; }
+.nxloupe { min-height: 0; display: flex; flex-direction: column; gap: 6px; width: calc((100vh - 30px - 130px) * 2 / 3 + 16px); max-width: min(44vw, calc(100vw - 900px)); padding: 8px 8px 6px; background: var(--stage); border-left: 1px solid var(--line); }
+.nxbig { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; border: 0; padding: 0; background: transparent; cursor: zoom-in; color: var(--muted); font: inherit; }
+.nxbig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.nxbig img:not([hidden]) + .nxbe { display: none; }
+.nxcap { flex: none; margin: 0; min-height: 16px; font-size: var(--fs-sm); color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx .nxloupe .segbtns { flex: 1 0 100%; height: 42px; }
+.nx .nxloupe .segbtns button { flex: 1; padding: 0 4px; }
+.nx .nxloupe .galactions .ghost { padding: 2px 7px; }
+.nx .nxloupe .galactions .selinfo { margin: 0 auto 0 0; }
+@media (max-width: 1500px) { .nx .nxloupe .galactions .ghost[data-key]::after { display: none; } } /* 고른 장수가 길어져도 두 줄로 밀리지 않게 */
+body[data-lay="C"].nxnoloupe .nxloupe { display: contents; } body[data-lay="C"].nxnoloupe .nxbig, body[data-lay="C"].nxnoloupe .nxcap { display: none; }
+body[data-lay="C"].nxnoloupe .nxloupe .galactions { flex-wrap: nowrap; left: 196px; width: max-content; } body[data-lay="C"].nxnoloupe .nxloupe .segbtns { flex: none; } body[data-lay="C"].nxnoloupe .nxloupe .galactions .selinfo { margin: 0 4px; }
+/* LLM 지시: 위쪽에 뜨는 칸 */
+body[data-lay="C"]:not([data-view="chat"]) .center { padding-bottom: 0; }
+body[data-lay="C"]:not([data-view="chat"]) .cmdbar { display: none; position: fixed; top: 9vh; bottom: auto; left: 0; right: 0; margin: 0 auto; width: min(720px, 80vw); z-index: 32; padding: 12px; background: var(--pop-bg); border: 1px solid var(--float-line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+body[data-lay="C"].nxcmd:not([data-view="chat"]) .cmdbar, body[data-lay="C"]:not([data-view="chat"]) .cmdbar:has(.cmdplan:not([hidden])) { display: block; }
+body[data-lay="C"][data-view="chat"] #nxCmdBtn { display: none; }
+.nxset { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.nxset .check { margin: 0; font-size: var(--fs-sm); }
+body[data-lay="C"] #chatMemBtn::before { content: "대화 설정 · "; white-space: pre; }
+/* 알림: 상단 막대가 없으므로 상태 줄 바로 위 */
+body[data-lay="C"] .toast:not(.inview) { top: auto; bottom: 40px; left: 80px; transform: none; max-width: min(46vw, 600px); }
+body[data-lay="C"][data-view="gallery"] .toast:not(.inview) { left: 276px; } /* 씬 목록·씬 정리를 덮지 않게 */
+body[data-lay="B"][data-view="gallery"] .toast:not(.inview), body[data-lay="A"][data-view="gallery"] .toast:not(.inview) { top: 4px; }
+
+/* ===== 설정 창(모든 배치 공통) ===== */
+.laybox { width: min(760px, 94vw); }
+.laygrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 12px; }
+.laycard { position: relative; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: start; border: 1px solid var(--ctl-line); border-radius: var(--r-lg); padding: 10px; cursor: pointer; background: var(--panel); }
+.laycard:hover { border-color: var(--hover-line); }
+.laycard.on { border-color: var(--on-line); box-shadow: 0 0 0 1px var(--on-line); background: var(--accent-soft); }
+.laycard:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.laycard input { position: absolute; opacity: 0; pointer-events: none; }
+.laycard svg { width: 128px; height: 76px; display: block; border-radius: var(--r-sm); background: var(--stage); }
+.laycard svg .p { fill: var(--panel3); } .laycard svg .g { fill: var(--muted); opacity: .75; } .laycard svg .a { fill: var(--ctl-accent); }
+.laycard b { display: block; font-size: var(--fs-base); }
+.laycard p { margin: 3px 0 0; font-size: var(--fs-sm); color: var(--muted); word-break: keep-all; line-height: 1.5; }
+.laycard.on p { color: var(--text); }
+.layfold.off { opacity: .55; }
+@media (max-width: 700px) { .laygrid { grid-template-columns: 1fr; } }

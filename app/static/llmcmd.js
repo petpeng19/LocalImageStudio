@@ -1022,7 +1022,7 @@ window.LLMCMD = (() => {
     const box = q("cmdPlan");
     box.addEventListener("click", (e) => {
       const b = e.target.closest("[data-a]"); if (!b) return;
-      if (b.dataset.a === "close") { plan = null; render(); q("cmdIn").focus(); }
+      if (b.dataset.a === "close") { plan = null; render(); status(""); q("cmdIn").focus(); }
       else if (b.dataset.a === "run") run();
     });
     box.addEventListener("change", (e) => {

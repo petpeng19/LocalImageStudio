@@ -7,6 +7,7 @@
 <link rel="icon" href="/static/icon.png">
 <script>try { var t = JSON.parse(localStorage.getItem("lis_ui") || "{}").theme || "dark"; if (t === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", typeof t === "string" && /^(dark|light|oled|gray|study|paper|pop|neon|deep|chalk|print|lilac)$/.test(t) ? t : "dark"); } catch (e) {}</script>
 <link rel="stylesheet" href="/static/style.css?v=20261212a">
+<link rel="stylesheet" href="/static/layout.css?v=20261223a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -82,6 +83,7 @@
         <button id="btnLlm" title="프롬프트 변환에 쓸 로컬 언어 모델을 내 PC 사양에 맞춰 고릅니다">로컬 LLM 추가 다운로드</button>
         <button id="btnLlmHelp" title="받은 로컬 LLM 에게 한국어 설명 → 태그, 프롬프트 다듬기, NAI 정리를 시킵니다">LLM 도우미</button>
         <button id="btnNaiAuto" aria-pressed="true" title="프롬프트 칸에 NAI 프롬프트를 붙여 넣으면 1.2::태그:: · {태그} · [태그] · artist: 를 로컬 문법으로 바꿉니다. 원문 그대로 붙여 넣기: Ctrl+Shift+V">NAI 프롬프트 자동 변환: <span class="naist">켜짐</span></button>
+        <button id="btnLayout" title="기존 · A · B · C 가운데 화면 배치를 고릅니다. 기능과 단축키는 같습니다">설정: 화면 배치…</button>
         <hr>
         <button id="btnQuit" class="danger" title="앱과 내부 엔진을 종료합니다">앱 종료</button>
       </div>
@@ -456,6 +458,22 @@
 
   <!-- ================= 오른쪽: 히스토리 ================= -->
   <aside class="right" id="histPanel"><div id="libSlotRight"></div></aside>
+</div>
+
+<!-- ================= 설정: 화면 배치 (layout.js · layout.css) ================= -->
+<div class="modal" id="layModal" hidden>
+  <div class="modalbox laybox" role="dialog" aria-labelledby="layTitle">
+    <div class="mhead"><h3 id="layTitle">설정: 화면 배치</h3><button class="iconbtn" data-close="layModal" title="닫기 (Esc)" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <p class="hint">고르면 바로 바뀝니다. 기능과 단축키는 모든 배치에서 같고, 언제든 '기존'으로 돌아갈 수 있습니다.</p>
+    <div class="laygrid" role="radiogroup" aria-label="화면 배치">
+      <label class="laycard"><input type="radio" name="layName" value="now"><svg viewBox="0 0 128 76" aria-hidden="true"><rect class="p" x="0" y="0" width="128" height="8" rx="1.5"/><rect class="p" x="3" y="11" width="30" height="62" rx="1.5"/><rect class="p" x="36" y="11" width="17" height="50" rx="1.5"/><rect class="p" x="56" y="11" width="69" height="18" rx="1.5"/><rect class="p" x="36" y="64" width="89" height="9" rx="1.5"/><rect class="g" x="56.0" y="32.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="70.4" y="32.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="84.8" y="32.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="99.2" y="32.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="113.6" y="32.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="56.0" y="48.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="70.4" y="48.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="84.8" y="48.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="99.2" y="48.0" width="11.4" height="13.0" rx="1.5"/><rect class="g" x="113.6" y="48.0" width="11.4" height="13.0" rx="1.5"/></svg><span><b>기존</b><p>지금까지 쓰던 화면 그대로입니다.</p></span></label>
+      <label class="laycard"><input type="radio" name="layName" value="A"><svg viewBox="0 0 128 76" aria-hidden="true"><rect class="p" x="0" y="0" width="128" height="7" rx="1.5"/><rect class="p" x="3" y="10" width="19" height="56" rx="1.5"/><rect class="p" x="25" y="10" width="100" height="9" rx="1.5"/><rect class="a" x="25" y="21" width="34" height="4" rx="1.5"/><rect class="p" x="3" y="69" width="122" height="5" rx="1.5"/><rect class="g" x="25.0" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="39.7" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="54.4" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="69.1" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="83.9" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="98.6" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="113.3" y="28.0" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="25.0" y="48.5" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="39.7" y="48.5" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="54.4" y="48.5" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="69.1" y="48.5" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="83.9" y="48.5" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="98.6" y="48.5" width="11.7" height="17.5" rx="1.5"/><rect class="g" x="113.3" y="48.5" width="11.7" height="17.5" rx="1.5"/></svg><span><b>A · 제자리 정돈</b><p>버튼 자리와 순서를 지키고 줄만 줄입니다. 선별 갤러리와 채팅에서는 왼쪽 패널이 접힙니다.</p></span></label>
+      <label class="laycard"><input type="radio" name="layName" value="B"><svg viewBox="0 0 128 76" aria-hidden="true"><rect class="p" x="0" y="0" width="128" height="7" rx="1.5"/><rect class="p" x="0" y="7" width="8" height="69" rx="1.5"/><rect class="a" x="1.5" y="64" width="5" height="9" rx="1.5"/><rect class="p" x="11" y="10" width="19" height="63" rx="1.5"/><rect class="p" x="33" y="10" width="92" height="4" rx="1.5"/><rect class="g" x="33.0" y="17.0" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="48.8" y="17.0" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="64.7" y="17.0" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="80.5" y="17.0" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="96.3" y="17.0" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="112.2" y="17.0" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="33.0" y="46.5" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="48.8" y="46.5" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="64.7" y="46.5" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="80.5" y="46.5" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="96.3" y="46.5" width="12.8" height="26.5" rx="1.5"/><rect class="g" x="112.2" y="46.5" width="12.8" height="26.5" rx="1.5"/><rect class="p" x="50" y="62" width="58" height="10" rx="1.5"/><rect class="a" x="52" y="64" width="30" height="6" rx="1.5"/></svg><span><b>B · 탭마다 맞는 작업대</b><p>선별 버튼이 그림 아래 막대로 모이고, 선별 갤러리와 채팅에서는 입력 패널이 좁은 띠가 됩니다.</p></span></label>
+      <label class="laycard"><input type="radio" name="layName" value="C"><svg viewBox="0 0 128 76" aria-hidden="true"><rect class="p" x="0" y="0" width="9" height="71" rx="1.5"/><rect class="a" x="1.5" y="3" width="6" height="6" rx="1.5"/><rect class="p" x="0" y="72" width="128" height="4" rx="1.5"/><rect class="p" x="12" y="3" width="15" height="66" rx="1.5"/><rect class="p" x="30" y="3" width="46" height="6" rx="1.5"/><rect class="g" x="30.0" y="12.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="42.2" y="12.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="54.5" y="12.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="66.8" y="12.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="30.0" y="32.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="42.2" y="32.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="54.5" y="32.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="66.8" y="32.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="30.0" y="52.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="42.2" y="52.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="54.5" y="52.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="66.8" y="52.0" width="9.2" height="17.0" rx="1.5"/><rect class="g" x="80" y="3" width="45" height="56" rx="1.5"/><rect class="a" x="80" y="62" width="45" height="7" rx="1.5"/></svg><span><b>C · 라이트테이블</b><p>탭이 왼쪽 세로로 가고, 고른 그림을 격자 옆에 크게 봅니다. 입력 패널은 오른쪽입니다.</p></span></label>
+    </div>
+    <label class="check layfold"><input type="checkbox" id="layFold"> A: 선별 갤러리와 LLM 채팅에서 왼쪽 입력 패널 자동으로 접기</label>
+    <p class="hint" id="layNote" hidden></p>
+  </div>
 </div>
 
 <!-- ================= 생성 파라미터 ================= -->
@@ -971,19 +989,20 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<script src="/static/layout.js?v=20261223a"></script>
 <script src="/static/lib.js?v=20261206b"></script>
-<script src="/static/gallery.js?v=20261212b"></script>
+<script src="/static/gallery.js?v=20261223c"></script>
 <script src="/static/inpaint.js?v=20261209c"></script>
 <script src="/static/loras.js"></script>
 <script src="/static/autocomplete.js?v=20261207b"></script>
-<script src="/static/ui.js?v=20261212a"></script>
+<script src="/static/ui.js?v=20261223a"></script>
 <script src="/static/app.js?v=20261212b"></script>
 <script src="/static/presets.js"></script>
 <script src="/static/nai.js?v=20261207b"></script>
 <script src="/static/llm.js?v=20261208b"></script>
 <script src="/static/imgmodels.js?v=20261207c"></script>
 <script src="/static/llmhelp.js?v=20261208t"></script>
-<script src="/static/llmcmd.js?v=20261209a"></script>
+<script src="/static/llmcmd.js?v=20261223a"></script>
 <script src="/static/llmrp.js?v=20261208t"></script>
 <script src="/static/llmchat.js?v=20261208t"></script>
 <script src="/static/censorauto.js?v=20261209c"></script>

@@ -8,7 +8,7 @@ window.UI = (() => {
   try { Object.assign(U, JSON.parse(localStorage.getItem("lis_ui") || "{}")); } catch (e) {}
   const save = () => { try { localStorage.setItem("lis_ui", JSON.stringify(U)); } catch (e) {} };
   // 뒤에 있을수록 위에 뜨는 창(Esc 는 위에서부터 닫는다)
-  const MODALS = ["paramModal", "fixedModal", "charEditor", "folderModal", "sceneEditor", "groupEditor", "importModal", "zipModal", "llmModal", "imModal", "inpaintModal", "llmHelpModal", "rpModal", "autoModal", "acModal"];
+  const MODALS = ["paramModal", "fixedModal", "charEditor", "folderModal", "sceneEditor", "groupEditor", "importModal", "zipModal", "llmModal", "imModal", "inpaintModal", "llmHelpModal", "rpModal", "autoModal", "acModal", "layModal"];
   const HL_IDS = ["prompt", "negative", "fixedFront", "fixedBack", "fixedNeg", "charPrompt", "charNeg", "scenePrompt", "sceneNeg",
     "optPrompt", "optNeg", "ipPrompt", "ipNeg"];
 
@@ -43,9 +43,9 @@ window.UI = (() => {
   function tagCount(t) { return t.split(",").map((x) => x.trim()).filter(Boolean).length; }
   function grow(ta) {
     if (!ta.offsetParent) return; // 접혀 있거나 숨은 창
-    ta.style.height = "auto";
+    ta.style.height = "auto"; ta.style.flexGrow = 0; // 새 배치에서는 남는 높이를 채우므로, 글 높이를 잴 때만 멈춘다
     const max = Math.round(window.innerHeight * (ta.id === "prompt" ? 0.42 : 0.32));
-    ta.style.height = Math.max(ta.id === "negative" ? 56 : 84, Math.min(ta.scrollHeight + 2, max)) + "px";
+    ta.style.height = Math.max(ta.id === "negative" ? 56 : 84, Math.min(ta.scrollHeight + 2, max)) + "px"; ta.style.flexGrow = "";
   }
   function refreshHL(ta, force) {
     if (!ta) return;
@@ -74,6 +74,7 @@ window.UI = (() => {
     let badge = "";
     try { badge = fam().variants[cur().variant].label.split(" — ")[0]; } catch (e) {}
     q("paramBadge").textContent = badge;
+    if (window.LAYOUT) LAYOUT.sync();
   }
   function syncRange(rid, nid) {
     const r = q(rid), n = q(nid);
@@ -108,12 +109,16 @@ window.UI = (() => {
   }
   function applyHist() { document.body.classList.toggle("nohist", !U.hist); q("btnHistToggle").classList.toggle("on", !!U.hist); placeLib(); }
   // 선별 갤러리에서만: 왼쪽 입력 패널을 접어 그림 영역을 넓힌다(기본은 펼침, 브라우저에 기억)
-  function applyGalLeft() { document.body.classList.toggle("galnoleft", U.galLeft === false); const b = q("galLeftToggle"); if (b) b.classList.toggle("on", U.galLeft !== false); }
+  function applyGalLeft() {
+    if (nx()) { document.body.classList.remove("galnoleft"); LAYOUT.applyLeft(); return; } // 새 배치는 layout.js 가 접는다
+    document.body.classList.toggle("galnoleft", U.galLeft === false); const b = q("galLeftToggle"); if (b) b.classList.toggle("on", U.galLeft !== false);
+  }
+  const nx = () => !!(window.LAYOUT && LAYOUT.on()); // 새 배치(A·B·C)를 쓰는 중인가
   // 캐릭터·참조·조합·히스토리 묶음은 오른쪽 패널에 둔다. 오른쪽 패널이 안 보일 때(숨김·선별 갤러리·좁은 창)는 왼쪽 아래로 옮긴다
   const WIDE = window.matchMedia("(min-width: 1121px)");
   function placeLib() {
     const lib = q("libBlock"); if (!lib) return;
-    const right = WIDE.matches && !!U.hist && document.body.dataset.view !== "gallery" && document.body.dataset.view !== "chat";
+    const right = WIDE.matches && !!U.hist && document.body.dataset.view !== "gallery" && document.body.dataset.view !== "chat" && !(nx() && LAYOUT.noRight());
     if (right && lib.parentElement !== q("libSlotRight")) q("libSlotRight").appendChild(lib);
     if (!right && lib.previousElementSibling !== q("libSlotLeft")) q("libSlotLeft").after(lib);
     document.body.classList.toggle("libright", right);
@@ -129,14 +134,22 @@ window.UI = (() => {
   function subTab(name) { const t = document.querySelector(`#libTabs .tab[data-tab="${name}"]`); if (t && !t.classList.contains("on")) t.click(); }
   function openModal(id) { const m = q(id); if (!m) return; m.hidden = false; setTimeout(() => refreshAllHL(true), 0); }
   function closeModal(id) { const m = q(id); if (m) m.hidden = true; if (id === "paramModal") updateSummary(); }
+  // 접힘 기억: 기존 배치와 새 배치를 따로 둔다(새 배치는 네거티브·LoRA·모델이 처음에 접혀 있음)
+  function folds() { return nx() ? (U.foldsN = U.foldsN || { negBody: true, loraBody: true, nxModelBody: true }) : U.folds; }
+  function toggleFold(b) { const F = folds(); F[b.dataset.fold] = !F[b.dataset.fold]; save(); applyFolds(); refreshAllHL(true); }
   function applyFolds() {
+    const F = folds();
     for (const b of document.querySelectorAll(".blkhead.fold")) {
-      const body = q(b.dataset.fold), closed = !!U.folds[b.dataset.fold];
+      const body = q(b.dataset.fold), closed = !!F[b.dataset.fold]; if (!body) continue;
       body.hidden = closed; b.classList.toggle("closed", closed);
     }
   }
 
+  // 화면 배치를 바꾼 뒤(layout.js): 패널·접기·열 수를 다시 맞춘다
+  function relayout() { applyHist(); applyGalLeft(); applyCols(); applyFolds(); setTimeout(() => refreshAllHL(true), 50); }
+
   function init() {
+    if (window.LAYOUT) LAYOUT.init();
     applyTheme(); applyHist(); applyGalLeft(); applyCols(); applyFolds();
     if (window.INPAINT) INPAINT.init();
     if (window.TAGAC) TAGAC.init();
@@ -173,7 +186,7 @@ window.UI = (() => {
       else { e.stopPropagation(); return; } // 목록 안에서 누른 글자 키가 갤러리 단축키로 새지 않게
       e.preventDefault(); e.stopPropagation(); items[to].focus();
     });
-    q("galLeftToggle").onclick = () => { U.galLeft = U.galLeft === false; save(); applyGalLeft(); setTimeout(() => refreshAllHL(true), 50); };
+    q("galLeftToggle").onclick = () => { if (nx()) return LAYOUT.toggleLeft(); U.galLeft = U.galLeft === false; save(); applyGalLeft(); setTimeout(() => refreshAllHL(true), 50); };
     // 이름만 적는 창: Enter = 그 창의 주 버튼(한글 조합 중의 Enter 는 글자 확정이므로 넘긴다) · 열릴 때 이름 칸에 초점
     for (const [inp, btn] of [["zipName", "zipGo"], ["folderName", "folderSave"], ["groupName", "groupSave"]]) {
       q(inp).addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); q(btn).click(); } });
@@ -202,7 +215,7 @@ window.UI = (() => {
     const mo = new MutationObserver(() => setTimeout(() => refreshAllHL(true), 0));
     for (const id of MODALS) mo.observe(q(id), { attributes: true, attributeFilter: ["hidden"] });
     // 접기
-    for (const b of document.querySelectorAll(".blkhead.fold")) b.onclick = () => { U.folds[b.dataset.fold] = !U.folds[b.dataset.fold]; save(); applyFolds(); refreshAllHL(true); };
+    for (const b of document.querySelectorAll(".blkhead.fold")) b.onclick = () => toggleFold(b);
     // 개수 스테퍼
     const cnt = q("count"), clamp = (v) => Math.max(1, Math.min(8, Number(v) || 1));
     q("countMinus").onclick = () => { cnt.value = clamp(Number(cnt.value) - 1); };
@@ -280,7 +293,7 @@ window.UI = (() => {
     // ?tab=gallery 처럼 열면 그 탭으로(로컬 스튜디오 덱의 '선별 갤러리' 버튼). 주소의 ?tab= 은 지운다.
     const qp = new URLSearchParams(location.search), askTab = qp.get("tab");
     if (askTab) { qp.delete("tab"); history.replaceState(null, "", location.pathname + (qp.toString() ? "?" + qp : "") + location.hash); }
-    topTab((askTab && document.querySelector(`#sideTabs .tab[data-tab="${CSS.escape(askTab)}"]`) ? askTab : "") || U.top || "gen"); subTab(U.sub || "chars");
+    topTab((askTab && document.querySelector(`#sideTabs .tab[data-tab="${CSS.escape(askTab)}"]`) ? askTab : "") || U.top || "gen"); if (window.LAYOUT) LAYOUT.quiet(() => subTab(U.sub || "chars")); else subTab(U.sub || "chars");
     UI.ready = true;
   }
 
@@ -294,13 +307,13 @@ window.UI = (() => {
     setTimeout(() => refreshAllHL(true), 0);
   }
   function onModeChange(mode) {
-    if (mode !== "t2i") subTab("refs");
-    else if (U.sub === "refs") subTab("chars");
+    if (mode !== "t2i") { subTab("refs"); if (window.LAYOUT) LAYOUT.lib(); }
+    else if (U.sub === "refs") { if (window.LAYOUT) LAYOUT.quiet(() => subTab("chars")); else subTab("chars"); }
   }
   function showSceneInGallery(name) {
     GALLERY.setScene(name); q("galStatus").value = "all";
     const t = document.querySelector('#sideTabs .tab[data-tab="gallery"]');
     if (t.classList.contains("on")) GALLERY.refresh(); else t.click();
   }
-  return { init, afterRender, onModeChange, showSceneInGallery, updateSummary, refreshAllHL, ready: false };
+  return { init, afterRender, onModeChange, showSceneInGallery, updateSummary, refreshAllHL, relayout, toggleFold, ready: false };
 })();

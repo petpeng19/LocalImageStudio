@@ -1,5 +1,5 @@
 {
- "_comment": "로컬 LLM 받기 목록. 화면(llm.js)과 서버(llm.py)가 같이 읽는다. revision 으로 고정해 받고 sha256 으로 확인한다. 2026-12-07 Hugging Face API 로 조사. 젬마 4 E4B·12B 는 2026-12-08 추가.",
+ "_comment": "로컬 LLM 받기 목록. 화면(llm.js)과 서버(llm.py)가 같이 읽는다. revision 으로 고정해 받고 sha256 으로 확인한다. 2026-12-07 Hugging Face API 로 조사. 젬마 4 E4B·12B 는 2026-12-08 추가. Muse Glimmer 1.5 30B 는 2026-12-23 추가.",
  "dest_dir": "llm",
  "quants": {
   "IQ3_M": "작게 · 품질 조금 떨어짐",
@@ -460,6 +460,49 @@
      "path": "Huihui-Qwen3.8-27B-abliterated.i1-Q6_K.gguf",
      "size": 22431000992,
      "sha256": "d3946072fa541f398e8da3b4e457f38d83ec2d6637ff4b1f00b013578bf0b52a"
+    }
+   }
+  },
+  {
+   "id": "muse-glimmer15-30b-abl",
+   "name": "Muse Glimmer 1.5 30B 무검열",
+   "by": "mrfakename",
+   "kind": "abl",
+   "params": 30,
+   "active": 30,
+   "use": [
+    "한국어 → 태그",
+    "긴 묘사"
+   ],
+   "desc": "Meta 의 최신 30B(2026-12). 같은 급의 Qwen 3.8 27B 보다 지시·다국어가 강하다는 평가. 늘 생각한 뒤 답하는 모델이라(생각을 끌 수 없음) 첫 글자가 늦게 나옵니다. VRAM 16GB 를 혼자 거의 다 씁니다.",
+   "repo": "mradermacher/Muse-Glimmer-1.5-30B-abliterated-i1-GGUF",
+   "revision": "e11a8079928205338322804da1191694e3b45ec0",
+   "license": "apache-2.0",
+   "files": {
+    "IQ3_M": {
+     "path": "Muse-Glimmer-1.5-30B-abliterated.i1-IQ3_M.gguf",
+     "size": 12818298080,
+     "sha256": "7294f609a139ffc59ad5770a27aafc7b60295ba54daaa22582f59c8ce59bd5ef"
+    },
+    "IQ4_XS": {
+     "path": "Muse-Glimmer-1.5-30B-abliterated.i1-IQ4_XS.gguf",
+     "size": 15218455008,
+     "sha256": "02946c4537a62816fefe9dd6c264a4488818eec9f784483ff96efddd6cebaa3f"
+    },
+    "Q4_K_M": {
+     "path": "Muse-Glimmer-1.5-30B-abliterated.i1-Q4_K_M.gguf",
+     "size": 16935316960,
+     "sha256": "d8072c350f1224f57c913043e73ecf87782a0336aed5b437b2cd517876dbcec9"
+    },
+    "Q5_K_M": {
+     "path": "Muse-Glimmer-1.5-30B-abliterated.i1-Q5_K_M.gguf",
+     "size": 19811401184,
+     "sha256": "a176a3283f28d4dd151642817980160a844ade3aa5b74344eac1f4d410bee025"
+    },
+    "Q6_K": {
+     "path": "Muse-Glimmer-1.5-30B-abliterated.i1-Q6_K.gguf",
+     "size": 22867240672,
+     "sha256": "1db08303158fd201a5ca65c504fd75a03539d97c496736bd89ffad1fd5249a09"
     }
    }
   },
